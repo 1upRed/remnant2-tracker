@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Remnant 2 · Run Compass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/runs">
+      <span class="brand-mark">◈</span>
+      <span class="brand-text">Run Compass <small>Remnant II</small></span>
+    </a>
+    <nav class="nav">
+      <a href="#/runs" data-nav="runs">Runs</a>
+      <a href="#/checklist" data-nav="checklist">Checklist</a>
+      <a href="#/hunt" data-nav="hunt">Hunt</a>
+    </nav>
+    <div class="search-wrap">
+      <input id="globalSearch" type="search" placeholder="Search items, places, puzzles…  ( / )" autocomplete="off" />
+      <div class="search-results" id="searchResults" hidden></div>
+    </div>
+    <div class="overall" id="overall"></div>
+    <span class="save-state" id="saveState"></span>
+  </header>
+
+  <main id="view"></main>
+
+  <!-- fixed in the corner and kept the same size, so it doesn't move when you zoom -->
+  <div class="zoom zoom-fixed" id="zoomBox" title="Zoom">
+    <button data-act="zoom" data-id="-1" aria-label="Zoom out">−</button>
+    <span id="zoomVal">100%</span>
+    <button data-act="zoom" data-id="1" aria-label="Zoom in">+</button>
+  </div>
+
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close aria-label="Close">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="loc-images.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

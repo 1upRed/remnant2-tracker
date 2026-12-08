@@ -1,0 +1,17 @@
+{
+  "name": "remnant2-run-compass",
+  "version": "1.0.0",
+  "description": "Plan and track Remnant 2 runs: what every storyline, dungeon and event can give you, every item with a guide, puzzle answers and choices that lock rewards.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node scripts/validate.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

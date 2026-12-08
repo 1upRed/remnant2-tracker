@@ -37,13 +37,13 @@ Next time, just double-click `start.bat` again.
 1. Install Node.js LTS from <https://nodejs.org> (or with your package manager).
 2. Download the ZIP (green **Code** button → **Download ZIP**) and unzip it, or clone it:
    ```bash
-   git clone <this repository's URL>
+   git clone https://github.com/1upRed/remnant2-tracker.git
    ```
 3. In a terminal, go into the folder and run:
    ```bash
    ./start.sh
    ```
-   (If it says "permission denied", run `chmod +x start.sh` once.) Then open <http://localhost:3000>.
+   (If it says "permission denied", run `chmod +x start.sh` once, or use `bash start.sh`.) Then open <http://localhost:3000>.
 
 ## Manual start (any system)
 

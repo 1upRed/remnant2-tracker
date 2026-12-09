@@ -89,17 +89,11 @@ Open <http://localhost:3000>. Stop it with `Ctrl + C`.
 - **No pictures**: they load from the wikis, so check your internet connection.
 - **Something's wrong in the data**: entries with a yellow **verify** tag had unclear info on the wikis. Corrections are welcome (see below).
 
-## For contributors
+## Contributing
 
-The game data lives in `data/worlds/*.js` (one file per world): storylines, locations, choices, puzzles and items. Edits show up with a browser refresh, no restart needed. Run `npm run check` to catch broken ids.
+Found something wrong or missing? Please [open an issue](https://github.com/1upRed/remnant2-tracker/issues/new/choose). Want to fix it yourself? See [CONTRIBUTING.md](CONTRIBUTING.md). Only the maintainer publishes new versions of the app.
 
-### Releasing a new version of the app
-
-1. Add what changed at the top of `CHANGELOG.md`, under a heading with the new number (`## 1.2.0`). The app shows this text in its update message.
-2. Put the same number in `"version"` in `package.json`, and push.
-3. GitHub builds the installer (about 5 minutes, see the **Actions** tab) and puts it on the **Releases** page as a draft. Try it out, then click **Publish release**. From then on, everyone's app shows the update.
-
-Pushes that don't change the version number don't release anything.
+The game data lives in `data/worlds/*.js` (one file per world): storylines, locations, choices, puzzles and items. Run `npm run check` to catch broken ids.
 
 ## License
 

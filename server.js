@@ -62,7 +62,13 @@ app.put("/api/progress", (req, res) => {
   res.json({ ok: true, savedAt: new Date().toISOString() });
 });
 
-app.listen(PORT, () => {
-  console.log(`Remnant 2 Run Compass running at http://localhost:${PORT}`);
-  console.log(PUBLIC ? "Public mode: progress is stored per browser." : `Progress file: ${PROGRESS_FILE}`);
-});
+// Started with "node server.js" (start.bat / start.sh). The desktop app loads this file
+// and starts the server itself, so it can pick the port and where progress is saved.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Remnant 2 Run Compass running at http://localhost:${PORT}`);
+    console.log(PUBLIC ? "Public mode: progress is stored per browser." : `Progress file: ${PROGRESS_FILE}`);
+  });
+}
+
+module.exports = app;

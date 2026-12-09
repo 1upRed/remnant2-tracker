@@ -66,7 +66,7 @@ Open <http://localhost:3000>. Stop it with `Ctrl + C`.
 
 ## Your progress
 
-- **Windows app:** your progress is in `progress.json` in `%APPDATA%\Run Compass` (**Alt → Progress → Open save folder**). Updating doesn't touch it.
+- **Windows app:** your progress is in `progress.json` in `%APPDATA%\Run Compass` (**Alt → Progress → Open progress.json folder**). Updating doesn't touch it.
 - **Browser version:** it's in `progress.json` in this folder, and also in your browser.
 - **Back it up** by copying `progress.json` somewhere safe.
 - **Updating** the browser version: download the new ZIP and copy your `progress.json` into the new folder (or `git pull` if you cloned it; your `progress.json` isn't touched).

@@ -6,5 +6,9 @@ contextBridge.exposeInMainWorld("runCompass", {
   buildInfo: () => ipcRenderer.invoke("build-info"),
   importProgress: () => ipcRenderer.invoke("import-progress"),
   openSaveFolder: () => ipcRenderer.invoke("open-save-folder"),
+  readSave: () => ipcRenderer.invoke("read-save"),
+  watchSave: (cb) => { ipcRenderer.on("save-changed", () => cb()); ipcRenderer.send("watch-save"); },
+  watchGame: (cb) => { ipcRenderer.on("game-running", (e, on) => cb(on)); },
+  onReadSave: (cb) => { ipcRenderer.on("open-game-save", () => cb()); },
   backupProgress: (name, json) => ipcRenderer.invoke("backup-progress", name, json),
 });

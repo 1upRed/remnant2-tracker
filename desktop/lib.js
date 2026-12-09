@@ -18,7 +18,7 @@ function updateFrom(release, current) {
   const url = exe ? exe.browser_download_url : release.html_url;
   // only ever send people to this project's own releases page
   if (typeof url !== "string" || !url.startsWith(home)) return null;
-  return { version: release.tag_name.replace(/^v/, ""), notes: String(release.body || "").trim().slice(0, 1500), url };
+  return { version: release.tag_name.replace(/^v/, ""), notes: String(release.body || "").trim().slice(0, 4000), url };
 }
 
 // same check the server does before it saves

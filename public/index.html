@@ -17,6 +17,7 @@
     </a>
     <nav class="nav">
       <a href="#/runs" data-nav="runs">Runs</a>
+      <a href="#/characters" data-nav="characters">Characters</a>
       <a href="#/checklist" data-nav="checklist">Checklist</a>
       <a href="#/hunt" data-nav="hunt">Hunt</a>
       <a href="#/settings" data-nav="settings">Settings</a>
@@ -25,7 +26,9 @@
       <input id="globalSearch" type="search" placeholder="Search items, places, puzzles…  ( / )" autocomplete="off" />
       <div class="search-results" id="searchResults" hidden></div>
     </div>
+    <a class="ch-chip" id="charChip" href="#/characters" hidden></a>
     <div class="overall" id="overall"></div>
+    <span class="sv-live" id="saveLive" hidden></span>
     <span class="save-state" id="saveState"></span>
   </header>
 
@@ -48,7 +51,11 @@
   <div class="toast" id="toast" hidden></div>
 
   <script src="loc-images.js"></script>
+  <script src="save-reader.js"></script>
+  <script src="save-map.js"></script>
   <script src="app.js"></script>
+  <script src="save-import.js"></script>
+  <script src="characters.js"></script>
   <script src="desktop.js"></script>
 </body>
 </html>

@@ -147,6 +147,7 @@ function applyProgress(p) {
   P = Object.assign(blankProgress(), p);
   P.settings = Object.assign(blankProgress().settings, P.settings || {});
   P.wanted = P.wanted || {};
+  chMigrate();
   syncBuiltIns();
   migrateRuns();
   P.runs = P.runs.filter((r) => DB.world.has(r.world));
@@ -162,6 +163,7 @@ function importProgress() {
   inp.onchange = async () => {
     const f = inp.files && inp.files[0];
     if (!f) return;
+    if (/\.(sav|bak\d*)$/i.test(f.name)) { alert(`${f.name} is a Remnant 2 game save, not a progress.json. Use “Read game save” for that one.`); return; }
     let p;
     try { p = JSON.parse(await f.text()); } catch { alert(`${f.name} isn't a readable progress file.`); return; }
     if (!looksLikeProgress(p)) { alert(`${f.name} isn't a Run Compass progress file.`); return; }
@@ -178,19 +180,33 @@ function importProgress() {
 function progressHelp() {
   const d = desktopInfo;
   const here = d
-    ? `<p>This app keeps it in <code>${esc(d.dataDir)}</code>. <button class="btn small" data-act="open-save-folder">Open save folder</button></p>`
-    : `<p>This page ${serverSave ? "saves to <b>progress.json</b> in the Run Compass folder (next to <code>start.bat</code>)" : "saves in this browser only"}.</p>`;
+    ? `In <code>${esc(d.dataDir)}</code>`
+    : serverSave ? "In the Run Compass folder, next to <code>start.bat</code>" : "This page saves in this browser only";
   return `<details class="progress-help">
-    <summary>📂 Already have progress? Where to find your <b>progress.json</b></summary>
+    <summary>📂 Already have progress? <b>Game save</b> or <b>progress.json</b>: which one do I need?</summary>
     <div class="progress-help-body">
-      <p>Everything you tick and every run is kept in one file, <b>progress.json</b>. Import it to carry on where you left off: from the browser version, another PC or a backup.</p>
-      ${here}
-      <ul>
-        <li><b>Windows app:</b> <code>%APPDATA%\\Run Compass\\progress.json</code>. Paste <code>%APPDATA%\\Run Compass</code> into the File Explorer address bar, or in the app press <kbd>Alt</kbd> → Progress → Open save folder.</li>
-        <li><b>Browser version</b> (<code>start.bat</code> / <code>start.sh</code>): in the Run Compass folder itself, next to <code>start.bat</code>.</li>
-      </ul>
-      <p class="dim">Importing replaces what's here now. Your current progress is kept as <b>progress-before-import.json</b>, so nothing is lost. Use <b>Save a copy</b> to make a backup or move to another PC.</p>
-      <div class="row"><button class="btn primary" data-act="import-progress">Import progress.json…</button><button class="btn ghost" data-act="export-progress">Save a copy</button></div>
+      <p>These are two different files. <b>New to Run Compass? Use your game save.</b> Used Run Compass before? Import your progress.json.</p>
+      <div class="which">
+        <div class="which-card">
+          <h3>🎮 Game save</h3>
+          <p class="which-by">Made by <b>Remnant 2</b> · <code>profile.sav</code>, <code>save_0.sav</code>…</p>
+          <p><b>Use it when</b> you've been playing and want Run Compass to know what you have.</p>
+          <p><b>Fills in</b> your current run, its dungeons and events, and every item you own.</p>
+          <p><b>What's here now</b> stays; it only adds to it.</p>
+          <p class="dim">${d ? "Run Compass finds it by itself" : "You find it in"} <code>Saved Games\\Remnant2\\Steam\\…</code></p>
+          <div class="row">${svButton("Read game save", "btn primary")}</div>
+        </div>
+        <div class="which-card">
+          <h3>🧭 progress.json</h3>
+          <p class="which-by">Made by <b>Run Compass</b></p>
+          <p><b>Use it when</b> you come from the browser version or another PC, or want a backup back.</p>
+          <p><b>Holds</b> all your runs, ticks, hunt list, reminders and choices.</p>
+          <p><b>What's here now</b> gets replaced (a copy is kept as <code>progress-before-import.json</code>).</p>
+          <p class="dim">${here}. ${d ? "From the browser version: in its folder, next to <code>start.bat</code>." : "From the Windows app: in <code>%APPDATA%\\Run Compass</code>."}</p>
+          <div class="row"><button class="btn" data-act="import-progress">Import progress.json…</button><button class="btn ghost" data-act="export-progress">Save a copy</button>${d ? `<button class="btn ghost" data-act="open-save-folder">Open folder</button>` : ""}</div>
+        </div>
+      </div>
+      <p class="dim">Have both? Import progress.json first, then read your game save on top of it.</p>
     </div>
   </details>`;
 }
@@ -203,7 +219,7 @@ const REPO_URL = "https://github.com/1upRed/remnant2-tracker";
 async function backupProgress(name) {
   if (window.runCompass && window.runCompass.backupProgress) {
     await window.runCompass.backupProgress(name, JSON.stringify(P, null, 2)).catch(() => {});
-    return `${name} in the save folder`;
+    return `${name} in the progress.json folder`;
   }
   exportProgress(name);
   return `${name} (downloaded)`;
@@ -212,7 +228,7 @@ async function backupProgress(name) {
 const RESETS = {
   runs: {
     title: "Delete all runs?",
-    what: () => `This deletes all ${plural(P.runs.length, "run")} and everything inside them: route, done marks, reminders and choices. Your ticked items and hunt list stay.`,
+    what: () => `This deletes all ${plural(P.runs.length, "run")} of ${P.char === "m" ? "your list" : chInfo(P.char).name} and everything inside them: route, done marks, reminders and choices. Your ticked items and hunt list stay.`,
     button: "Delete all runs",
     file: "progress-before-deleting-runs.json",
     apply: () => { P.runs = []; P.campaigns = {}; P.activeRun = null; },
@@ -220,15 +236,15 @@ const RESETS = {
   },
   items: {
     title: "Untick all items?",
-    what: () => `This unticks all ${plural(Object.values(P.owned).filter(Boolean).length, "item")} in your checklist. Your runs and hunt list stay.`,
+    what: () => `This unticks all ${plural(Object.values(P.owned).filter(Boolean).length, "item")} in the checklist of ${P.char === "m" ? "your list" : chInfo(P.char).name}. Your runs and hunt list stay.`,
     button: "Untick all items",
     file: "progress-before-unticking.json",
-    apply: () => { P.owned = {}; },
+    apply: () => { P.owned = {}; if (P.settings.saveLink) P.settings.saveLink.items = false; }, // or live updating would tick them all again
     done: "All items unticked",
   },
   all: {
     title: "Reset everything?",
-    what: () => `This wipes Run Compass back to a fresh install: ${progressCounts(P)}, your hunt list, your DLC settings and the look (theme, colours, background). Use this to start over from scratch.`,
+    what: () => `This wipes Run Compass back to a fresh install: every character with its runs and ticked items, your hunt lists, your DLC settings and the look (theme, colours, background). Use this to start over from scratch.`,
     button: "Reset everything",
     file: "progress-before-reset.json",
     apply: () => { P = blankProgress(); theme = themeDefault(); saveTheme(); applyTheme(); },
@@ -279,16 +295,19 @@ function viewSettings() {
   return `
     <div class="page-head"><div><h1>Settings</h1><p>Your progress, which DLC you own, how it looks, and starting over.</p></div></div>
 
+    ${progressHelp()}
     <section class="panel set-sect">
-      <h2>Your progress</h2>
+      <h2>Your Run Compass progress <span class="dim">(progress.json)</span></h2>
       <p>${progressCounts(P)}${P.savedAt ? ` · last saved ${new Date(P.savedAt).toLocaleString()}` : ""}</p>
-      <p class="dim">Saved: ${where}.</p>
+      <p class="dim">Run Compass's own file, with your ticks, runs, hunt list and choices. Saved: ${where}.</p>
       <div class="row">
         <button class="btn" data-act="import-progress">Import progress.json…</button>
         <button class="btn ghost" data-act="export-progress">Save a copy</button>
-        ${d ? `<button class="btn ghost" data-act="open-save-folder">Open save folder</button>` : ""}
+        ${d ? `<button class="btn ghost" data-act="open-save-folder">Open progress.json folder</button>` : ""}
       </div>
     </section>
+
+    ${svSettings()}
 
     <section class="panel set-sect">
       <h2>DLC</h2>
@@ -547,7 +566,7 @@ function statusIn(it, ctx) {
   if (!rel.length) return { st: "elsewhere" };
   if (ctx.locked.has(it.id)) return { st: "locked" };
   const live = rel.filter((s) => !ctx.deadSource(s));
-  let here = live.filter((s) => ctx.active.has(s.loc) && (s.alsoLocs || []).every((l) => ctx.active.has(l)));
+  let here = live.filter((s) => ctx.active.has(s.loc) && !svNotHere(ctx.run, it, s) && (s.alsoLocs || []).every((l) => ctx.active.has(l)));
   if (!here.length) return { st: "not-rolled", sources: live };
   const A = ctx.run.absent || {};
   const gone = (x) => A[it.id] || (x.chanceKey && A["k:" + x.chanceKey]);
@@ -564,6 +583,7 @@ const NEEDED = new Set(["available", "blocked", "not-rolled"]);
 /** Needed items (available or blocked) obtainable at one location in this run. */
 function neededAt(locId, ctx) {
   return visibleItems().filter((it) => {
+    if (!owned(it.id) && svDropsAt(ctx.run, locId).some((d) => d.item === it.id)) return true; // known from the save
     if (it.world !== ctx.run.world) return false;
     const s = statusIn(it, ctx);
     return (s.st === "available" || s.st === "blocked") && s.sources.some((x) => x.loc === locId);
@@ -630,6 +650,7 @@ function renderOverall() {
   const vis = visibleItems();
   const n = vis.filter((i) => owned(i.id)).length;
   $("#overall").innerHTML = `<span>${n} / ${vis.length} items</span>${bar(n, vis.length)}`;
+  chChip();
 }
 
 // ---------------------------------------------------------------- views
@@ -648,6 +669,7 @@ function render() {
   else if (view === "hunt") el.innerHTML = a && b ? viewHuntRoute(a, b) : viewHunt();
   else if (view === "new") el.innerHTML = viewNewRun(a);
   else if (view === "run" && getRun(a)) el.innerHTML = viewRun(getRun(a), b);
+  else if (view === "characters") el.innerHTML = viewCharacters();
   else if (view === "settings") el.innerHTML = viewSettings();
   else el.innerHTML = viewRuns();
   if (samePage) {
@@ -685,21 +707,21 @@ function viewRuns() {
     const active = rs.some((r) => r.id === P.activeRun);
     const steps = rs.map((r) => `<a class="camp-step ${r.finished ? "done" : ""} ${r === now && !done ? "cur" : ""}" href="#/run/${r.id}" data-act="go" data-href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>`).join(`<span class="camp-arrow">→</span>`);
     return `<div class="card run-card ${active ? "active" : ""}" data-act="go" data-href="#/run/${now.id}">
-      <div class="row"><h3>${esc(campaignName(first))}</h3><span class="spacer"></span>
-        ${done ? `<span class="pill owned">✓ Finished</span>` : rs.length > 1 || first.campaign ? `<span class="pill">Now in ${esc(worldShort(now.world))}</span>` : ""}
-        <button class="btn small ghost danger" data-act="del-campaign" data-id="${first.id}" title="Delete this run">Delete</button></div>
+      <div class="row run-top">${campaignOf(first).kind ? `<span class="ch-kind ${campaignOf(first).kind}">${campaignOf(first).kind === "adventure" ? "Adventure" : "Campaign"}</span>` : ""}
+        ${done ? `<span class="pill owned">✓ Finished</span>` : svIsNow(rs) ? `<span class="pill sv-nowpill">In game</span>` : rs.length > 1 || first.campaign ? `<span class="pill">Now in ${esc(worldShort(now.world))}</span>` : ""}
+        <span class="spacer"></span><button class="btn small ghost danger" data-act="del-campaign" data-id="${first.id}" title="Delete this run">Delete</button></div>
+      <h3>${esc(campaignName(first))}</h3>
       <div class="meta">Started ${new Date(first.created).toLocaleDateString()} · ${plural(rs.length, "world")}</div>
       <div class="run-worlds">${steps}</div>
       <div class="row"><span class="pill need">${plural(avail, "item")} to grab</span>${rem ? `<span class="pill remind">🔔 ${rem} to come back for</span>` : ""}${open ? `<span class="pill locked">${plural(open, "choice")} ahead</span>` : ""}</div>
     </div>`;
   }).join("");
   return `
-    <div class="page-head"><div><h1>Your runs</h1><p>One run = one whole campaign: your first world, the Labyrinth, two more worlds and Root Earth. Start with the world you landed in, then use “Next: where did you go?” inside the run. An Adventure mode reroll is a run with one world.</p></div>
-      <span class="spacer"></span><a class="btn primary" href="#/new">+ New run</a></div>
-    ${progressHelp()}
-    ${list.length ? `<div class="cards">${cards}</div>` : `<div class="empty">No runs yet. Start one to see what you can get.</div>`}
-    <div class="section-title">Start a new run: pick the world you landed in</div>
-    ${worldCards()}`;
+    <div class="page-head"><div><h1>${P.char === "m" ? "Your runs" : `${chEmblem(P.char)} ${esc(chInfo(P.char).name)}`}</h1>${list.length ? "" : `<p>One run = one whole campaign: your first world, the Labyrinth, two more worlds and Root Earth. An Adventure mode reroll is a run with one world.</p>`}</div>
+      <span class="spacer"></span><div class="row" style="gap:8px">${list.length ? "" : svButton()}<a class="btn primary" href="#/new">+ New run</a></div></div>
+    ${svNow()}
+    ${list.length ? `<div class="cards">${cards}</div><p class="dim runs-foot">Looking for your game save or progress.json? They're in <a href="#/settings">Settings</a>.</p>`
+      : `${progressHelp()}<div class="section-title">Or start a run by hand: pick the world you landed in</div>${worldCards()}`}`;
 }
 
 function worldCards() {
@@ -754,9 +776,11 @@ function viewRun(run, selLoc) {
       <span class="pill">${esc(DB.world.get(run.world).world.name)}</span><span class="pill">${esc(story.name)}</span>${DLC_LABEL[story.dlc] !== story.name ? pillDlc(story) : ""}
       <span class="spacer"></span>
       <button class="btn ghost" data-act="run-summary" data-id="${run.id}">Summary</button>
+      ${svButton(run.saved ? "Update from game save" : "Read game save")}
       <button class="btn" data-act="add-loc" data-id="${run.id}">+ Add what you found</button>
     </div>
     ${campaignBar(run)}
+    ${svNow(run)}
     <div class="run-grid">
       <aside class="panel sticky">${routePanel(run, ctx, sel)}</aside>
       <section class="panel">${locationPanel(run, ctx, sel)}</section>
@@ -892,6 +916,7 @@ function locationPanel(run, ctx, locId) {
     ${!isActive ? `<div class="verify-note">This place isn't in your run yet. If it shows up, click “I found this”.</div>` : ""}
     ${choices.map((c) => choiceCard(run, ctx, c)).join("")}
     ${puzzlesAt(locId).map((z) => puzzleCard(z)).join("")}
+    ${svDropsHtml(run, locId)}
     <div class="section-title">Items here</div>
     <div class="item-list">${rows.length ? rows.map(({ it, s }) => itemRow(it, s, locId, run)).join("") : `<div class="empty">No tracked items here.</div>`}</div>`;
 }
@@ -1058,12 +1083,13 @@ function nextPanel(run, ctx) {
   }).join("");
 
   // 2. grab now, grouped by location in route order
-  const avail = its.filter((it) => st.get(it.id).st === "available")
-    .map((it) => ({ it, loc: st.get(it.id).sources.map((s) => s.loc).sort((a, b) => rank(a) - rank(b))[0] }))
+  const dropAt = (it) => { const d = svDrop(run, it.id); return d && d.loc; }; // a world drop the save knows the place of
+  const avail = [...its.filter((it) => st.get(it.id).st === "available" || (dropAt(it) && !owned(it.id))), ...svDrops(run).map((d) => DB.item.get(d.item)).filter((it) => it.world !== run.world && !owned(it.id) && dropAt(it))]
+    .map((it) => ({ it, loc: dropAt(it) || st.get(it.id).sources.map((s) => s.loc).sort((a, b) => rank(a) - rank(b))[0] }))
     .sort((a, b) => rank(a.loc) - rank(b.loc) || a.it.name.localeCompare(b.it.name));
   const undecidedChoiceOf = (it) => it.sources.some((s) => s.choice && ctx.active.has(s.loc) && !(run.choices || {})[s.choice.split(":")[0]]);
   const usesUp = (it) => { const g = consumesOf(it).filter(owned); return g.length ? ` · <span class="mini-consume">⚠ uses up your ${g.map((x) => esc(DB.item.get(x).name)).join(", ")}</span>` : ""; };
-  const grab = avail.map(({ it, loc }) => miniItem(it, `${esc(DB.loc.get(loc).name)}${undecidedChoiceOf(it) ? " · depends on a choice" : ""}${usesUp(it)}`)).join("");
+  const grab = avail.map(({ it, loc }) => miniItem(it, `${esc(DB.loc.get(loc).name)}${dropAt(it) === loc ? " · world drop" : ""}${undecidedChoiceOf(it) ? " · depends on a choice" : ""}${usesUp(it)}`)).join("");
 
   // 3. blocked
   const blocked = its.filter((it) => st.get(it.id).st === "blocked")
@@ -1278,10 +1304,10 @@ function confirmChoice(run, cid, oid) {
       <button class="btn primary" data-act="confirm-choice" data-id="${run.id}" data-choice="${cid}" data-opt="${oid}">Yes, I did this</button></div>`);
 }
 
-function toast(msg) {
+function toast(msg, ms = 2200) {
   const t = $("#toast");
   t.textContent = msg; t.hidden = false;
-  clearTimeout(t._h); t._h = setTimeout(() => (t.hidden = true), 2200);
+  clearTimeout(t._h); t._h = setTimeout(() => (t.hidden = true), ms);
 }
 
 // ---------------------------------------------------------------- global search
@@ -1866,6 +1892,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#mod
     if (window.runCompass && window.runCompass.buildInfo) desktopInfo = await window.runCompass.buildInfo().catch(() => null);
     indexData(data.worlds);
     await loadProgress();
+    chMigrate();
     syncBuiltIns();
     migrateRuns();
     // drop runs whose world file was removed
@@ -1873,6 +1900,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#mod
     window.addEventListener("hashchange", render);
     render();
     $("#saveState").textContent = serverSave ? "Saves to progress.json" : "Saved in browser";
+    svStart();
   } catch (err) {
     $("#view").innerHTML = `<div class="empty">Couldn't load the data: ${esc(err.message)}</div>`;
   }

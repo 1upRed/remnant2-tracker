@@ -1,5 +1,6 @@
 // Run Compass desktop app: starts the local server and shows it in its own window.
 const { app, BrowserWindow, Menu, dialog, ipcMain, net, shell } = require("electron");
+const { execFile, execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -60,7 +61,7 @@ async function importProgress(askFirst = true) {
       const a = await dialog.showMessageBox(win, {
         type: "warning", buttons: ["Replace", "Cancel"], defaultId: 1, cancelId: 1,
         message: "Replace your current progress?",
-        detail: "A copy of your current progress is kept as progress-before-import.json in the save folder.",
+        detail: "A copy of your current progress is kept as progress-before-import.json in the Run Compass progress folder.",
       });
       if (a.response !== 0) return false;
       fs.copyFileSync(PROGRESS, path.join(DATA_DIR, "progress-before-import.json"));
@@ -77,11 +78,12 @@ async function importProgress(askFirst = true) {
 
 async function firstRun() {
   const a = await dialog.showMessageBox(win, {
-    type: "question", buttons: ["Start fresh", "Choose progress.json…"], defaultId: 0, cancelId: 0,
+    type: "question", buttons: ["Read my Remnant 2 game save", "Import progress.json…", "Start empty"], defaultId: 0, cancelId: 2,
     title: NAME,
-    message: "Have you used Run Compass before?",
-    detail: "If you used the browser version, you can bring your progress along: pick the progress.json from its folder. You can also do this later: press Alt for the menu.",
+    message: "Where should Run Compass start from?",
+    detail: "Game save: made by Remnant 2. Fills in your current run and ticks the items you own. Pick this if you're new to Run Compass.\n\nprogress.json: made by Run Compass. Pick this if you used it before (browser version, another PC or a backup).\n\nYou can do either one later too, on the Runs page.",
   });
+  if (a.response === 0 && win) win.webContents.send("open-game-save");
   if (a.response === 1) await importProgress(false);
 }
 
@@ -111,6 +113,72 @@ ipcMain.handle("backup-progress", (e, name, json) => {
   fs.writeFileSync(path.join(DATA_DIR, name), json);
   return true;
 });
+
+// ---------------------------------------------------------------- Remnant 2 save
+// Finds the newest save folder and hands its files to the page. Only reads, and only these files.
+// Steam: Saved Games\Remnant2\Steam\<number>. Other stores: one folder less or more, so it looks two deep.
+let saveBases = null;
+function savedGames() {
+  if (saveBases) return saveBases;
+  saveBases = [path.join(app.getPath("home"), "Saved Games")];
+  if (process.platform === "win32") try { // moved to another drive? Windows knows where to
+    const out = execFileSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders", "/v", "{4C5C32FF-BB9D-43B0-B5B4-2D72E54EAAA4}"], { encoding: "utf8", windowsHide: true, timeout: 3000, stdio: ["ignore", "pipe", "ignore"] });
+    const m = /REG_(?:EXPAND_)?SZ\s+(.+)/.exec(out);
+    if (m) saveBases.push(m[1].trim().replace(/%([^%]+)%/g, (all, v) => process.env[v] || all));
+  } catch { /* not moved */ }
+  return saveBases;
+}
+function findSaveDir() {
+  const subs = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => path.join(d, x.name)); } catch { return []; } };
+  const bases = savedGames().map((d) => path.join(d, "Remnant2"));
+  const first = bases.flatMap(subs);
+  const when = (d) => { try { return fs.statSync(path.join(d, "profile.sav")).mtimeMs; } catch { return 0; } };
+  return [...bases, ...first, ...first.flatMap(subs)].map((d) => [when(d), d]).filter((x) => x[0]).sort((a, b) => b[0] - a[0]).map((x) => x[1])[0] || null;
+}
+ipcMain.handle("read-save", () => {
+  const dir = findSaveDir();
+  if (!dir) return null;
+  const files = fs.readdirSync(dir).filter((f) => /^(profile|save_\d+)\.sav$/i.test(f)).map((name) => {
+    const p = path.join(dir, name);
+    return { name, mtime: fs.statSync(p).mtimeMs, data: new Uint8Array(fs.readFileSync(p)) };
+  });
+  return { dir, files };
+});
+
+// Live updating: look every 2 seconds whether the game saved, and tell the page once the files stop changing
+function saveState() {
+  const dir = findSaveDir();
+  if (!dir) return "";
+  try { return fs.readdirSync(dir).filter((f) => /^(profile|save_\d+)\.sav$/i.test(f)).map((f) => { const s = fs.statSync(path.join(dir, f)); return `${f}:${s.mtimeMs}:${s.size}`; }).join("|"); } catch { return null; } // null: being replaced right now
+}
+let watching = false;
+ipcMain.on("watch-save", () => {
+  if (watching || SMOKE) return;
+  watching = true;
+  let told = saveState(), last = told;
+  setInterval(() => {
+    const now = saveState();
+    if (now && now === last && now !== told) { told = now; if (win) win.webContents.send("save-changed"); }
+    last = now;
+  }, 2000);
+  watchGame();
+});
+
+// Is Remnant 2 running? Looks at the list of running programs every 10 seconds.
+function watchGame() {
+  if (process.platform !== "win32") return;
+  let busy = false;
+  const look = () => {
+    if (busy || !win) return;
+    busy = true;
+    execFile("tasklist", ["/FI", "IMAGENAME eq Remnant2*", "/FO", "CSV", "/NH"], { windowsHide: true, timeout: 8000 }, (err, out) => {
+      busy = false;
+      if (!err && win) win.webContents.send("game-running", /^"Remnant2[^"]*\.exe"/im.test(out));
+    });
+  };
+  look();
+  setInterval(look, 10000);
+}
 
 // ---------------------------------------------------------------- window
 function openOutside(url) {
@@ -153,7 +221,7 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: "Progress", submenu: [
       { label: "Import progress.json…", click: () => importProgress() },
-      { label: "Open save folder", click: () => shell.openPath(DATA_DIR) },
+      { label: "Open progress.json folder", click: () => shell.openPath(DATA_DIR) },
       { type: "separator" },
       { role: "quit", label: "Exit" },
     ] },

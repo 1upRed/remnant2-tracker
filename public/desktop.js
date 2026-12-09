@@ -26,7 +26,15 @@
     card.dataset.version = update.version;
     card.setAttribute("role", "status");
     card.append(el("b", "", `Version ${update.version} is available`));
-    card.append(el("div", "update-notes", update.notes || "Your progress stays when you update."));
+    const notes = el("div", "update-notes", "");
+    let list = null;
+    for (const line of (update.notes || "Your progress stays when you update.").split(/\r?\n/)) { // "- text" lines become a list
+      const t = line.replace(/\*\*/g, "").trim();
+      if (!t) continue;
+      if (/^[-*] /.test(t)) { if (!list) notes.append((list = el("ul", "", ""))); list.append(el("li", "", t.slice(2))); }
+      else { list = null; notes.append(el(/^#/.test(t) ? "h3" : "p", "", t.replace(/^#+ */, ""))); }
+    }
+    card.append(notes);
     const btns = el("div", "update-btns", "");
     const get = el("button", "btn", "Download");
     const later = el("button", "btn ghost", "Later");

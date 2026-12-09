@@ -1,21 +1,42 @@
-MIT License
+Run Compass License
 
-Copyright (c) 2026 Red
+Copyright (c) 2026 Red (https://github.com/1upRed). All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+"Run Compass" means the app, its source code, its design and everything else in
+this repository that isn't listed under "Not covered" below.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+You may:
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. Download, install and use Run Compass for free, for yourself.
+2. Show it in videos, streams, screenshots, reviews and guides, also if you earn
+   money with those.
+3. Read the source code, and fork the repository and change your copy in order to
+   contribute to the official repository (https://github.com/1upRed/remnant2-tracker).
+4. Share links to the official repository and its releases page.
+
+Without written permission from Red you may not:
+
+1. Re-upload, redistribute, mirror or host Run Compass, or a changed version of it.
+2. Copy its code, design or texts, or substantial parts of its collected data, into
+   another app, site or project.
+3. Sell it, or put it behind a paywall, adverts or a subscription.
+4. Present it as your own work, or remove this notice or the credit to Red.
+
+Want to do something that isn't allowed here? Ask first, by opening an issue in the
+official repository.
+
+Contributions: when you send in a change (for example a pull request), you keep the
+copyright on your own work, and you allow Red to use, change and publish it as part
+of Run Compass, under this license or a later one.
+
+Not covered: parts made by others stay under their own licenses, see
+THIRD-PARTY-NOTICES.md. Facts about the game are free for everyone. Remnant 2, its
+names and its content belong to their owners; the wiki pictures belong to their
+makers and are only linked to. Nothing in this license limits rights you have by law
+or under GitHub's Terms of Service.
+
+Earlier versions: version 1.3.0 and older were released under the MIT License. That
+stays valid for those versions. Everything published after it falls under this license.
+
+Run Compass is provided "as is", without warranty of any kind. As far as the law
+allows, Red isn't liable for any damage that comes from using it.

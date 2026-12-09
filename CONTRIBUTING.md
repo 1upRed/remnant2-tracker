@@ -20,6 +20,8 @@ Open an [issue](../../issues/new/choose) and pick:
 
 The maintainer reviews it. Nothing changes in the app until it's accepted and a new version is released.
 
+By sending in a change you allow it to be used in Run Compass, see [LICENSE](LICENSE). Your fork is for contributing; please don't publish it as your own app.
+
 ### Data tips
 
 - Ids must be unique and in `lower-case-with-dashes`.

@@ -1,5 +1,7 @@
 # Remnant 2 · Run Compass
 
+<img width="3743" height="2029" alt="image" src="https://github.com/user-attachments/assets/3bc32edd-5bc1-430b-8f5c-ea77391749e5" />
+
 A small website you run on your own PC to plan and track **Remnant 2** runs.
 
 Pick the storyline you rolled, add the dungeons and events you find, and Run Compass shows you:

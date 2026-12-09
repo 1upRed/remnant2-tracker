@@ -349,7 +349,7 @@ module.exports = {
     { id: "burden-of-the-mesmer", name: "Burden of the Mesmer", type: "ring", dlc: "tfk", sources: [{ loc: "ancient-canopy", how: "Buy from Walt: 100,000 Scrap, or 1,000 after finishing the DLC" }] },
     { id: "feathery-binding", name: "Feathery Binding", type: "ring", dlc: "tfk", sources: [{ loc: "bloodless-throne", how: "Walt gives it after Lydusa is defeated" }] },
     { id: "mark-of-the-destroyer", name: "Mark of the Destroyer", type: "ring", dlc: "tfk", sources: [{ loc: "earthen-coliseum", how: "Solve the Moon Tile puzzle" }] },
-    { id: "matriarchs-ring", name: "Matriarch's Ring", type: "ring", dlc: "tfk", sources: [{ loc: "ancient-canopy", how: "Skeleton near the first checkpoint, above a waterfall (near where you meet Walt)" }] },
+    { id: "matriarchs-ring", name: "Matriarch's Ring", type: "ring", dlc: "tfk", sources: [{ loc: "yaesha-random", how: "Random world drop in Yaesha (Forgotten Kingdom DLC); Fextralife lists it in the Ancient Canopy. It can lie on any world-drop corpse, e.g. the skeleton above the waterfall near Walt, but not every run" }] },
     { id: "pan-war-band", name: "Pan War Band", type: "ring", dlc: "tfk", sources: [{ loc: "infested-abyss", how: "Needs 2 players: one on the pressure plate, one riding the moving column" }] },
     { id: "rally-band", name: "Rally Band", type: "ring", dlc: "tfk", sources: [{ loc: "luminous-vale", how: "Soldier hidden in a cave; jump through the middle of the buildings" }] },
     { id: "ravagers-bargain", name: "Ravager's Bargain", type: "ring", dlc: "tfk", sources: [{ loc: "ancient-canopy", how: "Buy from Walt for 500 Scrap" }] },

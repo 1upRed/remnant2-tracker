@@ -69,6 +69,7 @@ function chRemember() { // so the cards still make sense when the save can't be 
 // ---------------------------------------------------------------- switching
 /** Show a character. The first time it gets filled in from the game save. keep: what's on "My own list" belongs to it. */
 async function chUse(key, { keep, run, quiet } = {}) {
+  if (!quiet && svLastSlot === null && SV.profile) svLastSlot = SV.profile.active; // you picked one yourself: don't pull you back
   if (key !== P.char) {
     const known = !!P.chars[key];
     if (!known && P.char === "m" && chHasProgress(P) && keep === undefined) { if (!quiet) chAsk(key); return false; }

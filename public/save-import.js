@@ -330,7 +330,7 @@ function svNowHtml(run, full) {
   if (run && run.campaign !== cid) return ""; // another run than the one you're playing
   const mode = svMode(), roll = mode && svSeen.world[mode], at = roll && svHere(roll, mode);
   const x = at && at.world >= 0 && roll.worlds[at.world] ? svWorld(roll.worlds[at.world], mode) : null;
-  const go = x && x.world && cid && P.runs.find((r) => r.campaign === cid && r.world === x.world && r.storyline === x.story);
+  const go = svNowRun();
   const place = x && x.world && svPlace(x.world, at.place);
   const where = !at ? "" : at.place === "Ward 13" ? "Ward 13" : `${x && x.world && worldShort(x.world) !== at.place ? worldShort(x.world) + " · " : ""}${at.place}${at.stone ? ` (${at.stone})` : ""}`;
   const d = svDiffs();
@@ -431,11 +431,11 @@ async function svLive(tries = 0) {
     const slot = SV.profile.active, key = "s" + slot;
     if (broken.includes(slot)) throw new Error("the game is still saving");
     // you started playing another character: show that one
-    const before = P.settings.gameSlot;
-    P.settings.gameSlot = slot;
-    if (before !== undefined && before !== slot && key !== P.char && P.settings.followGame !== false && chFromGame(key)) {
-      const ok = await chUse(key, { quiet: true });
-      if (ok) toast(`You're playing ${chInfo(key).name}, so Run Compass switched too`, 5000);
+    // (only when that changes, so you can still look at another one. A new character that isn't complete yet is tried again at the next save)
+    if (chFromGame(key)) {
+      if (svLastSlot !== slot && key !== P.char && P.settings.followGame !== false && await chUse(key, { quiet: true }))
+        toast(`You're playing ${chInfo(key).name}, so Run Compass switched too`, 5000);
+      svLastSlot = slot;
     }
     const view = P.char;
     if (P.chars[key]) {
@@ -447,7 +447,8 @@ async function svLive(tries = 0) {
           SV.opt = { items: !!link.items, untick: false, ahead: !!P.settings.saveAhead, target: {} };
           svSeen = { link, world: SV.worlds.get(slot), have: svOwned(), char: chFromGame(key) };
           svTake(link, SV.worlds.get(slot), view !== key);
-          svArrive(view === key);
+          if (!svSwitched(view === key)) svArrive(view === key);
+          else svArrive(false); // remember where you are, the switch already went there
         }
       } finally { if (view !== key) { chSwap(view); save(); } }
     } else svSeen = null;
@@ -514,6 +515,43 @@ function svStart() {
 }
 
 // ---------------------------------------------------------------- fading to where you are
+let svLastSlot = null; // the character you were playing when we last looked
+let svWas = ""; // and the run: character, mode and roll
+/** The run of the world you're in. In Ward 13: the world you were busy with. */
+function svNowRun() {
+  const mode = svMode(), roll = mode && svSeen.world[mode], cid = roll && svNowCampaign();
+  if (!cid) return null;
+  const find = (w) => { const x = svWorld(w, mode); return x.world && P.runs.find((r) => r.campaign === cid && r.world === x.world && r.storyline === x.story); };
+  const at = svHere(roll, mode);
+  if (at && at.world >= 0) { const r = find(roll.worlds[at.world]); if (r) return r; }
+  const been = roll.worlds.filter((w) => w.visited).map(find).filter(Boolean);
+  const left = been.filter((r) => !r.finished);
+  return left[left.length - 1] || been[been.length - 1] || P.runs.find((r) => r.campaign === cid) || null;
+}
+/** Nothing open that shouldn't be interrupted? */
+function svFree() {
+  const box = $("#lightbox"), a = document.activeElement;
+  return $("#modal").hidden && !(box && !box.hidden) && !(a && a.matches("input:not([type=checkbox]), select, textarea"));
+}
+/** Another character, or campaign <-> adventure, or a reroll: go to that run. */
+function svSwitched(shown) {
+  const mode = svMode(), roll = mode && svSeen.world[mode];
+  if (!roll) return false;
+  const now = `${svSeen.link.slot}:${mode}:${roll.rollId}`, was = svWas;
+  svWas = now;
+  if (!was || was === now) return false;
+  const run = shown && svNowRun();
+  if (!run || !svFree() || !/^(#?\/?$|#\/(runs?|characters)(\/|$))/.test(location.hash)) return true;
+  const other = was.split(":")[0] !== String(svSeen.link.slot);
+  const at = svHere(roll, mode), l = at && at.world >= 0 && svPlace(run.world, at.place);
+  const go = () => { P.activeRun = run.id; save(); location.hash = `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`; render(); };
+  const kind = mode === "adventure" ? "Adventure" : "Campaign", st = storyOf(run).name, wn = worldShort(run.world);
+  if (!svFadeOn()) { go(); return true; }
+  svFade({ world: run.world, big: true, over: other ? `Now playing ${chInfo(P.char).name}` : "Now playing", title: kind,
+    under: st !== wn ? `${wn} · ${st}` : wn, note: roll.difficulty }, go);
+  return true;
+}
+
 const svFadeOn = () => P.settings.saveFade !== false;
 let svSpot = null; // where we last saw you: { key, id, been, newer }
 
@@ -550,8 +588,7 @@ function svGoThere(roll, mode, at, otherWorld) {
   // only when you're following along: not while you look something up, type, or have a window open
   const open = /^#\/(run\/([^/]+)|runs)?/.exec(location.hash || "#/"), seen = open && open[2] && getRun(open[2]);
   const here = /^#?\/?$/.test(location.hash) || (open && open[1] === "runs") || (seen && seen.campaign === cid);
-  const box = $("#lightbox");
-  if (!here || !$("#modal").hidden || (box && !box.hidden) || (document.activeElement && document.activeElement.matches("input:not([type=checkbox]), select, textarea"))) return;
+  if (!here || !svFree()) return;
   const l = svPlace(x.world, at.place) || (at.stone && svPlace(x.world, at.stone));
   const fits = l && l.storylines.includes(run.storyline);
   const need = fits ? neededAt(l.id, runCtx(run)).length : 0;

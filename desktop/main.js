@@ -153,15 +153,32 @@ function buildMenu() {
 }
 
 // ---------------------------------------------------------------- build check
+// Used by the GitHub build: does the app start, load all worlds and show the Runs page?
+// Writes what it saw to smoke-test.log, so a failed build says why.
+const SMOKE_LOG = path.join(process.cwd(), "smoke-test.log");
+const smokeLog = (msg) => { try { fs.appendFileSync(SMOKE_LOG, `${new Date().toISOString()} ${msg}\n`); } catch { /* ignore */ } };
 async function smokeTest() {
-  const fail = setTimeout(() => app.exit(1), 60000);
+  const fail = setTimeout(() => { smokeLog("FAIL: timed out after 60s"); app.exit(1); }, 60000);
+  let last = "";
   for (let i = 0; i < 100; i++) {
-    const ok = await win.webContents.executeJavaScript(
-      `typeof DB !== "undefined" && DB.worlds.length >= 5 && !!window.runCompass && !!document.querySelector("#view").children.length && !document.querySelector("#view > .empty") && serverSave`
-    ).catch(() => false);
-    if (ok) { clearTimeout(fail); return app.exit(0); }
-    await new Promise((r) => setTimeout(r, 300));
+    const r = await win.webContents.executeJavaScript(`(() => {
+      const view = document.querySelector("#view");
+      const text = view ? view.innerText : "";
+      return {
+        worlds: typeof DB !== "undefined" ? DB.worlds.length : -1,
+        desktopBridge: !!window.runCompass,
+        serverSave: typeof serverSave !== "undefined" && serverSave,
+        runsPage: !!document.querySelector("#view .page-head"),
+        loadError: /Couldn't load the data/.test(text) ? text.slice(0, 300) : "",
+      };
+    })()`).catch((err) => ({ jsError: String(err && err.message || err) }));
+    last = JSON.stringify(r);
+    if (r.loadError) { smokeLog("FAIL: " + r.loadError); clearTimeout(fail); return app.exit(1); }
+    if (r.worlds >= 5 && r.desktopBridge && r.serverSave && r.runsPage) { smokeLog("OK " + last); clearTimeout(fail); return app.exit(0); }
+    await new Promise((res) => setTimeout(res, 300));
   }
+  smokeLog("FAIL: never got ready. Last check: " + last);
+  clearTimeout(fail);
   app.exit(1);
 }
 
@@ -179,7 +196,8 @@ if (!app.requestSingleInstanceLock()) {
     if (SMOKE) await smokeTest();
     else if (isNew) await firstRun();
   }).catch((err) => {
-    if (!SMOKE) dialog.showErrorBox("Run Compass couldn't start", String((err && err.message) || err));
+    if (SMOKE) smokeLog("FAIL: couldn't start: " + String((err && err.stack) || err));
+    else dialog.showErrorBox("Run Compass couldn't start", String((err && err.message) || err));
     app.exit(1);
   });
 }

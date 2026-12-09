@@ -816,7 +816,7 @@ function routePanel(run, ctx, sel) {
     : `<div class="dim" style="padding:6px 10px;font-size:12.5px">Nothing yet. Add dungeons, events and the world event as you find them.</div>`;
   const always = [...ctx.active].map(L).filter((l) => l.kind === "random" || l.kind === "ward13").map((l) => routeRow(run, ctx, l, sel)).join("");
   return `
-    <div class="section-title" style="margin-top:0">Story route</div><div class="route-group">${zones}</div>
+    <div class="section-title route-title" style="margin-top:0">Story route${svHidden(run).length ? `<button class="btn tiny ghost" data-act="sv-reveal-all" data-id="${run.id}" title="Show everything that rolled in this world">Reveal all</button>` : ""}</div><div class="route-group">${zones}</div>
     <div class="section-title">Found in this run</div><div class="route-group">${found_html}</div>
     <button class="btn small" style="width:100%;justify-content:center" data-act="add-loc" data-id="${run.id}">+ Add dungeon / event</button>
     <div class="section-title">Anywhere</div><div class="route-group">${always}</div>

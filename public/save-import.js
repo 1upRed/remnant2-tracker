@@ -384,17 +384,22 @@ let svTidied = false;
 const svLift = (run, id) => (Date.now() - (svFresh.get(run.id + id) || 0) < 9000 ? "lift" : "");
 const svVeilRow = (run, id) => `<div class="route-item veil" data-act="sv-reveal" data-id="${run.id}" data-loc="${id}" title="You haven't been here yet in this run. Click to reveal it">
     <span class="dot"></span><span class="name"><span class="veil-text">Undiscovered</span><small>Click to reveal</small></span></div>`;
-function svReveal(run, id) {
+function svReveal(run, id) { // no id: everything in this world
   if (!run || !run.saved) return;
-  const inside = (run.saved.inside || {})[id] || { locs: [], drops: [] }, open = [id, ...inside.locs]; // the place and what rolled in it
+  const before = svHidden(run), ids = id ? [id] : before, parts = run.saved.inside || {}; // what rolled in each place
+  const open = new Set(ids.flatMap((x) => [x, ...((parts[x] || {}).locs || [])]));
+  const had = new Set((run.saved.drops || []).map((d) => d.loc + d.item));
+  run.saved.drops = [...(run.saved.drops || []), ...ids.flatMap((x) => (parts[x] || {}).drops || []).filter((d) => !had.has(d.loc + d.item))];
   run.saved.seen = [...new Set([...(run.saved.seen || []), ...open])];
-  run.saved.hidden = (run.saved.hidden || []).filter((l) => !open.includes(l));
-  run.saved.drops = [...(run.saved.drops || []), ...inside.drops];
-  for (const l of open) if (!run.locs.includes(l) && !storyOf(run).zones.includes(l)) run.locs.push(l);
-  svFresh.set(run.id + id, Date.now());
+  run.saved.hidden = (run.saved.hidden || []).filter((l) => !open.has(l));
+  for (const l of open) {
+    if (!run.locs.includes(l) && !storyOf(run).zones.includes(l)) run.locs.push(l);
+    svFresh.set(run.id + l, Date.now());
+  }
   save();
-  location.hash = `#/run/${run.id}/${id}`;
+  if (id) location.hash = `#/run/${run.id}/${id}`;
   render();
+  if (!id) toast(`Everything in ${worldShort(run.world)} is revealed`);
 }
 const svVeilSteps = (run) => (svSurprise() ? (campaignOf(run).unseen || []) : []).map((story) => `<span class="camp-arrow">→</span><button class="camp-step veil" data-act="sv-reveal-world" data-id="${run.id}" data-loc="${story}" title="You haven't been to this world yet. Click to reveal it"><span class="veil-text">Undiscovered</span></button>`).join("");
 function svRevealWorld(run, story) {
@@ -466,6 +471,7 @@ document.addEventListener("click", (e) => {
   else if (act === "sv-pick") svOpen(true);
   else if (act === "sv-fade-try") svFadeTry();
   else if (act === "sv-reveal-world") svRevealWorld(getRun(el.dataset.id), el.dataset.loc);
+  else if (act === "sv-reveal-all") svReveal(getRun(el.dataset.id));
   else if (act === "sv-reveal") svReveal(getRun(el.dataset.id), el.dataset.loc);
   else if (act === "sv-apply") { el.disabled = true; svApply(); }
 });

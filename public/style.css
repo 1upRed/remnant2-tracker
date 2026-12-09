@@ -776,3 +776,5 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 @media (prefers-reduced-motion: reduce) { .lift { animation: none; } }
 .camp-step.veil { opacity: .55; cursor: pointer; background: none; border-style: dashed; color: inherit; font: inherit; font-size: 13px; }
 .camp-step.veil .veil-text { filter: blur(4px); user-select: none; }
+.route-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.route-title .btn { font-family: Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }

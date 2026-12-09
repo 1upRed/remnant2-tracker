@@ -188,7 +188,6 @@ function progressHelp() {
       <ul>
         <li><b>Windows app:</b> <code>%APPDATA%\\Run Compass\\progress.json</code>. Paste <code>%APPDATA%\\Run Compass</code> into the File Explorer address bar, or in the app press <kbd>Alt</kbd> → Progress → Open save folder.</li>
         <li><b>Browser version</b> (<code>start.bat</code> / <code>start.sh</code>): in the Run Compass folder itself, next to <code>start.bat</code>.</li>
-        <li><b>Test version:</b> <code>%APPDATA%\\Run Compass Test\\progress.json</code>.</li>
       </ul>
       <p class="dim">Importing replaces what's here now. Your current progress is kept as <b>progress-before-import.json</b>, so nothing is lost. Use <b>Save a copy</b> to make a backup or move to another PC.</p>
       <div class="row"><button class="btn primary" data-act="import-progress">Import progress.json…</button><button class="btn ghost" data-act="export-progress">Save a copy</button></div>

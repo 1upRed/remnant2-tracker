@@ -130,6 +130,72 @@ function save() {
   }, 400);
 }
 
+// ---------------------------------------------------------------- import / export progress.json
+let desktopInfo = null; // filled in by the desktop app: { test, version, build, dataDir }
+const progressCounts = (p) => `${plural(p.runs.length, "run")}, ${plural(Object.values(p.owned || {}).filter(Boolean).length, "item")} ticked`;
+const looksLikeProgress = (p) => !!p && typeof p === "object" && !!p.owned && typeof p.owned === "object" && Array.isArray(p.runs);
+
+function exportProgress(name = "progress.json") {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(P, null, 2)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function applyProgress(p) {
+  P = Object.assign(blankProgress(), p);
+  P.settings = Object.assign(blankProgress().settings, P.settings || {});
+  P.wanted = P.wanted || {};
+  syncBuiltIns();
+  migrateRuns();
+  P.runs = P.runs.filter((r) => DB.world.has(r.world));
+  if (P.activeRun && !P.runs.some((r) => r.id === P.activeRun)) P.activeRun = null;
+  save(); // newest save wins, so this replaces progress.json too
+}
+
+function importProgress() {
+  // the desktop app has its own file picker, and keeps progress-before-import.json in the save folder
+  if (window.runCompass && window.runCompass.importProgress) { window.runCompass.importProgress(); return; }
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".json,application/json";
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    let p;
+    try { p = JSON.parse(await f.text()); } catch { alert(`${f.name} isn't a readable progress file.`); return; }
+    if (!looksLikeProgress(p)) { alert(`${f.name} isn't a Run Compass progress file.`); return; }
+    const have = P.runs.length || Object.values(P.owned).some(Boolean);
+    if (have && !confirm(`Replace what's here now (${progressCounts(P)}) with ${f.name} (${progressCounts(p)})?\n\nA copy of what's here now is downloaded first, as progress-before-import.json.`)) return;
+    if (have) exportProgress("progress-before-import.json");
+    applyProgress(p);
+    location.hash = "#/runs"; render();
+    toast(`Progress imported: ${progressCounts(P)}`);
+  };
+  inp.click();
+}
+
+function progressHelp() {
+  const d = desktopInfo;
+  const here = d
+    ? `<p>This app keeps it in <code>${esc(d.dataDir)}</code>. <button class="btn small" data-act="open-save-folder">Open save folder</button></p>`
+    : `<p>This page ${serverSave ? "saves to <b>progress.json</b> in the Run Compass folder (next to <code>start.bat</code>)" : "saves in this browser only"}.</p>`;
+  return `<details class="progress-help">
+    <summary>📂 Already have progress? Where to find your <b>progress.json</b></summary>
+    <div class="progress-help-body">
+      <p>Everything you tick and every run is kept in one file, <b>progress.json</b>. Import it to carry on where you left off: from the browser version, another PC or a backup.</p>
+      ${here}
+      <ul>
+        <li><b>Windows app:</b> <code>%APPDATA%\\Run Compass\\progress.json</code>. Paste <code>%APPDATA%\\Run Compass</code> into the File Explorer address bar, or in the app press <kbd>Alt</kbd> → Progress → Open save folder.</li>
+        <li><b>Browser version</b> (<code>start.bat</code> / <code>start.sh</code>): in the Run Compass folder itself, next to <code>start.bat</code>.</li>
+        <li><b>Test version:</b> <code>%APPDATA%\\Run Compass Test\\progress.json</code>.</li>
+      </ul>
+      <p class="dim">Importing replaces what's here now. Your current progress is kept as <b>progress-before-import.json</b>, so nothing is lost. Use <b>Save a copy</b> to make a backup or move to another PC.</p>
+      <div class="row"><button class="btn primary" data-act="import-progress">Import progress.json…</button><button class="btn ghost" data-act="export-progress">Save a copy</button></div>
+    </div>
+  </details>`;
+}
+
 const dlcOn = (x) => P.settings.dlc[x.dlc || "base"] !== false;
 const visibleItems = () => DB.items.filter(dlcOn);
 const owned = (id) => !!P.owned[id];
@@ -395,7 +461,8 @@ function viewRuns() {
   }).join("");
   return `
     <div class="page-head"><div><h1>Your runs</h1><p>One run = one whole campaign: your first world, the Labyrinth, two more worlds and Root Earth. Start with the world you landed in, then use “Next: where did you go?” inside the run. An Adventure mode reroll is a run with one world.</p></div>
-      <span class="spacer"></span><a class="btn primary" href="#/new">+ New run</a></div>
+      <span class="spacer"></span><button class="btn ghost" data-act="import-progress" title="Load a progress.json from the browser version, another PC or a backup">Import progress.json</button><a class="btn primary" href="#/new">+ New run</a></div>
+    ${progressHelp()}
     ${list.length ? `<div class="cards">${cards}</div>` : `<div class="empty">No runs yet. Start one to see what you can get.</div>`}
     <div class="section-title">Start a new run: pick the world you landed in</div>
     ${worldCards()}`;
@@ -1417,6 +1484,9 @@ document.addEventListener("click", (e) => {
     case "unwant": delete P.wanted[id]; save(); render(); break;
     case "clear-wants": P.wanted = {}; save(); render(); break;
     case "hunt-mode": ui.hunt = id; render(); break;
+    case "import-progress": importProgress(); break;
+    case "export-progress": exportProgress(); toast("Saved a copy of your progress"); break;
+    case "open-save-folder": if (window.runCompass && window.runCompass.openSaveFolder) window.runCompass.openSaveFolder(); break;
     case "new-run": createRun(el.dataset.world, el.dataset.story, el.dataset.loc || null); break;
     case "del-campaign": {
       e.stopPropagation();
@@ -1537,6 +1607,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#mod
     ]);
     if (data.error) throw new Error(data.error);
     serverSave = !!cfg.serverSave;
+    if (window.runCompass && window.runCompass.buildInfo) desktopInfo = await window.runCompass.buildInfo().catch(() => null);
     indexData(data.worlds);
     await loadProgress();
     syncBuiltIns();

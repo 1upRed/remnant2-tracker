@@ -101,7 +101,9 @@ async function checkUpdate() {
 }
 ipcMain.handle("check-update", checkUpdate);
 ipcMain.handle("download-update", () => { if (update) shell.openExternal(update.url); });
-ipcMain.handle("build-info", () => ({ test: TEST, version: VERSION, build: BUILD }));
+ipcMain.handle("build-info", () => ({ test: TEST, version: VERSION, build: BUILD, dataDir: DATA_DIR }));
+ipcMain.handle("import-progress", () => importProgress());
+ipcMain.handle("open-save-folder", () => shell.openPath(DATA_DIR));
 
 // ---------------------------------------------------------------- window
 function openOutside(url) {

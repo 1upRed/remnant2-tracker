@@ -6,6 +6,9 @@ productName: Run Compass (Test)
 electronVersion: 45.6.1
 npmRebuild: false
 extraMetadata:
+  # own internal name = own install folder (AppData\Local\Programs\remnant2-run-compass-test).
+  # Without it, the test installer overwrites the real app, which lives in ...\remnant2-run-compass.
+  name: remnant2-run-compass-test
   main: desktop/main.js
   runCompassChannel: test
 directories:

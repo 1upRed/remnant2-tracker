@@ -273,7 +273,7 @@ function svFill() {
   let go = null, places = 0;
   for (const mode of ["campaign", "adventure"]) {
     if (!w || !w[mode]) { link[mode] = "none"; continue; }
-    if (!o[mode]) continue;
+    if (!o[mode]) { link[mode] = "off"; continue; } // you unticked it: leave it alone
     const r = svApplyMode(mode);
     link[mode] = r ? svRunKey(mode) : "none";
     if (!r) continue;
@@ -327,7 +327,7 @@ function svDiffs() {
   }
   for (const mode of ["campaign", "adventure"]) {
     const roll = svSeen.world && svSeen.world[mode];
-    if (!roll || !svSeen.link[mode]) continue;
+    if (!roll || svSeen.link[mode] === "off") continue;
     const cid = Object.keys(P.campaigns || {}).find((c) => P.campaigns[c].save === `${svSeen.link.slot}:${mode}:${roll.rollId}`);
     if (!cid) continue;
     for (const x of roll.worlds.map((w) => svWorld(w, mode))) {
@@ -513,7 +513,7 @@ async function svLive(tries = 0) {
         toast(`You're playing ${chInfo(key).name}, so Run Compass switched too`, 5000);
       svLastSlot = slot;
     }
-    if (!svTidied) { svTidied = true; svRefill(); }
+    if (!svTidied) { svTidied = true; svRefill(); save(); }
     const view = P.char;
     if (P.chars[key]) {
       chSwap(key); // the character you play gets updated, also while you look at another one
@@ -550,7 +550,7 @@ function svTake(link, world, away) {
     if (add.length) said.push(add.length > 3 ? `${add.length} items ticked` : `Got ${add.map((i) => i.name).join(", ")}`);
   }
   for (const mode of ["campaign", "adventure"]) {
-    if (!world || !world[mode] || !link[mode]) continue;
+    if (!world || !world[mode] || link[mode] === "off") continue; // not in the link yet (rolled later): follow it too
     const key = svRunKey(mode);
     const cid = Object.keys(P.campaigns || {}).find((c) => P.campaigns[c].save === key && P.runs.some((r) => r.campaign === c));
     if (!cid && link[mode] === key) continue; // you deleted this run: leave it deleted
@@ -586,7 +586,7 @@ function svStart() {
   if (window.runCompass && window.runCompass.onReadSave) window.runCompass.onReadSave(() => { location.hash = "#/characters"; });
   if (!svCanLive()) return;
   window.runCompass.watchSave(() => svLive());
-  if (window.runCompass.watchGame) window.runCompass.watchGame((on) => { if (on !== svGame) { svGame = on; svPill(); svRefreshNow(); if (/^#\/(characters|runs)?/.test(location.hash)) svRender(); } });
+  if (window.runCompass.watchGame) window.runCompass.watchGame((on) => { if (on !== svGame) { svGame = on; if (on) svLive(); svPill(); svRefreshNow(); if (/^#\/(characters|runs)?/.test(location.hash)) svRender(); } });
   setInterval(svRefreshNow, 30000); // keeps "2 minutes ago" right
   svPill();
   svLive(); // catch up with what happened while the app was closed
@@ -594,6 +594,7 @@ function svStart() {
 
 // ---------------------------------------------------------------- fading to where you are
 let svLastSlot = null; // the character you were playing when we last looked
+let svOpened = false; // opened the run you're playing since the game was first seen running
 let svWas = ""; // and the run: character, mode and roll
 /** The run of the world you're in. In Ward 13: the world you were busy with. */
 function svNowRun() {
@@ -615,10 +616,15 @@ function svFree() {
 function svSwitched(shown) {
   const mode = svMode(), roll = mode && svSeen.world[mode];
   if (!roll) return false;
-  const now = `${svSeen.link.slot}:${mode}:${roll.rollId}`, was = svWas;
-  svWas = now;
-  if (!was || was === now) return false;
+  const now = `${svSeen.link.slot}:${mode}:${roll.rollId}`, was = svWas || now;
+  const first = svGame && !svOpened; // the app was started while you're playing, or the game after the app
+  if (svGame) svOpened = true;
+  if (was === now && !first) { svWas = now; return false; }
   const run = shown && svNowRun();
+  if (shown && !run) { svOpened = !first; svWas = was; return false; } // rolled, but you haven't set foot in it yet: wait for that
+  svWas = now;
+  const open = /^#\/run\/([^/]+)/.exec(location.hash), cur = open && getRun(open[1]);
+  if (was === now && cur && cur.campaign === run.campaign) return false; // you already have it open
   if (!run || !svFree() || !/^(#?\/?$|#\/(runs?|characters)(\/|$))/.test(location.hash)) return true;
   const other = was.split(":")[0] !== String(svSeen.link.slot);
   const at = svHere(roll, mode), l = at && at.world >= 0 && svPlace(run.world, at.place);

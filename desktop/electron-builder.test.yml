@@ -1,0 +1,32 @@
+# The TEST version of the installer. Used by .github/workflows/test-build.yml (pushes to dev).
+# Different name, icon and appId than the real app, so both can be installed side by side
+# and the test version keeps its progress separately (%APPDATA%\Run Compass Test).
+appId: com.red.runcompass.test
+productName: Run Compass (Test)
+electronVersion: 45.6.1
+npmRebuild: false
+extraMetadata:
+  main: desktop/main.js
+  runCompassChannel: test
+directories:
+  output: dist
+  buildResources: build
+files:
+  - package.json
+  - server.js
+  - data/**
+  - public/**
+  - desktop/*.js
+  - desktop/icon-test.png
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  executableName: RunCompassTest
+  icon: build/test/icon.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  shortcutName: Run Compass (Test)
+  deleteAppDataOnUninstall: false
+  artifactName: RunCompass-Test-Setup.${ext}

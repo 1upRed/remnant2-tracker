@@ -549,3 +549,9 @@ details.puzzle.compact { padding: 0; }
 .update-card b { font-family: var(--serif); font-size: 15px; }
 .update-card .update-notes { margin: 8px 0 12px; max-height: 160px; overflow: auto; white-space: pre-wrap; color: var(--muted); font-size: 13px; }
 .update-card .update-btns { display: flex; gap: 8px; }
+
+
+/* test version of the desktop app */
+.test-bar { background: #e88228; color: #14161c; font: 700 12px/1 system-ui, sans-serif; letter-spacing: 0.06em; text-align: center; padding: 6px 10px; }
+body.test-build .brand-mark { color: #28beb4; }
+body.test-build .brand-text small::after { content: " · TEST"; color: #e88228; font-weight: 700; }

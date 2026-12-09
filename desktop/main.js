@@ -6,14 +6,21 @@ const path = require("path");
 const { REPO, updateFrom, isProgress } = require("./lib");
 
 const SMOKE = process.argv.includes("--smoke-test"); // used by the GitHub build to check the app starts
-const FIRST_PORT = 47820;
+const PKG = require("../package.json");
+const VERSION = PKG.version;
+// Test version: start-test.bat sets RUN_COMPASS_TEST=1, the test installer has runCompassChannel "test".
+// It has its own name, icon, progress folder and port, and never offers updates, so it can't touch the real app.
+const TEST = process.env.RUN_COMPASS_TEST === "1" || PKG.runCompassChannel === "test";
+const BUILD = PKG.runCompassBuild || (TEST ? "local" : ""); // test installer: the commit it was built from
+const NAME = TEST ? "Run Compass (Test)" : "Run Compass";
+const FIRST_PORT = TEST ? 47860 : 47820;
 
-app.setName("Run Compass");
-// progress lives in %APPDATA%\Run Compass, so installing a new version never touches it
-const DATA_DIR = SMOKE ? fs.mkdtempSync(path.join(os.tmpdir(), "run-compass-")) : path.join(app.getPath("appData"), "Run Compass");
+app.setName(NAME);
+// progress lives in %APPDATA%\Run Compass (test: %APPDATA%\Run Compass Test), so installing a new version never touches it
+const DATA_DIR = SMOKE ? fs.mkdtempSync(path.join(os.tmpdir(), "run-compass-")) : path.join(app.getPath("appData"), TEST ? "Run Compass Test" : "Run Compass");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 app.setPath("userData", DATA_DIR);
-app.setAppUserModelId("com.red.runcompass");
+app.setAppUserModelId(TEST ? "com.red.runcompass.test" : "com.red.runcompass");
 
 const PROGRESS = path.join(DATA_DIR, "progress.json");
 const WINDOW_FILE = path.join(DATA_DIR, "window.json");
@@ -71,7 +78,7 @@ async function importProgress(askFirst = true) {
 async function firstRun() {
   const a = await dialog.showMessageBox(win, {
     type: "question", buttons: ["Start fresh", "Choose progress.json…"], defaultId: 0, cancelId: 0,
-    title: "Run Compass",
+    title: NAME,
     message: "Have you used Run Compass before?",
     detail: "If you used the browser version, you can bring your progress along: pick the progress.json from its folder. You can also do this later: press Alt for the menu.",
   });
@@ -80,13 +87,13 @@ async function firstRun() {
 
 // ---------------------------------------------------------------- updates
 async function checkUpdate() {
-  if (SMOKE) return null;
+  if (SMOKE || TEST) return null; // the test version never offers updates
   try {
     const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
       headers: { Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(8000),
     });
-    update = r.ok ? updateFrom(await r.json(), app.getVersion()) : null;
+    update = r.ok ? updateFrom(await r.json(), VERSION) : null;
   } catch {
     update = null; // offline
   }
@@ -94,6 +101,7 @@ async function checkUpdate() {
 }
 ipcMain.handle("check-update", checkUpdate);
 ipcMain.handle("download-update", () => { if (update) shell.openExternal(update.url); });
+ipcMain.handle("build-info", () => ({ test: TEST, version: VERSION, build: BUILD }));
 
 // ---------------------------------------------------------------- window
 function openOutside(url) {
@@ -112,8 +120,8 @@ function createWindow() {
   const b = readBounds();
   win = new BrowserWindow({
     width: b.width, height: b.height, minWidth: 600, minHeight: 400,
-    show: false, backgroundColor: "#0c0d10", title: "Run Compass", autoHideMenuBar: true,
-    icon: path.join(__dirname, "icon.png"),
+    show: false, backgroundColor: "#0c0d10", title: NAME, autoHideMenuBar: true,
+    icon: path.join(__dirname, TEST ? "icon-test.png" : "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   if (!SMOKE) win.once("ready-to-show", () => { if (b.maximized) win.maximize(); win.show(); });
@@ -146,7 +154,7 @@ function buildMenu() {
       { role: "toggleDevTools", label: "Developer tools" },
     ] },
     { label: "Help", submenu: [
-      { label: `Version ${app.getVersion()}`, enabled: false },
+      { label: TEST ? `Test version ${VERSION} (${BUILD})` : `Version ${VERSION}`, enabled: false },
       { label: "Run Compass on GitHub", click: () => openOutside(`https://github.com/${REPO}`) },
     ] },
   ]));

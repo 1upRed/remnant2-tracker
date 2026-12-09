@@ -1,0 +1,48 @@
+# Builds the TEST version of the app on every push to the dev branch.
+# Nobody else gets it: it isn't a release, and the real app never offers it as an update.
+# Get it from the Actions tab: open the run, scroll down to "Artifacts", download RunCompass-Test.
+name: Build the test app
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true # a newer push replaces a build that's still running
+
+jobs:
+  test-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --omit=dev
+
+      - name: Check the data
+        run: node scripts/validate.js
+
+      - name: Build the test installer
+        shell: bash
+        run: npx --yes electron-builder@26 --config desktop/electron-builder.test.yml --win --publish never "-c.extraMetadata.runCompassBuild=${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+
+      - name: Check that the app starts
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\win-unpacked\RunCompassTest.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          if (Test-Path smoke-test.log) { Get-Content smoke-test.log }
+          if ($p.ExitCode -ne 0) { throw "The test app didn't start properly (exit code $($p.ExitCode))." }
+          Write-Host "The test app starts and loads all worlds."
+
+      - name: Keep the installer for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: RunCompass-Test
+          path: dist/RunCompass-Test-Setup.exe
+          retention-days: 14

@@ -1,7 +1,17 @@
-/* Only does something inside the desktop app: shows a card when a newer version is out. */
+/* Only does something inside the desktop app: shows a card when a newer version is out,
+   and marks the test version so it can't be mistaken for the real one. */
 (function () {
   const app = window.runCompass;
   if (!app) return;
+  if (app.buildInfo) app.buildInfo().then((b) => {
+    if (!b || !b.test) return;
+    document.body.classList.add("test-build");
+    document.title = "TEST · " + document.title;
+    const bar = document.createElement("div");
+    bar.className = "test-bar";
+    bar.textContent = `TEST VERSION ${b.version} · ${b.build} · separate progress, your real runs are not touched`;
+    document.body.prepend(bar);
+  }).catch(() => { /* older app */ });
   app.checkForUpdate().then((update) => {
     if (!update) return;
     const el = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text; return x; };

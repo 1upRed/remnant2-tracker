@@ -2,7 +2,7 @@
 
 <img width="3743" height="2029" alt="image" src="https://github.com/user-attachments/assets/3bc32edd-5bc1-430b-8f5c-ea77391749e5" />
 
-A small website you run on your own PC to plan and track **Remnant 2** runs.
+A small app you run on your own PC to plan and track **Remnant 2** runs.
 
 Pick the storyline you rolled, add the dungeons and events you find, and Run Compass shows you:
 
@@ -24,15 +24,21 @@ All worlds are included: Losomn, Yaesha, N'Erud, the Labyrinth and Root Earth, p
 
 ## Install (Windows)
 
-1. **Install Node.js** (free): go to <https://nodejs.org>, download the **LTS** version and install it with the default options.
-2. **Download Run Compass**: on this GitHub page click the green **Code** button → **Download ZIP**. Unzip it somewhere, for example on your Desktop.
-3. Open the unzipped folder and **double-click `start.bat`**.
-   - The first time it downloads what it needs (takes a minute), then your browser opens <http://localhost:3000>.
-   - Keep the black window open while you use the site. Close it to stop.
+1. Download **[RunCompass-Setup.exe](https://github.com/1upRed/remnant2-tracker/releases/latest/download/RunCompass-Setup.exe)** and open it.
+2. Windows may say "Windows protected your PC", because the app isn't signed. Click **More info → Run anyway**.
 
-Next time, just double-click `start.bat` again.
+That's it: Run Compass opens in its own window, and you get a shortcut on your desktop. When there's a new version, the app tells you. Press **Alt** in the app for the menu.
 
-> Windows may warn about running a downloaded file. Click **More info → Run anyway**, or use the manual steps below.
+**Coming from the browser version?** The app asks for your old `progress.json` on the first start. You can also import it later: **Alt → Progress → Import progress.json**.
+
+<details>
+<summary>Run it in your browser instead (needs Node.js)</summary>
+
+1. Install **Node.js LTS** from <https://nodejs.org>.
+2. Click the green **Code** button → **Download ZIP**, and unzip it.
+3. Double-click `start.bat`. Your browser opens <http://localhost:3000>. Keep the black window open while you use the site.
+
+</details>
 
 ## Install (Mac / Linux)
 
@@ -60,9 +66,10 @@ Open <http://localhost:3000>. Stop it with `Ctrl + C`.
 
 ## Your progress
 
-- Your progress is saved in **`progress.json`** in this folder, and also in your browser.
+- **Windows app:** your progress is in `progress.json` in `%APPDATA%\Run Compass` (**Alt → Progress → Open save folder**). Updating doesn't touch it.
+- **Browser version:** it's in `progress.json` in this folder, and also in your browser.
 - **Back it up** by copying `progress.json` somewhere safe.
-- **Updating** to a new version: download the new ZIP and copy your `progress.json` into the new folder (or `git pull` if you cloned it; your `progress.json` isn't touched).
+- **Updating** the browser version: download the new ZIP and copy your `progress.json` into the new folder (or `git pull` if you cloned it; your `progress.json` isn't touched).
 
 ## How to use it
 
@@ -85,6 +92,14 @@ Open <http://localhost:3000>. Stop it with `Ctrl + C`.
 ## For contributors
 
 The game data lives in `data/worlds/*.js` (one file per world): storylines, locations, choices, puzzles and items. Edits show up with a browser refresh, no restart needed. Run `npm run check` to catch broken ids.
+
+### Releasing a new version of the app
+
+1. Add what changed at the top of `CHANGELOG.md`, under a heading with the new number (`## 1.2.0`). The app shows this text in its update message.
+2. Put the same number in `"version"` in `package.json`, and push.
+3. GitHub builds the installer (about 5 minutes, see the **Actions** tab) and puts it on the **Releases** page as a draft. Try it out, then click **Publish release**. From then on, everyone's app shows the update.
+
+Pushes that don't change the version number don't release anything.
 
 ## License
 

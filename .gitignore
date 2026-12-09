@@ -3,3 +3,4 @@ progress.json
 progress.json.tmp
 .DS_Store
 Thumbs.db
+dist/

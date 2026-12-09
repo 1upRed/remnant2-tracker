@@ -1,0 +1,29 @@
+# How the Windows installer is made. Used by .github/workflows/release.yml
+appId: com.red.runcompass
+productName: Run Compass
+electronVersion: 45.6.1
+npmRebuild: false
+extraMetadata:
+  main: desktop/main.js
+directories:
+  output: dist
+  buildResources: build
+files:
+  - package.json
+  - server.js
+  - data/**
+  - public/**
+  - desktop/*.js
+  - desktop/icon.png
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  executableName: RunCompass
+  icon: build/icon.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  shortcutName: Run Compass
+  deleteAppDataOnUninstall: false
+  artifactName: RunCompass-Setup.${ext}

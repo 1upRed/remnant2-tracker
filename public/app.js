@@ -1374,11 +1374,6 @@ function createRun(world, storyline, loc, campaign) {
   location.hash = `#/run/${run.id}${loc ? "/" + loc : ""}`;
 }
 
-function rerender() {
-  const modalOpen = !$("#modal").hidden;
-  render();
-  return modalOpen;
-}
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-close]") || e.target.id === "modal") { closeModal(); render(); return; }

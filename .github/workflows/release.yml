@@ -1,0 +1,74 @@
+# Builds the Windows installer when the version in package.json changes.
+# 1. Raise "version" in package.json (and add notes to CHANGELOG.md), push.
+# 2. This builds RunCompass-Setup.exe, checks the app starts, and makes a DRAFT release.
+# 3. Try it, then click "Publish release" on GitHub. Only then do people's apps see the update.
+name: Build the Windows app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write # needed to create the release
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Is this a new version?
+        id: v
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "v$v already has a release (or a draft): nothing to build. Raise the version in package.json to release."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+            echo "New version v$v: building the installer."
+          fi
+
+      - name: Install
+        if: steps.v.outputs.new == 'true'
+        run: npm ci --omit=dev
+
+      - name: Check the data
+        if: steps.v.outputs.new == 'true'
+        run: node scripts/validate.js
+
+      - name: Build the installer
+        if: steps.v.outputs.new == 'true'
+        run: npx --yes electron-builder@26 --config desktop/electron-builder.yml --win --publish never
+
+      - name: Check that the app starts
+        if: steps.v.outputs.new == 'true'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\win-unpacked\RunCompass.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The app didn't start properly (exit code $($p.ExitCode)). Nothing was released." }
+          Write-Host "The app starts and loads all worlds."
+
+      - name: Make a draft release
+        if: steps.v.outputs.new == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          node scripts/release-notes.js "$v" > notes.md
+          gh release create "v$v" dist/RunCompass-Setup.exe --draft --target "$GITHUB_SHA" --title "Run Compass $v" --notes-file notes.md
+          echo "Draft release v$v made. Open the Releases page, try the installer, then click Publish release."

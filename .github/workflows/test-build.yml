@@ -16,9 +16,9 @@ jobs:
   test-build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
 
@@ -41,7 +41,7 @@ jobs:
           Write-Host "The test app starts and loads all worlds."
 
       - name: Keep the installer for download
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: RunCompass-Test
           path: dist/RunCompass-Test-Setup.exe

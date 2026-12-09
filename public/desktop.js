@@ -12,10 +12,18 @@
     bar.textContent = `TEST VERSION ${b.version} · ${b.build} · separate progress, your real runs are not touched`;
     document.body.prepend(bar);
   }).catch(() => { /* older app */ });
-  app.checkForUpdate().then((update) => {
-    if (!update) return;
+  // Checks at start, every hour while the app is open, and when you come back to the window
+  // after a while. "Later" hides that version until the next start; a newer one still shows.
+  const HOUR = 60 * 60 * 1000;
+  let lastCheck = 0;
+  let laterFor = "";
+  function showUpdate(update) {
+    if (!update || update.version === laterFor) return;
+    const old = document.querySelector(".update-card");
+    if (old) { if (old.dataset.version === update.version) return; old.remove(); }
     const el = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text; return x; };
     const card = el("div", "update-card", "");
+    card.dataset.version = update.version;
     card.setAttribute("role", "status");
     card.append(el("b", "", `Version ${update.version} is available`));
     card.append(el("div", "update-notes", update.notes || "Your progress stays when you update."));
@@ -23,9 +31,16 @@
     const get = el("button", "btn", "Download");
     const later = el("button", "btn ghost", "Later");
     get.onclick = () => { app.downloadUpdate(); card.remove(); };
-    later.onclick = () => card.remove();
+    later.onclick = () => { laterFor = update.version; card.remove(); };
     btns.append(get, later);
     card.append(btns);
     document.body.append(card);
-  }).catch(() => { /* offline: just carry on */ });
+  }
+  function check() {
+    lastCheck = Date.now();
+    app.checkForUpdate().then(showUpdate).catch(() => { /* offline: try again later */ });
+  }
+  check();
+  setInterval(check, HOUR);
+  window.addEventListener("focus", () => { if (Date.now() - lastCheck > 15 * 60 * 1000) check(); });
 })();

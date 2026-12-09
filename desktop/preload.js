@@ -6,4 +6,5 @@ contextBridge.exposeInMainWorld("runCompass", {
   buildInfo: () => ipcRenderer.invoke("build-info"),
   importProgress: () => ipcRenderer.invoke("import-progress"),
   openSaveFolder: () => ipcRenderer.invoke("open-save-folder"),
+  backupProgress: (name, json) => ipcRenderer.invoke("backup-progress", name, json),
 });

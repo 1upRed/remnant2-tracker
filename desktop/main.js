@@ -104,6 +104,13 @@ ipcMain.handle("download-update", () => { if (update) shell.openExternal(update.
 ipcMain.handle("build-info", () => ({ test: TEST, version: VERSION, build: BUILD, dataDir: DATA_DIR }));
 ipcMain.handle("import-progress", () => importProgress());
 ipcMain.handle("open-save-folder", () => shell.openPath(DATA_DIR));
+// a copy of the progress before a reset or import, kept in the save folder
+ipcMain.handle("backup-progress", (e, name, json) => {
+  if (!/^progress-before-[a-z-]+\.json$/.test(String(name))) throw new Error("bad backup name");
+  if (!isProgress(JSON.parse(json))) throw new Error("not progress");
+  fs.writeFileSync(path.join(DATA_DIR, name), json);
+  return true;
+});
 
 // ---------------------------------------------------------------- window
 function openOutside(url) {

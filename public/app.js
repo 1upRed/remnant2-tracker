@@ -167,7 +167,7 @@ function importProgress() {
     if (!looksLikeProgress(p)) { alert(`${f.name} isn't a Run Compass progress file.`); return; }
     const have = P.runs.length || Object.values(P.owned).some(Boolean);
     if (have && !confirm(`Replace what's here now (${progressCounts(P)}) with ${f.name} (${progressCounts(p)})?\n\nA copy of what's here now is downloaded first, as progress-before-import.json.`)) return;
-    if (have) exportProgress("progress-before-import.json");
+    if (have) await backupProgress("progress-before-import.json");
     applyProgress(p);
     location.hash = "#/runs"; render();
     toast(`Progress imported: ${progressCounts(P)}`);
@@ -193,6 +193,121 @@ function progressHelp() {
       <div class="row"><button class="btn primary" data-act="import-progress">Import progress.json…</button><button class="btn ghost" data-act="export-progress">Save a copy</button></div>
     </div>
   </details>`;
+}
+
+// ---------------------------------------------------------------- settings
+const REPO_URL = "https://github.com/1upRed/remnant2-tracker";
+
+// keeps a copy before something replaces or wipes your progress
+// (app: in the save folder; browser: downloaded)
+async function backupProgress(name) {
+  if (window.runCompass && window.runCompass.backupProgress) {
+    await window.runCompass.backupProgress(name, JSON.stringify(P, null, 2)).catch(() => {});
+    return `${name} in the save folder`;
+  }
+  exportProgress(name);
+  return `${name} (downloaded)`;
+}
+
+const RESETS = {
+  runs: {
+    title: "Delete all runs?",
+    what: () => `This deletes all ${plural(P.runs.length, "run")} and everything inside them: route, done marks, reminders and choices. Your ticked items and hunt list stay.`,
+    button: "Delete all runs",
+    file: "progress-before-deleting-runs.json",
+    apply: () => { P.runs = []; P.campaigns = {}; P.activeRun = null; },
+    done: "All runs deleted",
+  },
+  items: {
+    title: "Untick all items?",
+    what: () => `This unticks all ${plural(Object.values(P.owned).filter(Boolean).length, "item")} in your checklist. Your runs and hunt list stay.`,
+    button: "Untick all items",
+    file: "progress-before-unticking.json",
+    apply: () => { P.owned = {}; },
+    done: "All items unticked",
+  },
+  all: {
+    title: "Reset everything?",
+    what: () => `This wipes Run Compass back to a fresh install: ${progressCounts(P)}, your hunt list and your DLC settings. Use this to start over from scratch.`,
+    button: "Reset everything",
+    file: "progress-before-reset.json",
+    apply: () => { P = blankProgress(); },
+    done: "Run Compass is reset",
+    typed: "RESET",
+  },
+};
+
+function resetModal(kind) {
+  const r = RESETS[kind];
+  openModal(`<div class="reset-modal">
+    <h2>⚠ ${esc(r.title)}</h2>
+    <p>${esc(r.what())}</p>
+    <p class="dim">A copy of your progress is kept first as <b>${esc(r.file)}</b>, so you can import it again if you change your mind.</p>
+    ${r.typed ? `<label class="reset-typed"><span>Type <b>${r.typed}</b> to confirm</span><input id="resetTyped" autocomplete="off" spellcheck="false" /></label>` : ""}
+    <div class="row"><span class="spacer"></span>
+      <button class="btn ghost" data-close>Cancel</button>
+      <button class="btn danger-solid" data-act="reset-go" data-id="${kind}" ${r.typed ? "disabled" : ""}>${esc(r.button)}</button></div>
+  </div>`);
+  const inp = $("#resetTyped");
+  if (inp) {
+    inp.focus();
+    inp.addEventListener("input", () => { $("[data-act=reset-go]").disabled = inp.value.trim().toUpperCase() !== r.typed; });
+  }
+}
+
+async function doReset(kind) {
+  const r = RESETS[kind];
+  const kept = await backupProgress(r.file);
+  r.apply();
+  applyProgress(P);
+  closeModal();
+  render();
+  toast(`${r.done}. Copy kept: ${kept}`);
+}
+
+function viewSettings() {
+  const d = desktopInfo;
+  const where = d ? `In <code>${esc(d.dataDir)}</code>`
+    : serverSave ? "In <b>progress.json</b> in the Run Compass folder (next to <code>start.bat</code>)"
+    : "In this browser only";
+  const dlcRows = Object.entries(DLC_LABEL).filter(([k]) => DB.items.some((i) => (i.dlc || "base") === k)).map(([k, v]) => {
+    const n = DB.items.filter((i) => (i.dlc || "base") === k).length;
+    const on = P.settings.dlc[k] !== false;
+    return `<label class="set-toggle"><input type="checkbox" data-act="set-dlc" data-id="${k}" ${on ? "checked" : ""} ${k === "base" ? "disabled" : ""}/>
+      <span><b>${esc(v)}</b><small>${plural(n, "item")}</small></span></label>`;
+  }).join("");
+  return `
+    <div class="page-head"><div><h1>Settings</h1><p>Your progress, which DLC you own, and starting over.</p></div></div>
+
+    <section class="panel set-sect">
+      <h2>Your progress</h2>
+      <p>${progressCounts(P)}${P.savedAt ? ` · last saved ${new Date(P.savedAt).toLocaleString()}` : ""}</p>
+      <p class="dim">Saved: ${where}.</p>
+      <div class="row">
+        <button class="btn" data-act="import-progress">Import progress.json…</button>
+        <button class="btn ghost" data-act="export-progress">Save a copy</button>
+        ${d ? `<button class="btn ghost" data-act="open-save-folder">Open save folder</button>` : ""}
+      </div>
+    </section>
+
+    <section class="panel set-sect">
+      <h2>DLC</h2>
+      <p class="dim">Switch off DLC you don't own: its items, places and storylines are hidden everywhere. Nothing you ticked is lost.</p>
+      <div class="set-toggles">${dlcRows}</div>
+    </section>
+
+    <section class="panel set-sect danger-zone">
+      <h2>Start over</h2>
+      <p class="dim">Each of these asks first, and keeps a copy of your progress before it changes anything.</p>
+      <div class="set-reset"><div><b>Delete all runs</b><small>Keeps your ticked items and hunt list.</small></div><button class="btn danger" data-act="reset" data-id="runs" ${P.runs.length ? "" : "disabled"}>Delete all runs</button></div>
+      <div class="set-reset"><div><b>Untick all items</b><small>Keeps your runs and hunt list.</small></div><button class="btn danger" data-act="reset" data-id="items" ${Object.values(P.owned).some(Boolean) ? "" : "disabled"}>Untick all items</button></div>
+      <div class="set-reset"><div><b>Reset everything</b><small>Back to a fresh install: runs, items, hunt list and settings.</small></div><button class="btn danger-solid" data-act="reset" data-id="all">Reset everything</button></div>
+    </section>
+
+    <section class="panel set-sect">
+      <h2>About</h2>
+      <p>${d ? `Run Compass ${d.test ? "test version " : ""}${esc(d.version)}${d.build ? ` (${esc(d.build)})` : ""}` : "Run Compass, browser version"} · <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a> · <a href="${REPO_URL}/issues/new/choose" target="_blank" rel="noopener">Report wrong info or a bug</a></p>
+    </section>`;
 }
 
 const dlcOn = (x) => P.settings.dlc[x.dlc || "base"] !== false;
@@ -414,6 +529,7 @@ function render() {
   else if (view === "hunt") el.innerHTML = a && b ? viewHuntRoute(a, b) : viewHunt();
   else if (view === "new") el.innerHTML = viewNewRun(a);
   else if (view === "run" && getRun(a)) el.innerHTML = viewRun(getRun(a), b);
+  else if (view === "settings") el.innerHTML = viewSettings();
   else el.innerHTML = viewRuns();
   if (samePage) {
     el.querySelectorAll(".panel.sticky").forEach((p, i) => { p.scrollTop = keep.panels[i] || 0; });
@@ -460,7 +576,7 @@ function viewRuns() {
   }).join("");
   return `
     <div class="page-head"><div><h1>Your runs</h1><p>One run = one whole campaign: your first world, the Labyrinth, two more worlds and Root Earth. Start with the world you landed in, then use “Next: where did you go?” inside the run. An Adventure mode reroll is a run with one world.</p></div>
-      <span class="spacer"></span><button class="btn ghost" data-act="import-progress" title="Load a progress.json from the browser version, another PC or a backup">Import progress.json</button><a class="btn primary" href="#/new">+ New run</a></div>
+      <span class="spacer"></span><a class="btn primary" href="#/new">+ New run</a></div>
     ${progressHelp()}
     ${list.length ? `<div class="cards">${cards}</div>` : `<div class="empty">No runs yet. Start one to see what you can get.</div>`}
     <div class="section-title">Start a new run: pick the world you landed in</div>
@@ -1484,6 +1600,8 @@ document.addEventListener("click", (e) => {
     case "clear-wants": P.wanted = {}; save(); render(); break;
     case "hunt-mode": ui.hunt = id; render(); break;
     case "import-progress": importProgress(); break;
+    case "reset": resetModal(id); break;
+    case "reset-go": doReset(id); break;
     case "export-progress": exportProgress(); toast("Saved a copy of your progress"); break;
     case "open-save-folder": if (window.runCompass && window.runCompass.openSaveFolder) window.runCompass.openSaveFolder(); break;
     case "new-run": createRun(el.dataset.world, el.dataset.story, el.dataset.loc || null); break;
@@ -1588,6 +1706,7 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("change", (e) => {
   if (e.target.dataset.act === "fworld") { ui.world = e.target.value; render(); return; }
+  if (e.target.dataset.act === "set-dlc") { P.settings.dlc[e.target.dataset.id] = e.target.checked; save(); renderOverall(); toast(`${DLC_LABEL[e.target.dataset.id]} ${e.target.checked ? "shown" : "hidden"}`); return; }
   if (e.target.dataset.act === "rename") {
     const run = getRun(e.target.dataset.id);
     const v = e.target.value.trim();

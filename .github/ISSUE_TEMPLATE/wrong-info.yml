@@ -1,0 +1,28 @@
+name: Wrong or missing info
+description: An item, place, event, puzzle answer or storyline is wrong or missing
+labels: ["data"]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: What is it about?
+      placeholder: e.g. Matriarch's Ring, The Lament, Water Harp
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What does Run Compass say, and what is right?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: How do you know?
+      description: What you saw in-game, a wiki link, or a screenshot (drag it in here).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: In the app, press Alt → Help.
+      placeholder: e.g. 1.1.0

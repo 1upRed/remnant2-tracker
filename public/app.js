@@ -228,10 +228,10 @@ const RESETS = {
   },
   all: {
     title: "Reset everything?",
-    what: () => `This wipes Run Compass back to a fresh install: ${progressCounts(P)}, your hunt list and your DLC settings. Use this to start over from scratch.`,
+    what: () => `This wipes Run Compass back to a fresh install: ${progressCounts(P)}, your hunt list, your DLC settings and the look (theme, colours, background). Use this to start over from scratch.`,
     button: "Reset everything",
     file: "progress-before-reset.json",
-    apply: () => { P = blankProgress(); },
+    apply: () => { P = blankProgress(); theme = themeDefault(); saveTheme(); applyTheme(); },
     done: "Run Compass is reset",
     typed: "RESET",
   },
@@ -277,7 +277,7 @@ function viewSettings() {
       <span><b>${esc(v)}</b><small>${plural(n, "item")}</small></span></label>`;
   }).join("");
   return `
-    <div class="page-head"><div><h1>Settings</h1><p>Your progress, which DLC you own, and starting over.</p></div></div>
+    <div class="page-head"><div><h1>Settings</h1><p>Your progress, which DLC you own, how it looks, and starting over.</p></div></div>
 
     <section class="panel set-sect">
       <h2>Your progress</h2>
@@ -296,17 +296,136 @@ function viewSettings() {
       <div class="set-toggles">${dlcRows}</div>
     </section>
 
+    ${lookSection()}
+
     <section class="panel set-sect danger-zone">
       <h2>Start over</h2>
       <p class="dim">Each of these asks first, and keeps a copy of your progress before it changes anything.</p>
       <div class="set-reset"><div><b>Delete all runs</b><small>Keeps your ticked items and hunt list.</small></div><button class="btn danger" data-act="reset" data-id="runs" ${P.runs.length ? "" : "disabled"}>Delete all runs</button></div>
       <div class="set-reset"><div><b>Untick all items</b><small>Keeps your runs and hunt list.</small></div><button class="btn danger" data-act="reset" data-id="items" ${Object.values(P.owned).some(Boolean) ? "" : "disabled"}>Untick all items</button></div>
-      <div class="set-reset"><div><b>Reset everything</b><small>Back to a fresh install: runs, items, hunt list and settings.</small></div><button class="btn danger-solid" data-act="reset" data-id="all">Reset everything</button></div>
+      <div class="set-reset"><div><b>Reset everything</b><small>Back to a fresh install: runs, items, hunt list, settings and look.</small></div><button class="btn danger-solid" data-act="reset" data-id="all">Reset everything</button></div>
     </section>
 
     <section class="panel set-sect">
       <h2>About</h2>
       <p>${d ? `Run Compass ${d.test ? "test version " : ""}${esc(d.version)}${d.build ? ` (${esc(d.build)})` : ""}` : "Run Compass, browser version"} · <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a> · <a href="${REPO_URL}/issues/new/choose" target="_blank" rel="noopener">Report wrong info or a bug</a></p>
+    </section>`;
+}
+
+// ---------------------------------------------------------------- look: themes, colours, background
+// Kept per PC/browser (not in progress.json), so a background picture doesn't bloat your save.
+const THEME_KEY = "r2compass.theme.v1";
+const THEMES = {
+  compass: { name: "Run Compass", bg: "#0c0d10", panel: "#171a20", text: "#e8e2d4", accent: "#c7503f", highlight: "#d9a94e" },
+  root: { name: "Root", bg: "#0e0708", panel: "#1d1113", text: "#ecdcd6", accent: "#d0342c", highlight: "#e58a64" },
+  yaesha: { name: "Yaesha", bg: "#080d0a", panel: "#131d16", text: "#e3e9d8", accent: "#5b9e5f", highlight: "#cdb45a" },
+  nerud: { name: "N'Erud", bg: "#060b0e", panel: "#101b21", text: "#dbe8ec", accent: "#2b9fb0", highlight: "#8fd6e2" },
+  losomn: { name: "Losomn", bg: "#0b0910", panel: "#191420", text: "#e7e0ee", accent: "#9467cc", highlight: "#dcae58" },
+  labyrinth: { name: "Labyrinth", bg: "#090b10", panel: "#151a23", text: "#e7ecf3", accent: "#4f86da", highlight: "#e9d89c" },
+};
+const COLOR_FIELDS = [
+  ["accent", "Accent", "buttons, active tab, progress bars"],
+  ["highlight", "Highlight", "links, owned items, headings"],
+  ["bg", "Background", "behind everything"],
+  ["panel", "Panels", "cards and boxes"],
+  ["text", "Text", ""],
+];
+const themeDefault = () => ({ preset: "compass", colors: {}, image: null, darken: 0.55, seeThrough: 0.15, blur: 6 });
+let theme = themeDefault();
+try { theme = Object.assign(themeDefault(), JSON.parse(localStorage.getItem(THEME_KEY)) || {}); } catch { /* first start */ }
+
+const hexRgb = (h) => { const n = parseInt(String(h).replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const rgbHex = (c) => "#" + c.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
+const mix = (a, b, t) => rgbHex(hexRgb(a).map((x, i) => x + (hexRgb(b)[i] - x) * t));
+const rgba = (h, a) => `rgba(${hexRgb(h).join(", ")}, ${a})`;
+const themeColors = () => Object.assign({}, THEMES[theme.preset] || THEMES.compass, theme.colors);
+
+function saveTheme() {
+  try { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); return true; }
+  catch { return false; } // storage full: picture too big
+}
+
+function applyTheme() {
+  const c = themeColors();
+  const pic = !!theme.image;
+  const see = pic ? theme.seeThrough : 0;
+  const v = {
+    "--bg": c.bg, "--bg2": rgba(mix(c.bg, c.panel, 0.5), 1 - see),
+    "--panel": rgba(c.panel, 1 - see), "--panel2": rgba(mix(c.panel, c.text, 0.05), 1 - see),
+    "--line": mix(c.panel, c.text, 0.12), "--line2": mix(c.panel, c.text, 0.2),
+    "--text": c.text, "--muted": mix(c.text, c.bg, 0.38), "--dim": mix(c.text, c.bg, 0.55),
+    "--red": c.accent, "--red-soft": rgba(c.accent, 0.14),
+    "--gold": c.highlight, "--gold-soft": rgba(c.highlight, 0.14),
+    "--topbar": rgba(c.bg, pic ? 0.8 : 0.92), "--well": mix(c.bg, "#000000", 0.2),
+  };
+  const root = document.documentElement.style;
+  for (const [k, val] of Object.entries(v)) root.setProperty(k, val);
+  const b = document.body.style;
+  if (pic) {
+    b.background = `linear-gradient(${rgba(c.bg, theme.darken)}, ${rgba(c.bg, theme.darken)}), url("${theme.image}") center / cover fixed no-repeat, ${c.bg}`;
+  } else {
+    b.background = `radial-gradient(1200px 600px at 80% -10%, ${rgba(c.accent, 0.08)}, transparent 60%), radial-gradient(900px 500px at -10% 10%, ${rgba(c.highlight, 0.05)}, transparent 60%), ${c.bg}`;
+  }
+  document.body.classList.toggle("has-bg-image", pic);
+  root.setProperty("--panel-blur", pic ? `blur(${theme.blur}px)` : "none");
+}
+
+// shrinks the picture so it fits in the browser's storage (and stays fast)
+function pickBackground() {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const old = theme.image;
+      for (const [max, q] of [[2560, 0.85], [1920, 0.8], [1280, 0.75]]) {
+        const s = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        theme.image = cv.toDataURL("image/jpeg", q);
+        if (saveTheme()) { applyTheme(); render(); toast("Background set"); return; }
+      }
+      theme.image = old; saveTheme();
+      toast("That picture is too big to keep. Try a smaller one.");
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast(`${f.name} isn't a picture this can show`); };
+    img.src = url;
+  };
+  inp.click();
+}
+
+function lookSection() {
+  const c = themeColors();
+  const presets = Object.entries(THEMES).map(([k, t]) => `<button class="theme-swatch ${theme.preset === k ? "on" : ""}" data-act="theme" data-id="${k}" title="${esc(t.name)}">
+      <span class="sw" style="background:${t.bg};border-color:${mix(t.panel, t.text, 0.15)}"><i style="background:${t.panel}"></i><i style="background:${t.accent}"></i><i style="background:${t.highlight}"></i></span>${esc(t.name)}</button>`).join("");
+  const colors = COLOR_FIELDS.map(([k, label, hint]) => `<label class="set-color"><input type="color" value="${c[k]}" data-act="theme-color" data-id="${k}" />
+      <span><b>${label}</b>${hint ? `<small>${hint}</small>` : ""}</span>${theme.colors[k] ? `<button class="btn tiny ghost" data-act="theme-color-reset" data-id="${k}" title="Back to the theme's colour">↺</button>` : ""}</label>`).join("");
+  const slider = (k, label, min, max, step, fmt) => `<label class="set-slider"><span>${label} <b data-val="${k}">${fmt(theme[k])}</b></span>
+      <input type="range" min="${min}" max="${max}" step="${step}" value="${theme[k]}" data-act="theme-range" data-id="${k}" /></label>`;
+  const pct = (x) => Math.round(x * 100) + "%";
+  return `<section class="panel set-sect">
+      <h2>Look</h2>
+      <p class="dim">Saved on this ${desktopInfo ? "PC" : "browser"} only, not in your progress.json.</p>
+      <div class="set-sub">Theme</div>
+      <div class="theme-swatches">${presets}</div>
+      <div class="set-sub">Colours</div>
+      <div class="set-colors">${colors}</div>
+      <div class="set-sub">Background picture</div>
+      <div class="row">
+        <button class="btn" data-act="theme-image">${theme.image ? "Change picture…" : "Choose a picture…"}</button>
+        ${theme.image ? `<button class="btn ghost" data-act="theme-image-remove">Remove picture</button>` : ""}
+      </div>
+      ${theme.image ? `<div class="set-sliders">
+        ${slider("darken", "Darken the picture", 0, 0.9, 0.05, pct)}
+        ${slider("seeThrough", "See-through panels", 0, 0.6, 0.05, pct)}
+        ${slider("blur", "Blur behind panels", 0, 20, 1, (x) => x + "px")}
+      </div>` : `<p class="dim">Any picture from your PC: a screenshot from the game works great. It's darkened so text stays readable.</p>`}
+      <div class="row"><button class="btn ghost" data-act="theme-reset">Restore the default look</button></div>
     </section>`;
 }
 
@@ -1601,6 +1720,11 @@ document.addEventListener("click", (e) => {
     case "hunt-mode": ui.hunt = id; render(); break;
     case "import-progress": importProgress(); break;
     case "reset": resetModal(id); break;
+    case "theme": theme.preset = id; theme.colors = {}; saveTheme(); applyTheme(); render(); break;
+    case "theme-color-reset": delete theme.colors[id]; saveTheme(); applyTheme(); render(); break;
+    case "theme-image": pickBackground(); break;
+    case "theme-image-remove": theme.image = null; saveTheme(); applyTheme(); render(); break;
+    case "theme-reset": if (confirm("Go back to the default theme, colours and no background picture?")) { theme = themeDefault(); saveTheme(); applyTheme(); render(); } break;
     case "reset-go": doReset(id); break;
     case "export-progress": exportProgress(); toast("Saved a copy of your progress"); break;
     case "open-save-folder": if (window.runCompass && window.runCompass.openSaveFolder) window.runCompass.openSaveFolder(); break;
@@ -1704,7 +1828,20 @@ document.addEventListener("input", (e) => {
     const s = $("[data-act=search]"); s.focus(); s.setSelectionRange(pos, pos);
   }
 });
+// colour pickers and sliders change the look live while you drag
+document.addEventListener("input", (e) => {
+  const { act, id } = e.target.dataset || {};
+  if (act === "theme-color") { theme.colors[id] = e.target.value; applyTheme(); }
+  else if (act === "theme-range") {
+    theme[id] = +e.target.value; applyTheme();
+    const out = document.querySelector(`[data-val="${id}"]`);
+    if (out) out.textContent = id === "blur" ? theme[id] + "px" : Math.round(theme[id] * 100) + "%";
+  } else return;
+  clearTimeout(themeSaveTimer); themeSaveTimer = setTimeout(saveTheme, 300);
+});
+let themeSaveTimer = null;
 document.addEventListener("change", (e) => {
+  if (e.target.dataset.act === "theme-color") { saveTheme(); render(); return; }
   if (e.target.dataset.act === "fworld") { ui.world = e.target.value; render(); return; }
   if (e.target.dataset.act === "set-dlc") { P.settings.dlc[e.target.dataset.id] = e.target.checked; save(); renderOverall(); toast(`${DLC_LABEL[e.target.dataset.id]} ${e.target.checked ? "shown" : "hidden"}`); return; }
   if (e.target.dataset.act === "rename") {
@@ -1718,6 +1855,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#mod
 
 // ---------------------------------------------------------------- boot
 (async function init() {
+  applyTheme(); // before anything shows, so there's no flash of the default colours
   try {
     const [data, cfg] = await Promise.all([
       fetch("/api/data").then((r) => r.json()),

@@ -765,3 +765,14 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 @keyframes sv-title { from { opacity: 0; letter-spacing: .28em; filter: blur(6px); } to { opacity: 1; letter-spacing: .06em; filter: none; } }
 @keyframes sv-line { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
 .sv-fade.calm img, .sv-fade.calm .sv-fade-text > * { animation: none !important; opacity: 1; }
+
+/* places you haven't been to yet in this run */
+.route-item.veil { opacity: .55; cursor: pointer; }
+.route-item.veil .dot { border-style: dashed; }
+.route-item.veil .veil-text { display: inline-block; filter: blur(5px); user-select: none; transition: filter .3s; }
+.route-item.veil:hover .veil-text { filter: blur(3px); }
+.lift { animation: sv-lift 1.6s ease-out both; }
+@keyframes sv-lift { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .lift { animation: none; } }
+.camp-step.veil { opacity: .55; cursor: pointer; background: none; border-style: dashed; color: inherit; font: inherit; font-size: 13px; }
+.camp-step.veil .veil-text { filter: blur(4px); user-select: none; }

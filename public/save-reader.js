@@ -373,6 +373,9 @@
       const z = zones.find((x) => x.ID !== undefined && x.ID === meta.props.RespawnZoneID);
       if (z) at = { place: z.Label, stone: "", world: worlds.findIndex((x) => x.places.some((p) => p.name === z.Label)) };
     }
+    // you've certainly been where you respawn, and where you finished something
+    if (at && at.world >= 0) { const w = worlds[at.world], p = w.places.find((x) => x.name === at.place); w.visited = true; if (p) p.visited = true; }
+    for (const w of worlds) for (const p of w.places) if (p.events.some((e) => e.done)) p.visited = w.visited = true;
     return {
       at,
       difficulty: ["", "Survivor", "Veteran", "Nightmare", "Apocalypse"][meta.props.Difficulty || 1] || "",

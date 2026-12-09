@@ -71,7 +71,7 @@ async function svOpen(pick) {
 function svSetup(slot) {
   SV.slot = slot;
   const w = SV.worlds.get(slot);
-  SV.opt = { items: true, untick: false, ahead: !!P.settings.saveAhead, campaign: !!(w && w.campaign), adventure: !!(w && w.adventure), target: {} };
+  SV.opt = { items: true, untick: false, campaign: !!(w && w.campaign), adventure: !!(w && w.adventure), target: {} };
   for (const mode of ["campaign", "adventure"]) if (SV.opt[mode]) SV.opt.target[mode] = svMatch(mode);
 }
 
@@ -85,9 +85,16 @@ function svWorld(w, mode) {
   if (!world) return { unknown: w.story || w.category || w.part };
   const wid = world.world.id, st = world.storylines.find((s) => s.id === story);
   const fits = (id) => { const l = DB.loc.get(id); return l && l.world === wid && l.storylines.includes(story); };
-  const out = { world: wid, story, name: st.name, dlc: st.dlc, visited: w.visited, locs: new Set(), done: new Set(), choices: {}, drops: [], unknown: [], finished: w.storyDone };
+  const out = { world: wid, story, name: st.name, dlc: st.dlc, visited: w.visited, locs: new Set(), hidden: new Set(), inside: {}, done: new Set(), choices: {}, drops: [], unknown: [], finished: w.storyDone };
   for (const p of w.places) {
     const place = wid === "labyrinth" ? null : svPlace(wid, p.name);
+    if (svSurprise() && !p.visited) { // not been here yet: remember it's there, but tell nothing
+      if (place && fits(place.id)) out.hidden.add(place.id);
+      const ev = p.events.flatMap((e) => (SAVE_MAP.events[e.name] || []).filter(fits));
+      for (const l of ev) out.hidden.add(l);
+      if (place) out.inside[place.id] = { locs: ev, drops: p.drops.map((d) => ({ item: SAVE_MAP.items[d.name.toLowerCase()], loc: place.id, place: p.name, taken: d.taken })).filter((d) => DB.item.has(d.item)) };
+      continue;
+    }
     if (place && fits(place.id)) out.locs.add(place.id);
     else if (wid !== "labyrinth") out.unknown.push(p.name);
     for (const e of p.events) {
@@ -104,6 +111,7 @@ function svWorld(w, mode) {
       if (item && DB.item.has(item)) out.drops.push({ item, loc: place ? place.id : null, place: p.name, taken: d.taken });
     }
   }
+  for (const l of out.locs) out.hidden.delete(l);
   for (const z of st.zones) out.locs.delete(z); // story zones are always part of the run
   return out;
 }
@@ -111,7 +119,8 @@ function svWorlds(mode) {
   const w = SV.worlds.get(SV.slot);
   return w && w[mode] ? w[mode].worlds.map((x) => svWorld(x, mode)).filter((x) => x.world) : [];
 }
-const svShown = (mode) => svWorlds(mode).filter((x) => SV.opt.ahead || x.visited);
+const svOpenedWorld = (mode, x) => ((P.campaigns[SV.opt.target[mode]] || {}).seen || []).includes(x.story); // clicked open by hand
+const svShown = (mode) => svWorlds(mode).filter((x) => !svSurprise() || x.visited || svOpenedWorld(mode, x));
 const svRunKey = (mode) => `${SV.slot}:${mode}:${SV.worlds.get(SV.slot)[mode].rollId}`;
 
 /** The run in Run Compass this campaign belongs to, or "" for a new one. */
@@ -176,7 +185,7 @@ function svModeHtml(mode) {
   return `<section class="sv-sect ${on ? "" : "off"}">
     <label class="sv-check"><input type="checkbox" data-sv="${mode}" ${on ? "checked" : ""} ${shown.length ? "" : "disabled"}/><b>${mode === "campaign" ? "Campaign" : "Adventure"}</b> <span class="dim">${esc(roll.difficulty)}${w.active === mode ? " · playing now" : ""}</span></label>
     <div class="sv-worlds">${shown.map((x) => `<span class="pill">${x.finished ? "✓ " : ""}${esc(worldShort(x.world))}${x.name !== worldShort(x.world) ? " · " + esc(x.name) : ""}${x.locs.size ? ` <small>${plural(x.locs.size, "place")}</small>` : ""}</span>`).join("")}
-      ${hidden ? `<button class="btn tiny ghost" data-act="sv-ahead">+ ${plural(hidden, "world")} you haven't been to yet (spoiler)</button>` : SV.opt.ahead && all.some((x) => !x.visited) ? `<button class="btn tiny ghost" data-act="sv-ahead">Hide worlds you haven't been to</button>` : ""}</div>
+${hidden ? `<span class="dim sv-small">${plural(hidden, "world")} still a surprise</span>` : ""}</div>
     ${on ? `<label class="sv-target">Goes into <select data-sv="target-${mode}"><option value="">a new run</option>${own.map((c) => `<option value="${esc(c)}" ${c === cid ? "selected" : ""}>${esc(campaignOf({ campaign: c }).name || "Run")}</option>`).join("")}</select></label>` : ""}
     ${on && bad.length ? `<p class="dim sv-small">Not recognised: ${bad.map(esc).join(", ")}</p>` : ""}
   </section>`;
@@ -213,22 +222,31 @@ function svApplyMode(mode, live = false) {
     const x = worlds[0], wn = worldShort(x.world);
     P.campaigns[cid] = { name: `Run ${Object.keys(P.campaigns).length + 1} · ${x.name === wn ? wn : `${wn} · ${x.name}`}`, created: now };
   }
-  P.campaigns[cid] = { ...P.campaigns[cid], save: key, kind: mode, difficulty: SV.worlds.get(SV.slot)[mode].difficulty };
+  P.campaigns[cid] = { ...P.campaigns[cid], save: key, kind: mode, difficulty: SV.worlds.get(SV.slot)[mode].difficulty, unseen: svWorlds(mode).filter((x) => !x.visited && !svOpenedWorld(mode, x)).map((x) => x.story) };
   let places = 0, current = null;
+  const found = []; // places that were a surprise until now
+  if (svSurprise()) for (const x of svWorlds(mode)) if (!x.visited && !svOpenedWorld(mode, x)) // added by an older version, or before surprises were switched on
+    P.runs = P.runs.filter((r) => !(r.campaign === cid && r.world === x.world && r.storyline === x.story && r.saved && ![r.done, r.choices, r.remind].some((o) => Object.keys(o || {}).length)));
+  if (P.activeRun && !getRun(P.activeRun)) P.activeRun = null;
   const fresh = []; // worlds that weren't in Run Compass yet
   worlds.forEach((x, i) => {
     let run = P.runs.find((r) => r.campaign === cid && r.world === x.world && r.storyline === x.story);
     if (!run) {
       const wn = worldShort(x.world);
-      run = { id: uid(), name: x.name === wn ? wn : `${wn} · ${x.name}`, world: x.world, storyline: x.story, created: now + i, locs: [], choices: {}, done: {}, campaign: cid };
+      run = { id: uid(), name: x.name === wn ? wn : `${wn} · ${x.name}`, world: x.world, storyline: x.story, created: (P.campaigns[cid].created || now) + i, locs: [], choices: {}, done: {}, campaign: cid };
       P.runs.push(run);
       fresh.push(run);
     }
     // live updates only bring news, so they don't undo what you changed by hand
     const prev = (live && run.saved) || {}, old = (list, v) => (list || []).includes(v);
+    const was = run.saved || {};
+    run.locs = run.locs.filter((l) => !(x.hidden.has(l) && (was.locs || []).includes(l) && !(was.seen || []).includes(l)));
+    const hidden = [...x.hidden].filter((l) => !run.locs.includes(l) && !(was.seen || []).includes(l));
+    if (was.hidden) for (const l of was.hidden) if (!x.hidden.has(l)) { found.push(l); svFresh.set(run.id + l, Date.now()); }
     for (const l of x.locs) if (!run.locs.includes(l) && !old(prev.locs, l)) { run.locs.push(l); places++; }
     const beaten = x.finished || (x.world === "labyrinth" && worlds.slice(i + 1).some((y) => y.visited)); // the Labyrinth is behind you once you've reached a world after it
-    run.saved = { slot: SV.slot, mode, at: now, drops: x.drops, locs: [...x.locs], done: prev.done || [], finished: beaten };
+    run.saved = { slot: SV.slot, mode, at: now, drops: x.drops, locs: [...x.locs], done: prev.done || [], finished: beaten, hidden, seen: was.seen || [], inside: x.inside };
+    for (const l of run.saved.seen) if (x.inside[l]) run.saved.drops = [...run.saved.drops, ...x.inside[l].drops]; // clicked open by hand
     if (beaten && !prev.finished) run.finished = true;
     run.choices = { ...x.choices, ...run.choices }; // what you filled in yourself wins
     const ctx = runCtx(run);
@@ -236,7 +254,7 @@ function svApplyMode(mode, live = false) {
     for (const l of x.done) if (!old(prev.done, l) && !neededAt(l, ctx).length) { run.done[l] = true; run.saved.done.push(l); }
     if (x.visited && (!current || !run.finished)) current = run;
   });
-  return { cid, places, current, fresh };
+  return { cid, places, current, fresh, found };
 }
 
 /** Puts what's chosen in SV.opt into the character that's shown. Doesn't save or redraw. */
@@ -272,7 +290,6 @@ async function svApply() {
   if (window.runCompass && window.runCompass.backupProgress) await backupProgress("progress-before-save-import.json");
   else if (o.items && o.untick && svItemPlan().extra.length) await backupProgress("progress-before-save-import.json");
   const { said, go } = svFill();
-  P.settings.saveAhead = o.ahead;
   if (go) P.activeRun = go.id;
   save();
   svPill();
@@ -359,6 +376,62 @@ function svRefreshNow() {
 }
 document.addEventListener("toggle", (e) => { if (e.target.matches && e.target.matches("#svNow .sv-diffs")) svDiffOpen = e.target.open; }, true);
 
+// ---- surprises: what rolled stays hidden until you've been there in this run
+const svSurprise = () => P.settings.surprise !== false;
+const svHidden = (run) => (svSurprise() && run.saved && run.saved.hidden) || [];
+const svFresh = new Map(); // places that were just discovered: run id + place -> when
+let svTidied = false;
+const svLift = (run, id) => (Date.now() - (svFresh.get(run.id + id) || 0) < 9000 ? "lift" : "");
+const svVeilRow = (run, id) => `<div class="route-item veil" data-act="sv-reveal" data-id="${run.id}" data-loc="${id}" title="You haven't been here yet in this run. Click to reveal it">
+    <span class="dot"></span><span class="name"><span class="veil-text">Undiscovered</span><small>Click to reveal</small></span></div>`;
+function svReveal(run, id) {
+  if (!run || !run.saved) return;
+  const inside = (run.saved.inside || {})[id] || { locs: [], drops: [] }, open = [id, ...inside.locs]; // the place and what rolled in it
+  run.saved.seen = [...new Set([...(run.saved.seen || []), ...open])];
+  run.saved.hidden = (run.saved.hidden || []).filter((l) => !open.includes(l));
+  run.saved.drops = [...(run.saved.drops || []), ...inside.drops];
+  for (const l of open) if (!run.locs.includes(l) && !storyOf(run).zones.includes(l)) run.locs.push(l);
+  svFresh.set(run.id + id, Date.now());
+  save();
+  location.hash = `#/run/${run.id}/${id}`;
+  render();
+}
+const svVeilSteps = (run) => (svSurprise() ? (campaignOf(run).unseen || []) : []).map((story) => `<span class="camp-arrow">→</span><button class="camp-step veil" data-act="sv-reveal-world" data-id="${run.id}" data-loc="${story}" title="You haven't been to this world yet. Click to reveal it"><span class="veil-text">Undiscovered</span></button>`).join("");
+function svRevealWorld(run, story) {
+  const c = run && campaignOf(run), w = DB.worlds.find((x) => x.storylines.some((s) => s.id === story));
+  if (!c || !w) return;
+  c.seen = [...(c.seen || []), story];
+  c.unseen = (c.unseen || []).filter((x) => x !== story);
+  svRefill(); // fills in what's known about it
+  let r = P.runs.find((x) => x.campaign === run.campaign && x.world === w.world.id && x.storyline === story);
+  if (!r) { // the save isn't at hand: just the world then
+    const st = w.storylines.find((s) => s.id === story), wn = worldShort(w.world.id);
+    r = { id: uid(), name: st.name === wn ? wn : `${wn} · ${st.name}`, world: w.world.id, storyline: story, created: Date.now(), locs: [], choices: {}, done: {}, campaign: run.campaign };
+    P.runs.push(r);
+  }
+  save(); render();
+}
+/** Brings what's shown and hidden up to date for every character that's followed. Doesn't save or redraw. */
+function svRefill() {
+  if (!SV.profile) return;
+  const view = P.char, slot = SV.slot, opt = SV.opt;
+  for (const key of Object.keys(P.chars)) {
+    const w = SV.worlds.get(chSlot(key));
+    if (!w || w.error) continue;
+    chSwap(key);
+    const link = P.settings.saveLink;
+    if (!link) continue;
+    SV.slot = chSlot(key); SV.opt = { target: {} };
+    for (const mode of ["campaign", "adventure"]) {
+      if (!w[mode] || link[mode] !== svRunKey(mode)) continue;
+      const cid = Object.keys(P.campaigns).find((c) => P.campaigns[c].save === link[mode] && P.runs.some((r) => r.campaign === c));
+      if (cid) { SV.opt.target[mode] = cid; svApplyMode(mode, true); }
+    }
+  }
+  chSwap(view);
+  SV.slot = slot; SV.opt = opt;
+}
+
 const svButton = (label = "Read game save", cls = "btn") => `<button class="${cls}" data-act="sv-open" title="Fill in your run and tick what you own, straight from your Remnant 2 save">⟳ ${label}</button>`;
 const svDrops = (run) => ((run.saved && run.saved.drops) || []).filter((d) => DB.item.has(d.item) && dlcOn(DB.item.get(d.item)));
 const svDropsAt = (run, locId) => svDrops(run).filter((d) => d.loc === locId);
@@ -379,6 +452,7 @@ function svSettings() {
     <p>Fills in your current run (storyline, dungeons, events and world drops) and ticks the items you own.</p>
     <p class="dim">It only reads: your save is never changed, and nothing leaves your PC.</p>
     <div class="row">${svButton()}</div>
+    <label class="sv-check" style="margin-top:12px"><input type="checkbox" data-sv="surprise" ${svSurprise() ? "checked" : ""}/><span><b>Keep my runs a surprise</b> <span class="dim">Worlds and places from your game save stay hidden until you've been there in that run</span></span></label>
     ${svCanLive() ? `<label class="sv-check" style="margin-top:12px"><input type="checkbox" data-sv="auto" ${P.settings.saveAuto === false ? "" : "checked"}/><span><b>Live updates</b> <span class="dim">${svFollowing() || P.settings.saveLink ? "While the app is open, every time the game saves" : "Start after you've read your game save once"}</span></span></label>
       <label class="sv-check" style="margin-top:8px"><input type="checkbox" data-sv="fade" ${svFadeOn() ? "checked" : ""}/><span><b>Fade to where you are</b> <span class="dim">When you reach another dungeon or world in game, Run Compass fades over to it</span></span></label>
       <button class="btn small ghost" style="margin-top:8px" data-act="sv-fade-try">Show me</button>` : ""}</section>`;
@@ -391,12 +465,14 @@ document.addEventListener("click", (e) => {
   if (act === "sv-open") svOpen(false);
   else if (act === "sv-pick") svOpen(true);
   else if (act === "sv-fade-try") svFadeTry();
-  else if (act === "sv-ahead") { SV.opt.ahead = !SV.opt.ahead; svModal(); }
+  else if (act === "sv-reveal-world") svRevealWorld(getRun(el.dataset.id), el.dataset.loc);
+  else if (act === "sv-reveal") svReveal(getRun(el.dataset.id), el.dataset.loc);
   else if (act === "sv-apply") { el.disabled = true; svApply(); }
 });
 document.addEventListener("change", (e) => {
   const k = e.target.dataset.sv;
   if (!k) return;
+  if (k === "surprise") { P.settings.surprise = e.target.checked; svRefill(); save(); svSeen && svRefreshNow(); toast(e.target.checked ? "Places stay hidden until you get there" : "Everything that rolled is shown now"); return; }
   if (k === "fade") { P.settings.saveFade = e.target.checked; save(); return; }
   if (k === "auto") { P.settings.saveAuto = e.target.checked; save(); svPill(); if (e.target.checked) svLive(); return; }
   if (k.startsWith("target-")) SV.opt.target[k.slice(7)] = e.target.value;
@@ -437,6 +513,7 @@ async function svLive(tries = 0) {
         toast(`You're playing ${chInfo(key).name}, so Run Compass switched too`, 5000);
       svLastSlot = slot;
     }
+    if (!svTidied) { svTidied = true; svRefill(); }
     const view = P.char;
     if (P.chars[key]) {
       chSwap(key); // the character you play gets updated, also while you look at another one
@@ -444,7 +521,7 @@ async function svLive(tries = 0) {
         const link = P.settings.saveLink;
         if (link) {
           SV.slot = slot;
-          SV.opt = { items: !!link.items, untick: false, ahead: !!P.settings.saveAhead, target: {} };
+          SV.opt = { items: !!link.items, untick: false, target: {} };
           svSeen = { link, world: SV.worlds.get(slot), have: svOwned(), char: chFromGame(key) };
           svTake(link, SV.worlds.get(slot), view !== key);
           if (!svSwitched(view === key)) svArrive(view === key);
@@ -486,7 +563,8 @@ function svTake(link, world, away) {
       const here = /^#\/run\/([^/]+)/.exec(location.hash);
       const open = here && getRun(here[1]);
       if (open && r.current && open.campaign === r.cid && open !== r.current) jump = r.current; // you're following along: go with you
-    } else if (r.places) said.push(`${plural(r.places, "place")} added`);
+    } else if (r.found.length) said.push(`Discovered ${r.found.map((l) => DB.loc.get(l).name).slice(0, 3).join(", ")}`);
+    else if (r.places) said.push(`${plural(r.places, "place")} added`);
   }
   if (said.length) { svFeed.unshift({ t: Date.now(), text: said.join(" · ") }); svFeed.length = Math.min(svFeed.length, 4); }
   if (shot() === before) return;

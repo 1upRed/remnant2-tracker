@@ -518,7 +518,8 @@ const storyOf = (run) => DB.world.get(run.world).storylines.find((s) => s.id ===
 function activeLocs(run) {
   const w = DB.world.get(run.world);
   const s = storyOf(run);
-  const set = new Set([...s.zones, ...run.locs]);
+  const unseen = svHidden(run); // places you haven't been to yet stay a surprise
+  const set = new Set([...s.zones.filter((z) => !unseen.includes(z) || run.locs.includes(z)), ...run.locs]);
   for (const l of w.locations) {
     if ((l.kind === "random" || l.kind === "ward13") && l.storylines.includes(s.id) && dlcOn(l)) set.add(l.id);
   }
@@ -783,7 +784,7 @@ function viewRun(run, selLoc) {
     ${svNow(run)}
     <div class="run-grid">
       <aside class="panel sticky">${routePanel(run, ctx, sel)}</aside>
-      <section class="panel">${locationPanel(run, ctx, sel)}</section>
+      <section class="panel ${svLift(run, sel)}">${locationPanel(run, ctx, sel)}</section>
       <aside class="panel sticky next-col">${nextPanel(run, ctx)}</aside>
     </div>`;
 }
@@ -792,7 +793,7 @@ function routeRow(run, ctx, l, sel, child = false) {
   const n = neededAt(l.id, ctx).length;
   const warn = !!l.warning || openChoices(ctx).some((c) => c.locs.includes(l.id) && choiceNeeds(c, ctx).some((x) => x.need.length));
   const done = (run.done || {})[l.id];
-  return `<div class="route-item ${sel === l.id ? "sel" : ""} ${done ? "done" : ""} ${child ? "child" : ""}" data-act="go" data-href="#/run/${run.id}/${l.id}">
+  return `<div class="route-item ${sel === l.id ? "sel" : ""} ${done ? "done" : ""} ${child ? "child" : ""} ${svLift(run, l.id)}" data-act="go" data-href="#/run/${run.id}/${l.id}">
     <span class="dot" data-act="toggle-done" data-id="${run.id}" data-loc="${l.id}" title="Mark done"></span>
     <span class="name">${esc(l.name)}<small>${esc(KIND_LABEL[l.kind] || l.kind)}</small></span>
     ${warn ? `<span class="warn" title="A choice here locks rewards">⚠</span>` : ""}
@@ -808,9 +809,10 @@ function withChildren(run, ctx, l, sel) {
 function routePanel(run, ctx, sel) {
   const story = ctx.story;
   const L = (id) => DB.loc.get(id);
-  const zones = story.zones.map((id) => withChildren(run, ctx, L(id), sel)).join("");
+  const zones = story.zones.map((id) => (ctx.active.has(id) ? withChildren(run, ctx, L(id), sel) : svVeilRow(run, id))).join("");
   const found = run.locs.map(L).filter((l) => l && !l.within);
-  const found_html = found.length ? found.map((l) => withChildren(run, ctx, l, sel)).join("")
+  const veiled = svHidden(run).filter((id) => !story.zones.includes(id) && !ctx.active.has(id) && ["boss", "side"].includes(L(id)?.kind));
+  const found_html = found.length || veiled.length ? found.map((l) => withChildren(run, ctx, l, sel)).join("") + veiled.map((id) => svVeilRow(run, id)).join("")
     : `<div class="dim" style="padding:6px 10px;font-size:12.5px">Nothing yet. Add dungeons, events and the world event as you find them.</div>`;
   const always = [...ctx.active].map(L).filter((l) => l.kind === "random" || l.kind === "ward13").map((l) => routeRow(run, ctx, l, sel)).join("");
   return `
@@ -1592,7 +1594,7 @@ function campaignBar(run) {
   const last = list.length > 1 ? list[list.length - 1] : null;
   const steps = list.map((r) => `<span class="camp-step-wrap"><a class="camp-step ${r.id === run.id ? "cur" : ""} ${r.finished ? "done" : ""}" href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>${r === last ? `<button class="camp-x" data-act="camp-remove" data-id="${r.id}" title="Picked the wrong world? Remove this step">×</button>` : ""}</span>`).join(`<span class="camp-arrow">→</span>`);
   const rootDone = list.some((r) => r.world === "root-earth" && r.finished);
-  return `<div class="camp-bar"><span class="camp-title">Campaign</span><span class="camp-step ward">Ward 13</span><span class="camp-arrow">→</span>${steps}
+  return `<div class="camp-bar"><span class="camp-title">Campaign</span><span class="camp-step ward">Ward 13</span><span class="camp-arrow">→</span>${steps}${svVeilSteps(run)}
     ${rootDone ? `<span class="pill">Campaign finished</span>` : `<span class="camp-arrow">→</span><button class="btn small primary" data-act="camp-next" data-id="${run.id}">Next: where did you go? ›</button>`}
     <span class="spacer"></span>${run.finished ? `<button class="btn small ghost" data-act="camp-unfinish" data-id="${run.id}">Not finished yet</button>` : `<button class="btn small ghost" data-act="camp-finish" data-id="${run.id}">✓ I finished this world</button>`}</div>`;
 }

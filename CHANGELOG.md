@@ -3,7 +3,8 @@
 ## Next version
 
 - Characters: a new tab with all your Remnant 2 characters. Each one has its own items, runs and hunt list, with its own name and colour. Compare who has what.
-- Read game save: fills in your run (storyline, dungeons, events, and which ring or amulet lies where) and ticks the items you own, straight from your Remnant 2 save. Worlds you haven't reached yet stay hidden unless you ask.
+- Read game save: fills in your run (storyline, dungeons, events, and which ring or amulet lies where) and ticks the items you own, straight from your Remnant 2 save.
+- Every run stays a surprise: worlds and dungeons are blurred until you've been there in that run. Click one to reveal it early, or switch this off in Settings.
 - Live updates: after the first time, the Windows app follows your game by itself. Pick something up or reach a new world, and Run Compass updates when the game saves. You can switch it off in Settings.
 - Reach another dungeon or world in game, and Run Compass fades over to it with a title card. You can switch it off in Settings.
 - Now in game: shows whether Remnant 2 is running, where you are, what just changed, and where Run Compass and your game don't agree.

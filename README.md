@@ -4,7 +4,17 @@
 
 A small app you run on your own PC to plan and track **Remnant 2** runs.
 
-Pick the storyline you rolled, add the dungeons and events you find, and Run Compass shows you:
+It reads your Remnant 2 save, fills in your run and ticks off what you own, and keeps up while you play. Prefer to do it by hand? That works too.
+
+## It follows your game
+
+- **Reads your game save**: your storyline, the dungeons and events that rolled, which ring or amulet lies where, and every item you own
+- **Live updates** (Windows app): pick something up or reach a new place, and Run Compass updates when the game saves. A title card fades in and opens the place you're at
+- **Every run stays a surprise**: worlds and dungeons are blurred until you've been there. Click one to peek, or use **Reveal all**
+- **All your characters**: each has its own items, runs and hunt list, and you can compare who has what
+- **Read only**: your save is never changed, and it never leaves your PC
+
+## What it shows you
 
 - **What you can still get** in every place of your run, with item pictures and a step-by-step guide for each item
 - **Choices that lock rewards** (alt kills, Faelin/Faerin, the Lighthouse Key, …), with a warning before you confirm
@@ -29,7 +39,12 @@ All worlds are included: Losomn, Yaesha, N'Erud, the Labyrinth and Root Earth, p
 
 That's it: Run Compass opens in its own window, and you get a shortcut on your desktop. When there's a new version, the app tells you. Press **Alt** in the app for the menu.
 
-**Coming from the browser version?** The app asks for your old `progress.json` on the first start. You can also import it later: **Alt → Progress → Import progress.json**.
+**First start:** the app asks where to start from.
+
+- **Game save**: made by Remnant 2. Pick this if you're new to Run Compass.
+- **progress.json**: made by Run Compass. Pick this if you used it before (browser version, another PC or a backup).
+
+You can do either one later too, in **Settings**.
 
 <details>
 <summary>Run it in your browser instead (needs Node.js)</summary>
@@ -73,12 +88,22 @@ Open <http://localhost:3000>. Stop it with `Ctrl + C`.
 
 ## How to use it
 
+### With your game save (easiest)
+
+1. Open the **Characters** tab. The app finds your save by itself; in the browser version, click **Choose game save files…**.
+2. Click **Show this character**. Your runs and items are filled in.
+3. Play. With the Windows app open, the rest goes by itself. In the browser version, click **Update from game save** now and then.
+
+In a run, the number next to each place is how many items you still need there. Before a big decision, the **⚠ choice card** shows what each option gives.
+
+Live updates, the fade and the surprises can each be switched off in **Settings**.
+
+### By hand
+
 1. **Runs → New run**: pick the world you landed in and the storyline you got. Not sure which storyline? Type a place, boss or character you saw into the search box on that page.
-2. Follow the **Story route** on the left. The number next to each place is how many items you still need there.
-3. When a dungeon or event shows up in-game, click **+ Add what you found**. Injectables (random events inside dungeons) have a picture so you can recognise them.
-4. Before a big decision, the **⚠ choice card** shows what each option gives.
-5. Tick items as you get them. Use **🔔 Remind me later** for things you'll come back for, and **✕ Not in this run** for random events that didn't show up.
-6. When you're done with a world, click **Next: where did you go?** and pick the next world. Picked the wrong one? Click the **×** next to it.
+2. When a dungeon or event shows up in-game, click **+ Add what you found**. Injectables (random events inside dungeons) have a picture so you can recognise them.
+3. Tick items as you get them. Use **🔔 Remind me later** for things you'll come back for, and **✕ Not in this run** for random events that didn't show up.
+4. When you're done with a world, click **Next: where did you go?** and pick the next world. Picked the wrong one? Click the **×** next to it.
 
 **Zoom**: use the − / + buttons in the bottom-right corner.
 
@@ -86,6 +111,8 @@ Open <http://localhost:3000>. Stop it with `Ctrl + C`.
 
 - **"npm is not recognized"**: Node.js isn't installed, or you need to restart your PC (or open a new terminal) after installing it.
 - **"Port 3000 is already in use"**: start it on another port. Windows (PowerShell): `$env:PORT=8080; npm start`. Mac/Linux: `PORT=8080 npm start`. Then open <http://localhost:8080>.
+- **It can't find my save**: it looks in `Saved Games\Remnant2`. If yours is somewhere else, click **Choose game save files…** and pick `profile.sav` and all the `save_0.sav`, `save_1.sav`… files. Game Pass saves can't be read yet.
+- **Live doesn't update**: it updates when the game saves, so give it a moment. Check that **Live updates** is on in Settings.
 - **No pictures**: they load from the wikis, so check your internet connection.
 - **Something's wrong in the data**: entries with a yellow **verify** tag had unclear info on the wikis. Corrections are welcome (see below).
 
@@ -97,4 +124,11 @@ The game data lives in `data/worlds/*.js` (one file per world): storylines, loca
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Remnant 2 and its content belong to Gunfire Games.
+**Copyright © 2026 Red. All rights reserved.** Run Compass is free to use, but it isn't free to take:
+
+- ✅ Use it, stream it, make videos about it, link to it, and help improve it
+- ❌ Don't re-upload it, sell it, copy it into your own app or site, or pass it off as yours
+
+Want to do something else with it? [Ask first](https://github.com/1upRed/remnant2-tracker/issues/new/choose). The full text is in [LICENSE](LICENSE).
+
+Reading the game save is based on the work of Andrew Savinykh, t1nky and crackedmind, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Remnant 2 and its content belong to their owners.

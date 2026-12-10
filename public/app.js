@@ -709,7 +709,7 @@ function viewRuns() {
     const steps = rs.map((r) => `<a class="camp-step ${r.finished ? "done" : ""} ${r === now && !done ? "cur" : ""}" href="#/run/${r.id}" data-act="go" data-href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>`).join(`<span class="camp-arrow">→</span>`);
     return `<div class="card run-card ${active ? "active" : ""}" data-act="go" data-href="#/run/${now.id}">
       <div class="row run-top">${campaignOf(first).kind ? `<span class="ch-kind ${campaignOf(first).kind}">${campaignOf(first).kind === "adventure" ? "Adventure" : "Campaign"}</span>` : ""}
-        ${done ? `<span class="pill owned">✓ Finished</span>` : svIsNow(rs) ? `<span class="pill sv-nowpill">In game</span>` : rs.length > 1 || first.campaign ? `<span class="pill">Now in ${esc(worldShort(now.world))}</span>` : ""}
+        ${done ? `<span class="pill owned">✓ Finished</span>` : svIsNow(rs) ? `<span class="pill sv-nowpill">In game</span>` : svIsLast(rs) ? `<span class="pill sv-lastpill">Last run</span>` : rs.length > 1 || first.campaign ? `<span class="pill">Now in ${esc(worldShort(now.world))}</span>` : ""}
         <span class="spacer"></span><button class="btn small ghost danger" data-act="del-campaign" data-id="${first.id}" title="Delete this run">Delete</button></div>
       <h3>${esc(campaignName(first))}</h3>
       <div class="meta">Started ${new Date(first.created).toLocaleDateString()} · ${plural(rs.length, "world")}</div>

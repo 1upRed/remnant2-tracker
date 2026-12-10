@@ -112,7 +112,7 @@ Live updates, the fade and the surprises can each be switched off in **Settings*
 - **"npm is not recognized"**: Node.js isn't installed, or you need to restart your PC (or open a new terminal) after installing it.
 - **"Port 3000 is already in use"**: start it on another port. Windows (PowerShell): `$env:PORT=8080; npm start`. Mac/Linux: `PORT=8080 npm start`. Then open <http://localhost:8080>.
 - **It can't find my save**: it looks in `Saved Games\Remnant2`. If yours is somewhere else, click **Choose game save files…** and pick `profile.sav` and all the `save_0.sav`, `save_1.sav`… files. Game Pass saves can't be read yet.
-- **Live doesn't update**: it updates when the game saves, so give it a moment. Check that **Live updates** is on in Settings.
+- **Live doesn't update**: it updates when the game saves. Rest at a World Stone to make it save. Check that **Live updates** is on in Settings.
 - **No pictures**: they load from the wikis, so check your internet connection.
 - **Something's wrong in the data**: entries with a yellow **verify** tag had unclear info on the wikis. Corrections are welcome (see below).
 

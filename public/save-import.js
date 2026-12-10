@@ -47,6 +47,7 @@ async function svLoad(files) {
     } catch (err) { console.warn(f.name, err); broken.push(c.slot); worlds.set(c.slot, { error: err.message }); }
   }
   SV.profile = profile; SV.worlds = worlds;
+  P.settings.saveRead = true; // from now on we may follow the game, also before a character is picked
   svLast = Math.max(prof.mtime, ...[...worlds.values()].map((w) => w.mtime || 0));
   return broken;
 }
@@ -303,6 +304,13 @@ async function svApply() {
 // ---------------------------------------------------------------- bits used by the other pages
 // the "Now in game" panel
 let svGame = false; // Remnant 2 is running
+let svGameSince = 0; // when it was started, as far as we know
+/** You've loaded into the world with a character. In the main menu we can't know yet who you'll pick: the game writes
+    a character's save when you load in, so that's what we wait for. */
+function svInWorld() {
+  const w = svGame && SV.profile && SV.worlds.get(SV.profile.active);
+  return !!w && (w.mtime || 0) >= svGameSince;
+}
 let svSeen = null; // what was in the game save last time we looked
 let svFeed = []; // what live updating did since the app started
 function svAgo(t) {
@@ -316,7 +324,7 @@ function svNowCampaign() {
   const key = `${svSeen.link.slot}:${mode}:${roll.rollId}`;
   return Object.keys(P.campaigns || {}).find((c) => P.campaigns[c].save === key) || null;
 }
-const svIsNow = (rs) => svFollowing() && svGame && chIsGame(P.char) && !!svSeen && !!rs[0].campaign && rs[0].campaign === svNowCampaign();
+const svIsNow = (rs) => svFollowing() && svInWorld() && chIsGame(P.char) && !!svSeen && !!rs[0].campaign && rs[0].campaign === svNowCampaign();
 /** Where Run Compass and the game don't agree. */
 function svDiffs() {
   const have = svSeen.have, out = { add: [], extra: [], places: [] };
@@ -339,10 +347,11 @@ function svDiffs() {
   return out;
 }
 function svNowHtml(run, full) {
-  if (!svFollowing() || !SV.profile) return "";
+  if (!svFollowing() || !SV.profile) return svLastHtml(run);
   const gkey = "s" + SV.profile.active;
-  if (!chIsGame(P.char)) return svGame && !run ? `<div class="sv-now-head"><span class="sv-now-badge">Now in game</span><div class="sv-now-main"><b>${esc(chInfo(gkey).name)}</b><span class="dim">You're looking at ${esc(chInfo(P.char).name)}</span></div><button class="btn small" data-act="ch-use" data-id="${gkey}">Show ${esc(chInfo(gkey).name)}</button></div>` : "";
-  if (!svSeen) return "";
+  if (svGame && !svInWorld()) return run ? "" : `<div class="sv-now-head"><span class="sv-now-badge">Main menu</span><div class="sv-now-main"><b>Load a character in Remnant 2</b><span class="dim">Its run opens here by itself</span></div>${svLastButton()}</div>`;
+  if (!chIsGame(P.char)) return svInWorld() && !run ? `<div class="sv-now-head"><span class="sv-now-badge">Now in game</span><div class="sv-now-main"><b>${esc(chInfo(gkey).name)}</b><span class="dim">You're looking at ${esc(chInfo(P.char).name)}</span></div><button class="btn small" data-act="ch-use" data-id="${gkey}">Show ${esc(chInfo(gkey).name)}</button></div>` : svLastHtml(run);
+  if (!svSeen) return svLastHtml(run);
   const cid = svNowCampaign();
   if (run && run.campaign !== cid) return ""; // another run than the one you're playing
   const mode = svMode(), roll = mode && svSeen.world[mode], at = roll && svHere(roll, mode);
@@ -353,11 +362,11 @@ function svNowHtml(run, full) {
   const d = svDiffs();
   const names = (l) => l.slice(0, 12).map((i) => `<span class="chip">${esc(i.name)}</span>`).join("") + (l.length > 12 ? `<span class="dim">+${l.length - 12}</span>` : "");
   const row = (label, l) => (l.length ? `<div class="sv-diff"><span class="dim">${label} (${l.length})</span><div class="sv-names">${names(l)}</div></div>` : "");
-  return `<div class="sv-now-head"><span class="sv-now-badge">${svGame ? "Now in game" : "Game not running"}</span>
+  return `<div class="sv-now-head"><span class="sv-now-badge">${svInWorld() ? "Now in game" : "Last run"}</span>
       <div class="sv-now-main"><b>${where ? esc(where) : "Remnant 2"}</b>
-        <span class="dim">${[svSeen.char.archetypes.join(" / "), mode ? (mode === "campaign" ? "Campaign" : "Adventure") : "", roll ? roll.difficulty : "", `saved ${svAgo(svLast)}`].filter(Boolean).map(esc).join(" · ")}</span></div>
+        <span class="dim">${[svSeen.char.archetypes.join(" / "), mode ? (mode === "campaign" ? "Campaign" : "Adventure") : "", roll ? roll.difficulty : "", `saved ${svAgo(svLast)}`].filter(Boolean).map(esc).join(" · ")}</span>${svInWorld() ? `<span class="sv-tip">Picked something up? Rest at a World Stone to see it here.</span>` : ""}</div>
       ${full ? "" : d.n ? `<a class="sv-mini" href="#/characters">${plural(d.n, "difference")}</a>` : `<span class="sv-same">✓ Same as your game</span>`}
-      ${go ? (run && run.id === go.id ? (place && place.storylines.includes(go.storyline) ? `<a class="btn small ghost" href="#/run/${go.id}/${place.id}">Show ${esc(place.name)}</a>` : "") : `<a class="btn small" href="#/run/${go.id}${place && place.storylines.includes(go.storyline) ? "/" + place.id : ""}">Open this run ›</a>`) : ""}</div>
+      ${go ? (run && run.id === go.id ? (place && place.storylines.includes(go.storyline) ? `<a class="btn small ghost" href="#/run/${go.id}/${place.id}">Show ${esc(place.name)}</a>` : "") : `<a class="btn small" href="#/run/${go.id}${place && place.storylines.includes(go.storyline) ? "/" + place.id : ""}">${svInWorld() ? "Open this run" : "Open last run"} ›</a>`) : ""}</div>
     ${!full ? "" : svFeed.length ? `<ul class="sv-feed">${svFeed.slice(0, 3).map((f) => `<li><span class="dim">${new Date(f.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> ${esc(f.text)}</li>`).join("")}</ul>` : ""}
     ${!full ? "" : d.n ? `<details class="sv-diffs" ${svDiffOpen ? "open" : ""}><summary>${plural(d.n, "difference")} between Run Compass and your game</summary>
         ${row("In your game, not ticked here", d.add)}${row("Ticked here, not in your game", d.extra)}${row("In your game, not in your run here", d.places)}
@@ -365,14 +374,39 @@ function svNowHtml(run, full) {
         <button class="btn small" data-act="sv-open">Fix these…</button></details>`
       : `<div class="sv-same">✓ Same as your game</div>`}`;
 }
+/** The run you played last, for when you're not in game: { key, run, ... } or null. */
+function svLastRun() {
+  const l = P.lastRun, d = l && chData(l.key);
+  if (d && d.runs.some((r) => r.id === l.run)) return l;
+  const r = P.activeRun && getRun(P.activeRun); // never read a game save: the run you opened last
+  return r ? { key: P.char, run: r.id, world: r.world, story: r.storyline } : null;
+}
+const svIsLast = (rs, key = P.char) => { const l = !svInWorld() && svLastRun(); return !!l && l.key === key && rs.some((r) => r.id === l.run); };
+const svLastButton = () => { const l = svLastRun(); return l ? `<button class="btn small" data-act="ch-use" data-id="${l.key}" data-run="${l.run}">Open last run ›</button>` : ""; };
+function svLastHtml(run) {
+  const l = !run && svLastRun();
+  if (!l) return "";
+  const st = (DB.world.get(l.world)?.storylines || []).find((s) => s.id === l.story), wn = worldShort(l.world);
+  return `<div class="sv-now-head"><span class="sv-now-badge">Last run</span>${l.key === "m" ? "" : chEmblem(l.key)}
+    <div class="sv-now-main"><b>${esc(wn)}${st && st.name !== wn ? " · " + esc(st.name) : ""}</b>
+      <span class="dim">${[l.key === "m" ? "" : chInfo(l.key).name, l.mode ? (l.mode === "adventure" ? "Adventure" : "Campaign") : "", l.difficulty, l.place && l.place !== wn ? l.place : "", l.at ? `saved ${svAgo(l.at)}` : ""].filter(Boolean).map(esc).join(" · ")}</span></div>
+    ${svLastButton()}</div>`;
+}
+/** Called while the character you play in game is at the top level. */
+function svRememberRun(key) {
+  const r = svNowRun(), mode = svMode(), roll = mode && svSeen.world[mode];
+  if (!r || !roll) return;
+  const at = svHere(roll, mode);
+  P.lastRun = { key, run: r.id, world: r.world, story: r.storyline, mode, difficulty: roll.difficulty, place: at ? at.place : "", at: svSeen.world.mtime };
+}
 let svDiffOpen = false;
-const svNow = (run, full) => { const h = svNowHtml(run, full); return `<section class="sv-now ${svGame ? "on" : ""}" id="svNow" data-full="${full ? 1 : ""}" data-run="${run ? run.id : ""}" ${h ? "" : "hidden"}>${h}</section>`; };
+const svNow = (run, full) => { const h = svNowHtml(run, full); return `<section class="sv-now ${svInWorld() ? "on" : ""}" id="svNow" data-full="${full ? 1 : ""}" data-run="${run ? run.id : ""}" ${h ? "" : "hidden"}>${h}</section>`; };
 function svRefreshNow() {
   const el = $("#svNow");
   if (!el) return;
   const h = svNowHtml(el.dataset.run ? getRun(el.dataset.run) : null, !!el.dataset.full);
   el.innerHTML = h; el.hidden = !h;
-  el.classList.toggle("on", svGame);
+  el.classList.toggle("on", svInWorld());
 }
 document.addEventListener("toggle", (e) => { if (e.target.matches && e.target.matches("#svNow .sv-diffs")) svDiffOpen = e.target.open; }, true);
 
@@ -458,7 +492,7 @@ function svSettings() {
     <p class="dim">It only reads: your save is never changed, and nothing leaves your PC.</p>
     <div class="row">${svButton()}</div>
     <label class="sv-check" style="margin-top:12px"><input type="checkbox" data-sv="surprise" ${svSurprise() ? "checked" : ""}/><span><b>Keep my runs a surprise</b> <span class="dim">Worlds and places from your game save stay hidden until you've been there in that run</span></span></label>
-    ${svCanLive() ? `<label class="sv-check" style="margin-top:12px"><input type="checkbox" data-sv="auto" ${P.settings.saveAuto === false ? "" : "checked"}/><span><b>Live updates</b> <span class="dim">${svFollowing() || P.settings.saveLink ? "While the app is open, every time the game saves" : "Start after you've read your game save once"}</span></span></label>
+    ${svCanLive() ? `<label class="sv-check" style="margin-top:12px"><input type="checkbox" data-sv="auto" ${P.settings.saveAuto === false ? "" : "checked"}/><span><b>Live updates</b> <span class="dim">${svFollowing() || P.settings.saveLink ? "While the app is open, every time the game saves, for example when you rest at a World Stone" : "Start after you've read your game save once"}</span></span></label>
       <label class="sv-check" style="margin-top:8px"><input type="checkbox" data-sv="fade" ${svFadeOn() ? "checked" : ""}/><span><b>Fade to where you are</b> <span class="dim">When you reach another dungeon or world in game, Run Compass fades over to it</span></span></label>
       <button class="btn small ghost" style="margin-top:8px" data-act="sv-fade-try">Show me</button>` : ""}</section>`;
 }
@@ -487,15 +521,15 @@ document.addEventListener("change", (e) => {
 
 // ---------------------------------------------------------------- live updating (desktop app only)
 const svCanLive = () => !!(window.runCompass && window.runCompass.watchSave);
-const svFollowing = () => svCanLive() && P.settings.saveAuto !== false && Object.keys(P.chars || {}).some((k) => k !== "m");
+const svFollowing = () => svCanLive() && P.settings.saveAuto !== false && (!!P.settings.saveRead || Object.keys(P.chars || {}).some((k) => k !== "m"));
 let svLast = null; // when the game last saved, as far as we've read
 let svAgain = null;
 
 function svPill(flash) {
   const el = $("#saveLive");
   el.hidden = !svFollowing();
-  el.classList.toggle("idle", !svGame);
-  el.textContent = svGame ? "Live" : "Game closed";
+  el.classList.toggle("idle", !svInWorld());
+  el.textContent = svInWorld() ? "Live" : svGame ? "In menu" : "Game closed";
   el.title = `Run Compass updates by itself whenever Remnant 2 saves.${svLast ? ` Last time: ${new Date(svLast).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.` : ""} You can switch this off in Settings.`;
   if (flash) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 4000); }
 }
@@ -514,13 +548,16 @@ async function svLive(tries = 0) {
     if (broken.includes(slot)) throw new Error("the game is still saving");
     // you started playing another character: show that one
     // (only when that changes, so you can still look at another one. A new character that isn't complete yet is tried again at the next save)
-    if (chFromGame(key)) {
+    if (!svInWorld()) { /* not playing, or still in the main menu: nothing to follow yet */ }
+    else if (P.char === "m" && chHasProgress(P) && chFromGame(key)) { // things ticked by hand: whose are they?
+      if (!svAsked && svFree() && P.settings.followGame !== false && !P.chars[key]) { svAsked = true; chAsk(key); }
+    } else if (chFromGame(key)) {
       if (svLastSlot !== slot && key !== P.char && P.settings.followGame !== false && await chUse(key, { quiet: true }))
         toast(`You're playing ${chInfo(key).name}, so Run Compass switched too`, 5000);
       svLastSlot = slot;
     }
     if (!svTidied) { svTidied = true; svRefill(); save(); }
-    const view = P.char;
+    const view = P.char, lastRun = JSON.stringify(P.lastRun);
     if (P.chars[key]) {
       chSwap(key); // the character you play gets updated, also while you look at another one
       try {
@@ -533,7 +570,11 @@ async function svLive(tries = 0) {
           if (!svSwitched(view === key)) svArrive(view === key);
           else svArrive(false); // remember where you are, the switch already went there
         }
-      } finally { if (view !== key) { chSwap(view); save(); } }
+      } finally {
+        svRememberRun(key);
+        if (view !== key) chSwap(view);
+        if (view !== key || JSON.stringify(P.lastRun) !== lastRun) save();
+      }
     } else svSeen = null;
     chRemember();
     svPill(true);
@@ -588,17 +629,26 @@ function svRender() {
   else render();
 }
 
+let svStarted = 0;
 function svStart() {
+  svStarted = Date.now();
   if (window.runCompass && window.runCompass.onReadSave) window.runCompass.onReadSave(() => { location.hash = "#/characters"; });
   if (!svCanLive()) return;
   window.runCompass.watchSave(() => svLive());
-  if (window.runCompass.watchGame) window.runCompass.watchGame((on) => { if (on !== svGame) { svGame = on; if (on) svLive(); svPill(); svRefreshNow(); if (/^#\/(characters|runs)?/.test(location.hash)) svRender(); } });
+  if (window.runCompass.watchGame) window.runCompass.watchGame((on) => { if (on !== svGame) { svGame = on; if (on) { // the game was started: follow it again, whoever you were looking at
+      svLastSlot = null; svOpened = false;
+      // we look every 10 seconds, so it may be running a bit longer. Was it already running when this app was started? Then a recent save counts too
+      svGameSince = Date.now() - (Date.now() - svStarted < 20000 ? 15 * 60000 : 15000);
+      svLive();
+    }
+    svPill(); svRefreshNow(); if (/^#\/(characters|runs)?/.test(location.hash)) svRender(); } });
   setInterval(svRefreshNow, 30000); // keeps "2 minutes ago" right
   svPill();
   svLive(); // catch up with what happened while the app was closed
 }
 
 // ---------------------------------------------------------------- fading to where you are
+let svAsked = false;
 let svLastSlot = null; // the character you were playing when we last looked
 let svOpened = false; // opened the run you're playing since the game was first seen running
 let svWas = ""; // and the run: character, mode and roll
@@ -621,10 +671,10 @@ function svFree() {
 /** Another character, or campaign <-> adventure, or a reroll: go to that run. */
 function svSwitched(shown) {
   const mode = svMode(), roll = mode && svSeen.world[mode];
-  if (!roll) return false;
+  if (!roll || !svInWorld()) return false;
   const now = `${svSeen.link.slot}:${mode}:${roll.rollId}`, was = svWas || now;
-  const first = svGame && !svOpened; // the app was started while you're playing, or the game after the app
-  if (svGame) svOpened = true;
+  const first = !svOpened; // the first time since the game was started
+  if (shown) svOpened = true;
   if (was === now && !first) { svWas = now; return false; }
   const run = shown && svNowRun();
   if (shown && !run) { svOpened = !first; svWas = was; return false; } // rolled, but you haven't set foot in it yet: wait for that

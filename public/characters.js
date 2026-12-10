@@ -91,6 +91,7 @@ async function chUse(key, { keep, run, quiet } = {}) {
   else if (/^#\/run\//.test(location.hash)) location.hash = "#/runs";
   render();
   if (!quiet) toast(`Now showing ${chInfo(key).name}`);
+  if (!quiet) svLive(); // starts following right away: shows Now in game, and opens the run if you're playing this one
   return true;
 }
 function chAsk(key) {
@@ -135,6 +136,7 @@ async function chLoad() {
   } catch (err) { console.error(err); chUi.problem = err.message; }
   chUi.loading = false;
   if (chUi.problem && !SV.profile) chUi.failed = true;
+  if (SV.profile) { save(); svPill(); svLive(); }
   if (/^#\/characters/.test(location.hash)) render();
 }
 
@@ -147,7 +149,7 @@ function chRunRows(key) {
     for (const [cid, rs] of groups) {
       rs.sort((a, b) => a.created - b.created);
       const c = (d.campaigns || {})[cid] || {}, now = rs.find((r) => r.id === d.activeRun) || [...rs].reverse().find((r) => !r.finished) || rs[rs.length - 1];
-      rows.push({ kind: c.kind, diff: c.difficulty, name: c.name, run: now.id, worlds: rs.map((r) => ({ n: worldShort(r.world), w: r.world, done: r.finished })), save: c.save });
+      rows.push({ last: svIsLast(rs, key), kind: c.kind, diff: c.difficulty, name: c.name, run: now.id, worlds: rs.map((r) => ({ n: worldShort(r.world), w: r.world, done: r.finished })), save: c.save });
     }
   } else {
     const w = SV.worlds.get(chSlot(key));
@@ -156,10 +158,10 @@ function chRunRows(key) {
       if (ws.length) rows.push({ kind: mode, diff: w[mode].difficulty, worlds: ws.map((x) => ({ n: worldShort(x.world), w: x.world, done: x.finished })) });
     }
   }
-  const w = SV.worlds.get(chSlot(key)), playing = chIsGame(key) && svGame && w && w[w.active] ? `${chSlot(key)}:${w.active}:${w[w.active].rollId}` : "";
+  const w = SV.worlds.get(chSlot(key)), playing = chIsGame(key) && svInWorld() && w && w[w.active] ? `${chSlot(key)}:${w.active}:${w[w.active].rollId}` : "";
   if (!rows.length) return `<div class="dim ch-norun">No runs yet</div>`;
   return rows.map((r) => `<button class="ch-run" data-act="ch-use" data-id="${key}" data-run="${r.run || ""}">
-      <span class="ch-kind ${r.kind || ""}">${r.kind === "adventure" ? "Adventure" : r.kind === "campaign" ? "Campaign" : esc(r.name || "Run")}</span>${r.diff ? `<span class="dim">${esc(r.diff)}</span>` : ""}${playing && r.save === playing ? `<span class="pill sv-nowpill">In game</span>` : ""}
+      <span class="ch-kind ${r.kind || ""}">${r.kind === "adventure" ? "Adventure" : r.kind === "campaign" ? "Campaign" : esc(r.name || "Run")}</span>${r.diff ? `<span class="dim">${esc(r.diff)}</span>` : ""}${playing && r.save === playing ? `<span class="pill sv-nowpill">In game</span>` : r.last ? `<span class="pill sv-lastpill">Last run</span>` : ""}
       <span class="ch-worlds">${r.worlds.map((x) => `<span class="ch-world w-${x.w} ${x.done ? "done" : ""}">${x.done ? "✓ " : ""}${esc(x.n)}</span>`).join("")}</span></button>`).join("");
 }
 
@@ -171,7 +173,7 @@ function chCard(key) {
   return `<article class="ch-card ${shown ? "shown" : ""}" style="--ch:${i.color}">
     <header>${chEmblem(key, "lg")}<div class="ch-title"><h2>${esc(i.name)}</h2>
         <div class="dim">${P.chars[key] && P.chars[key].name && i.archetypes.length ? esc(i.archetypes.join(" / ")) + " · " : ""}${bits.join(" · ") || (key === "m" ? "Not linked to a game character" : "")}</div></div>
-      ${chIsGame(key) ? `<span class="ch-ingame ${svGame ? "on" : ""}">${svGame ? "Playing now" : "Last played"}</span>` : ""}</header>
+      ${chIsGame(key) ? `<span class="ch-ingame ${svInWorld() ? "on" : ""}">${svInWorld() ? "Playing now" : "Last played"}</span>` : ""}</header>
     <div class="ch-items"><b>${n}</b> <span class="dim">/ ${vis.length} items</span>${bar(n, vis.length)}</div>
     <div class="ch-runs">${chRunRows(key)}</div>
     <footer>${shown ? `<span class="ch-shown">✓ Shown in Run Compass</span>` : `<button class="btn ch-btn" data-act="ch-use" data-id="${key}">Show this character</button>`}

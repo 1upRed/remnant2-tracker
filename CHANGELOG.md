@@ -1,5 +1,12 @@
 # What's new
 
+## 1.3.1
+
+- Last run: when you're not in game, the Runs page shows the run you played last, with a button to open it.
+- Read your game save once. From then on, loading a character in game opens that character's run by itself.
+- Fixed: the Now in game banner didn't show right after reading your game save.
+- Added a tip: rest at a World Stone, so the game saves and your new items show up.
+
 ## 1.3.0
 
 - Characters: a new tab with all your Remnant 2 characters. Each one has its own items, runs and hunt list, with its own name and colour. Compare who has what.

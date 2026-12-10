@@ -778,3 +778,8 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .camp-step.veil .veil-text { filter: blur(4px); user-select: none; }
 .route-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .route-title .btn { font-family: Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.sv-tip { color: #e0b25a; font-size: 12.5px; margin-top: 2px; }
+.sv-now:not(.on) { border-color: rgba(224,178,90,.45); }
+.sv-now:not(.on) .sv-now-badge { color: #e0b25a; }
+.sv-now:not(.on) .sv-now-badge::before { background: #e0b25a; }
+.sv-lastpill { border-color: rgba(224,178,90,.6); color: #e0b25a; }

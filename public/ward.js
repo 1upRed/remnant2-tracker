@@ -86,7 +86,7 @@ function wdView(pick) {
       ${run ? `<a href="#/run/${run.id}" class="muted">← Back to your run</a>` : `<a href="#/runs" class="muted">← Runs</a>`}
       <h1 class="wd-title">Ward 13</h1><span class="pill">The hub</span>
     </div>
-    ${run ? campaignBar(run, true) : ""}
+    ${run ? campaignBar(run, true) + svNow(run) : ""}
     <div class="run-grid">
       <aside class="panel sticky">
         <div class="section-title" style="margin-top:0">People</div><div class="route-group">${people.map(row).join("")}</div>

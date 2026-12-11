@@ -428,7 +428,7 @@ function svNowHtml(run, full) {
       <div class="sv-now-main"><b>${where ? esc(where) : "Remnant 2"}</b>
         <span class="dim">${[svSeen.char.archetypes.join(" / "), mode ? (mode === "campaign" ? "Campaign" : "Adventure") : "", roll ? roll.difficulty : "", `saved ${svAgo(svLast)}`].filter(Boolean).map(esc).join(" · ")}</span>${svInWorld() ? `<span class="sv-tip">Picked something up? Rest at a World Stone to see it here.</span>` : ""}</div>
       ${full ? "" : d.n ? `<a class="sv-mini" href="#/characters">${plural(d.n, "difference")}</a>` : `<span class="sv-same">✓ Same as your game</span>`}
-      ${go ? (run && run.id === go.id ? (place && place.storylines.includes(go.storyline) ? `<a class="btn small ghost" href="#/run/${go.id}/${place.id}">Show ${esc(place.name)}</a>` : "") : `<a class="btn small" href="#/run/${go.id}${place && place.storylines.includes(go.storyline) ? "/" + place.id : ""}">${svInWorld() ? "Open this run" : "Open last run"} ›</a>`) : ""}${svFollowBtn()}</div>
+      ${at && at.place === "Ward 13" && svInWorld() ? (/^#\/ward13/.test(location.hash) ? "" : `<a class="btn small" href="#/ward13">Show Ward 13 ›</a>`) : go ? (run && run.id === go.id ? (place && place.storylines.includes(go.storyline) ? `<a class="btn small ghost" href="#/run/${go.id}/${place.id}">Show ${esc(place.name)}</a>` : "") : `<a class="btn small" href="#/run/${go.id}${place && place.storylines.includes(go.storyline) ? "/" + place.id : ""}">${svInWorld() ? "Open this run" : "Open last run"} ›</a>`) : ""}${svFollowBtn()}</div>
     ${!full ? "" : svFeed.length ? `<ul class="sv-feed">${svFeed.slice(0, 3).map((f) => `<li><span class="dim">${new Date(f.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> ${esc(f.text)}</li>`).join("")}</ul>` : ""}
     ${!full ? "" : d.n ? `<details class="sv-diffs" ${svDiffOpen ? "open" : ""}><summary>${plural(d.n, "difference")} between Run Compass and your game</summary>
         ${row("In your game, not ticked here", d.add)}${row("Ticked here, not in your game", d.extra)}${row("In your game, not in your run here", d.places)}
@@ -832,11 +832,12 @@ function svSwitched(shown) {
   if (!run || !svFree() || !/^(#?\/?$|#\/(runs?|characters|follow|ward13)(\/|$))/.test(location.hash)) return true;
   const other = was.split(":")[0] !== String(svSeen.link.slot);
   const at = svHere(roll, mode), l = at && at.world >= 0 && svPlace(run.world, at.place);
-  const go = () => { P.activeRun = run.id; save(); if (!/^#\/follow/.test(location.hash)) location.hash = `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`; render(); };
+  const town = !!at && at.place === "Ward 13"; // in town: the Ward 13 page, not the world you were last in
+  const go = () => { P.activeRun = run.id; save(); if (!/^#\/follow/.test(location.hash)) location.hash = town ? "#/ward13" : `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`; render(); };
   const kind = mode === "adventure" ? "Adventure" : "Campaign", st = storyOf(run).name, wn = worldShort(run.world);
   if (!svFadeOn()) { go(); return true; }
-  svFade({ world: run.world, big: true, over: other ? `Now playing ${chInfo(P.char).name}` : "Now playing", title: kind,
-    under: st !== wn ? `${wn} · ${st}` : wn, note: roll.difficulty }, go);
+  svFade({ world: town ? "ward13" : run.world, big: true, over: other ? `Now playing ${chInfo(P.char).name}` : "Now playing", title: kind,
+    under: town ? "In Ward 13" : st !== wn ? `${wn} · ${st}` : wn, note: roll.difficulty }, go);
   return true;
 }
 

@@ -829,7 +829,7 @@ function svSwitched(shown) {
   svWas = now;
   const open = /^#\/run\/([^/]+)/.exec(location.hash), cur = open && getRun(open[1]);
   if (was === now && cur && cur.campaign === run.campaign) return false; // you already have it open
-  if (!run || !svFree() || !/^(#?\/?$|#\/(runs?|characters|follow)(\/|$))/.test(location.hash)) return true;
+  if (!run || !svFree() || !/^(#?\/?$|#\/(runs?|characters|follow|ward13)(\/|$))/.test(location.hash)) return true;
   const other = was.split(":")[0] !== String(svSeen.link.slot);
   const at = svHere(roll, mode), l = at && at.world >= 0 && svPlace(run.world, at.place);
   const go = () => { P.activeRun = run.id; save(); if (!/^#\/follow/.test(location.hash)) location.hash = `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`; render(); };
@@ -883,15 +883,22 @@ function svArrive(shown) {
   if (moved && shown && svFadeOn()) svGoThere(roll, mode, at, otherWorld);
 }
 function svGoThere(roll, mode, at, otherWorld) {
-  if (at.place === "Ward 13" || !(at.world >= 0)) return; // back in town: the page you had open is fine
-  const x = svWorld(roll.worlds[at.world], mode), cid = svNowCampaign();
-  const run = x.world && P.runs.find((r) => r.campaign === cid && r.world === x.world && r.storyline === x.story);
-  if (!run) return;
+  const cid = svNowCampaign();
   // only when you're following along: not while you look something up, type, or have a window open
-  const open = /^#\/(run\/([^/]+)|runs)?/.exec(location.hash || "#/"), seen = open && open[2] && getRun(open[2]);
+  const open = /^#\/(run\/([^/]+)|runs|ward13)?/.exec(location.hash || "#/"), seen = open && open[2] && getRun(open[2]);
   const fl = /^#\/follow/.test(location.hash);
-  const here = fl || /^#?\/?$/.test(location.hash) || (open && open[1] === "runs") || (seen && seen.campaign === cid);
-  if (!here || !svFree()) return;
+  const here = fl || /^#?\/?$/.test(location.hash) || (open && (open[1] === "runs" || open[1] === "ward13")) || (seen && seen.campaign === cid);
+  if (at.place === "Ward 13") { // back in town: open the Ward 13 page
+    if (!here || !svFree() || open[1] === "ward13") return;
+    const n = wdReadyList().length;
+    svFade({ world: "ward13", over: "Back in", title: "Ward 13", note: n ? `${plural(n, "thing")} you can make now` : "", left: svSpot.left },
+      () => { if (fl) render(); else location.hash = "#/ward13"; });
+    return;
+  }
+  if (!(at.world >= 0)) return;
+  const x = svWorld(roll.worlds[at.world], mode);
+  const run = x.world && P.runs.find((r) => r.campaign === cid && r.world === x.world && r.storyline === x.story);
+  if (!run || !here || !svFree()) return;
   const l = svPlace(x.world, at.place) || (at.stone && svPlace(x.world, at.stone));
   const fits = l && l.storylines.includes(run.storyline);
   const need = fits ? neededAt(l.id, runCtx(run)).length : 0;
@@ -906,7 +913,7 @@ function svGoThere(roll, mode, at, otherWorld) {
   }, () => { P.activeRun = run.id; save(); if (fl) render(); else location.hash = `#/run/${run.id}${fits ? "/" + l.id : ""}`; });
 }
 
-const SV_FADE_COLORS = { losomn: "#7a4a22", yaesha: "#2f5a2c", nerud: "#23506e", labyrinth: "#4a4570", "root-earth": "#6b2320" };
+const SV_FADE_COLORS = { ward13: "#5b4b38", losomn: "#7a4a22", yaesha: "#2f5a2c", nerud: "#23506e", labyrinth: "#4a4570", "root-earth": "#6b2320" };
 let svFading = null;
 /** The title card. then() runs while the screen is covered. */
 async function svFade(f, then) {

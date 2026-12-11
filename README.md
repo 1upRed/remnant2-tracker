@@ -21,7 +21,7 @@ No more alt-tabbing to the wikis halfway through a dungeon, and no more finding 
 - **Follow me**: one big page for a second screen. It shows where you are, what to get there, choices that matter and puzzle answers, and moves along with you
 - **Left-behind alerts**: walk out of a place with something still in it, and it tells you. Pick up the key item you were missing, and it tells you what you can get now
 - **Fills itself in**: places get marked done, and choices fill in when you get a reward that only one option gives
-- **Ward 13 page**: everything you can still get in the hub, by who gives it, and what McCabe can make right now from the materials in your bag
+- **Ward 13 page**: walk into the hub and it opens by itself. Everything you can still get there, by who gives it, and what McCabe can make right now from the materials in your bag
 - **All your characters**: each has its own items, runs, loadouts and hunt list, and you can compare who has what
 - **Read only**: your save is never changed, and it never leaves your PC. Run Compass doesn't touch the game itself
 

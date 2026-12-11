@@ -1145,17 +1145,10 @@ a.chip.link { color: var(--gold); border-color: rgba(217, 169, 78, .5); text-dec
 /* Ward 13 page */
 a.camp-step.ward { cursor: pointer; }
 a.camp-step.ward:hover { color: var(--text); border-color: var(--gold); }
-.wd-ready { border-color: var(--gold); margin-bottom: 18px; }
-.wd-ready .section-title { margin-top: 0; }
-.wd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 16px; align-items: start; }
-.wd-npc { margin: 0; }
-.wd-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-.wd-head h2 { margin: 0; font-size: 20px; }
-.wd-head .pill.ok { color: var(--green); border-color: rgba(120,190,120,.45); }
-.wd-ready .item-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
-.wd-npc .item-row, .wd-ready .item-row { padding: 6px 10px; }
-.wd-npc .thumb, .wd-ready .thumb { width: 48px; height: 48px; }
-.wd-npc .thumb .fallback, .wd-ready .thumb .fallback { font-size: 20px; }
+a.camp-step.ward.cur { border-style: solid; border-color: var(--gold); color: var(--text); }
+.wd-title { margin: 0; padding: 2px 6px; font-family: var(--serif); font-size: 24px; font-weight: 700; }
+.wd-have { margin-top: 16px; }
+.wd-have summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
 .next-town { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 14px; padding: 8px 10px; border: 1px dashed var(--line2); border-radius: 8px; color: var(--text); text-decoration: none; font-size: 13.5px; }
 .next-town span { color: var(--muted); font-size: 12.5px; }
 .next-town:hover { border-color: var(--gold); }

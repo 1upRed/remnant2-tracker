@@ -61,20 +61,52 @@ function wdReadyHtml(title = "You can make these now") {
   return r.length ? `<div class="section-title">${title}</div><div class="item-list">${r.map((x) => wdRow(x, true)).join("")}</div>` : "";
 }
 
-function wdView() {
+const wdSlug = (n) => n.toLowerCase().replace(/[^a-z]/g, "");
+const WD_NAMES = () => [...WD_NPCS.map(([n, , blurb]) => [n, blurb]), ["Other", "Unlocks and the rest."]];
+
+/** Ward 13 as a page like a world in your run: people on the left, the one you picked in the middle, what you can do now on the right. */
+function wdView(pick) {
   const all = wdAll().filter((x) => dlcOn(x.it));
   const ready = wdReadyList();
-  const back = P.activeRun && getRun(P.activeRun) ? `<a href="#/run/${P.activeRun}" class="dim">← Back to your run</a>` : `<a href="#/runs" class="dim">← Runs</a>`;
-  const groups = [...WD_NPCS.map(([n, , blurb]) => [n, blurb]), ["Other", "Unlocks and the rest."]].map(([n, blurb]) => {
-    const list = all.filter((x) => x.npc === n);
-    if (!list.length) return "";
-    const miss = list.filter((x) => !owned(x.it.id)), rest = miss.filter((x) => !wdReady(x)).sort((a, b) => a.it.name.localeCompare(b.it.name)), now = miss.length - rest.length;
-    return `<div class="wd-npc panel"><div class="wd-head"><h2>${esc(n)}</h2><span class="dim">${esc(blurb)}</span><span class="spacer"></span>
-        <span class="pill ${miss.length ? "" : "ok"}">${list.length - miss.length} / ${list.length}</span></div>
-      ${now ? `<p class="dim">${plural(now, "item")} you can make now: see above.</p>` : ""}
-      ${rest.length ? `<div class="item-list">${rest.map((x) => wdRow(x)).join("")}</div>` : now ? "" : `<p class="dim">✓ You have everything from ${esc(n)}.</p>`}</div>`;
-  }).join("");
-  return `<div class="page-head"><div>${back}<h1>Ward 13</h1><p>The hub. What you can still get here, whatever world you're in.</p></div></div>
-    ${ready.length ? `<div class="panel wd-ready">${wdReadyHtml(`Ready to make (${ready.length})`)}<p class="dim">From the materials in your bag, last time the game saved.</p></div>` : ""}
-    <div class="wd-grid">${groups}</div>`;
+  const run = P.activeRun && getRun(P.activeRun);
+  const people = WD_NAMES().map(([n, blurb]) => ({ n, blurb, list: all.filter((x) => x.npc === n) })).filter((p) => p.list.length);
+  const miss = (p) => p.list.filter((x) => !owned(x.it.id));
+  const sel = people.find((p) => wdSlug(p.n) === pick) || people.find((p) => p.list.some(wdReady)) || people[0];
+  const row = (p) => {
+    const n = miss(p).length, r = p.list.filter(wdReady).length;
+    return `<div class="route-item ${p === sel ? "sel" : ""} ${n ? "" : "done"}" data-act="go" data-href="#/ward13/${wdSlug(p.n)}">
+      <span class="dot"></span><span class="name">${esc(p.n)}<small>${esc(p.blurb.replace(/\.$/, ""))}</small></span>
+      ${r ? `<span class="puz" title="You can make something here now">★</span>` : ""}<span class="need-count ${n ? "" : "zero"}">${n || "–"}</span></div>`;
+  };
+  const rest = miss(sel).filter((x) => !wdReady(x)).sort((a, b) => a.it.name.localeCompare(b.it.name));
+  const now = sel.list.filter(wdReady), have = sel.list.filter((x) => owned(x.it.id)).sort((a, b) => a.it.name.localeCompare(b.it.name));
+  const total = people.reduce((a, p) => a + miss(p).length, 0);
+  return `
+    <div class="run-head">
+      ${run ? `<a href="#/run/${run.id}" class="muted">← Back to your run</a>` : `<a href="#/runs" class="muted">← Runs</a>`}
+      <h1 class="wd-title">Ward 13</h1><span class="pill">The hub</span>
+    </div>
+    ${run ? campaignBar(run, true) : ""}
+    <div class="run-grid">
+      <aside class="panel sticky">
+        <div class="section-title" style="margin-top:0">People</div><div class="route-group">${people.map(row).join("")}</div>
+        <p class="dim" style="font-size:12px;margin:10px 4px 0">Numbers = items you still need from them. ★ = you can make something now.</p>
+      </aside>
+      <section class="panel">
+        <div class="loc-head"><div style="flex:1">
+          <div class="row"><span class="pill kind">Ward 13</span></div>
+          <h2 style="margin-top:8px">${esc(sel.n)}</h2><p>${esc(sel.blurb)}</p></div></div>
+        ${now.length ? `<div class="section-title">You can make these now</div><div class="item-list">${now.map((x) => wdRow(x, true)).join("")}</div>` : ""}
+        <div class="section-title">Still to get (${rest.length + now.length})</div>
+        <div class="item-list">${rest.length ? rest.map((x) => wdRow(x)).join("") : `<div class="empty">${now.length ? "Only what's above." : `✓ You have everything from ${esc(sel.n)}.`}</div>`}</div>
+        ${have.length ? `<details class="wd-have"><summary>You have ${plural(have.length, "item")} from ${esc(sel.n)}</summary><div class="item-list">${have.map((x) => wdRow(x)).join("")}</div></details>` : ""}
+      </section>
+      <aside class="panel sticky next-col">
+        <div class="row"><h2 style="margin:0">Next steps</h2></div>
+        ${ready.length ? `<div class="next-group-title here-title">Make now (${ready.length})</div>${ready.map((x) => miniItem(x.it, `${esc(wdUnique(x.src).join(" + "))} → ${esc(x.npc)}`)).join("")}`
+          : `<div class="dim" style="font-size:12.5px;margin-top:8px">${P.bag ? "Nothing to make from what's in your bag right now." : "Read your game save to see what you can make from what's in your bag."}</div>`}
+        <div class="next-group-title">Still to get here</div>
+        <div class="dim" style="font-size:12.5px">${plural(total, "item")} from ${plural(people.filter((p) => miss(p).length).length, "person", "people")} in Ward 13.</div>
+      </aside>
+    </div>`;
 }

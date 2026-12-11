@@ -676,7 +676,7 @@ function render() {
   else if (view === "run" && getRun(a)) el.innerHTML = viewRun(getRun(a), b);
   else if (view === "characters") el.innerHTML = viewCharacters();
   else if (view === "follow") el.innerHTML = flView();
-  else if (view === "ward13") el.innerHTML = wdView();
+  else if (view === "ward13") el.innerHTML = wdView(a);
   else if (view === "settings") el.innerHTML = viewSettings();
   else el.innerHTML = viewRuns();
   if (samePage) {
@@ -1625,12 +1625,12 @@ const campaignRuns = (run) => (run.campaign ? P.runs.filter((r) => r.campaign ==
 const worldShort = (w) => (w === "labyrinth" ? "The Labyrinth" : DB.world.get(w)?.world.name || w);
 const runLabel = (r) => { const st = storyOf(r)?.name || ""; const wn = worldShort(r.world); return `${esc(wn)}${st && st !== wn ? ` <small>${esc(st)}</small>` : ""}`; };
 
-function campaignBar(run) {
+function campaignBar(run, ward = false) {
   const list = campaignRuns(run);
   const last = list.length > 1 ? list[list.length - 1] : null;
-  const steps = list.map((r) => `<span class="camp-step-wrap"><a class="camp-step ${r.id === run.id ? "cur" : ""} ${r.finished ? "done" : ""}" href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>${r === last && !r.saved ? `<button class="camp-x" data-act="camp-remove" data-id="${r.id}" title="Picked the wrong world? Remove this step">×</button>` : ""}</span>`).join(`<span class="camp-arrow">→</span>`);
+  const steps = list.map((r) => `<span class="camp-step-wrap"><a class="camp-step ${r.id === run.id && !ward ? "cur" : ""} ${r.finished ? "done" : ""}" href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>${r === last && !r.saved ? `<button class="camp-x" data-act="camp-remove" data-id="${r.id}" title="Picked the wrong world? Remove this step">×</button>` : ""}</span>`).join(`<span class="camp-arrow">→</span>`);
   const rootDone = list.some((r) => r.world === "root-earth" && r.finished);
-  return `<div class="camp-bar"><span class="camp-title">Campaign</span><a class="camp-step ward" href="#/ward13">Ward 13</a><span class="camp-arrow">→</span>${steps}${svVeilSteps(run)}
+  return `<div class="camp-bar"><span class="camp-title">Campaign</span><a class="camp-step ward ${ward ? "cur" : ""}" href="#/ward13">Ward 13</a><span class="camp-arrow">→</span>${steps}${svVeilSteps(run)}
     ${rootDone ? `<span class="pill">Campaign finished</span>` : run.saved ? "" : `<span class="camp-arrow">→</span><button class="btn small primary" data-act="camp-next" data-id="${run.id}">Next: where did you go? ›</button>`}
     <span class="spacer"></span>${run.saved ? "" : run.finished ? `<button class="btn small ghost" data-act="camp-unfinish" data-id="${run.id}">Not finished yet</button>` : `<button class="btn small ghost" data-act="camp-finish" data-id="${run.id}">✓ I finished this world</button>`}</div>`;
 }

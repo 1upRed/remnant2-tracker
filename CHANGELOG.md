@@ -10,7 +10,7 @@ Run Compass now plays along with you. Load your character, play, and it keeps up
 - Next steps now shows what's right here, what you left behind and what's further on.
 - When you walk out of a place and leave something behind, Run Compass tells you. It also tells you when you can finally get something you were missing a key item for.
 - Places get marked done by themselves, and choices fill in by themselves when you get a reward that only one option gives.
-- Ward 13 has its own page: click Ward 13 in the campaign bar. It shows everything you can still get there, by who gives it, and what McCabe can make right now from the materials in your bag. Follow me shows that list too when you're back in town.
+- Ward 13 has its own page, just like the worlds in your run: the people on the left, what each one has for you in the middle, and what you can make right now from the materials in your bag on the right. Walk into Ward 13 in game and it opens by itself, or click Ward 13 in the campaign bar.
 - Random world drops: in a run from your game save, a ring or amulet the save knows about says where it lies.
 - Aberrations that always stand in the same place (like the Dire Fiend or E.D. Alpha) are now listed in that place, so your game save tells whether they're in your run.
 - Runs from your game save are cleaner: everything you'd only need for a run you fill in by hand is gone there.

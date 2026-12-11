@@ -131,11 +131,16 @@ main { padding: 24px; max-width: 1500px; margin: 0 auto; }
 
 /* ---------- run view: 3 columns ---------- */
 .run-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.run-name-wrap { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; cursor: text; }
 .run-head input.run-name {
-  background: transparent; border: 1px solid transparent; border-radius: 6px;
-  font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--text); padding: 2px 6px; min-width: 260px;
+  background: transparent; border: 1px solid transparent; border-radius: 6px; field-sizing: content; min-width: 4ch; max-width: 100%; text-overflow: ellipsis;
+  font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--text); padding: 2px 6px;
 }
 .run-head input.run-name:hover, .run-head input.run-name:focus { border-color: var(--line2); outline: none; }
+.run-head input.run-name:focus { background: var(--bg2); }
+.run-edit { color: var(--dim); font-size: 15px; opacity: 0; transition: opacity .15s; }
+.run-name-wrap:hover .run-edit { opacity: 1; }
+.run-name-wrap:focus-within .run-edit { opacity: 0; }
 .run-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 .panel.sticky { position: sticky; top: 76px; max-height: calc(var(--vh, 100vh) - 96px); overflow: auto; }

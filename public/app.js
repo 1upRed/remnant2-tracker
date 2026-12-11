@@ -779,7 +779,7 @@ function viewRun(run, selLoc) {
   return `
     <div class="run-head">
       <a href="#/runs" class="muted">← Runs</a>
-      <input class="run-name" value="${esc(campaignName(run))}" data-act="rename" data-id="${run.id}" title="Name of this run (all its worlds)" />
+      <label class="run-name-wrap" title="Click to rename this run (all its worlds)"><input class="run-name" value="${esc(campaignName(run))}" size="${campaignName(run).length + 1}" data-act="rename" data-id="${run.id}" spellcheck="false" /><span class="run-edit" aria-hidden="true">✎</span></label>
       <span class="pill">${esc(DB.world.get(run.world).world.name)}</span><span class="pill">${esc(story.name)}</span>${DLC_LABEL[story.dlc] !== story.name ? pillDlc(story) : ""}
       <span class="spacer"></span>
       <button class="btn ghost" data-act="run-summary" data-id="${run.id}">Summary</button>
@@ -1912,6 +1912,13 @@ document.addEventListener("change", (e) => {
   }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modal").hidden) { closeModal(); render(); } });
+// the run's name: Enter saves it, Escape puts the old one back, and the box grows with the text
+document.addEventListener("keydown", (e) => {
+  if (e.target.dataset?.act !== "rename") return;
+  if (e.key === "Enter") e.target.blur();
+  if (e.key === "Escape") { e.target.value = campaignName(getRun(e.target.dataset.id)); e.target.blur(); }
+});
+document.addEventListener("input", (e) => { if (e.target.dataset?.act === "rename") e.target.size = Math.max(4, e.target.value.length + 1); });
 
 // ---------------------------------------------------------------- boot
 (async function init() {

@@ -1,5 +1,10 @@
 # What's new
 
+## 1.4.1
+
+- Place pictures now all come from remnant2.wiki.gg, instead of partly from Fextralife. A few small events have no picture on wiki.gg, so they show none for now.
+- Item and place boxes now say that the wiki text is shortened, and link to its license (CC BY-NC-SA 4.0).
+
 ## 1.4.0
 
 Run Compass now plays along with you. Load your character, play, and it keeps up by itself.

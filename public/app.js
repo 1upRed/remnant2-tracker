@@ -838,12 +838,12 @@ function akaLine(l) {
   return `${a.length ? `<div class="aka">Also called: ${a.map(esc).join(" · ")}</div>` : ""}${st.length ? `<div class="stones" title="World stone / checkpoint names, as the wikis give them"><span class="ws">◈</span> World stone${st.length > 1 ? "s" : ""}: ${st.map(esc).join(" · ")}</div>` : ""}`;
 }
 const locSearchText = (l) => [l.name, ...akaOf(l), ...stonesOf(l)].join(" ");
-// Place pictures (from Fextralife, see loc-images.js) and injectable labels
-const LOC_IMG_BASE = "https://static0.fextralifeimages.com/file/remnant2/";
-function locImg(l) { const base = DB.loc.get(l.id) || l; const v = l.img || base.img || (window.LOC_IMG || {})[(l.world || base.world) + ":" + l.id]; return v ? (/^https?:/.test(v) ? v : LOC_IMG_BASE + v) : ""; }
+// Place pictures (from remnant2.wiki.gg, see loc-images.js) and injectable labels
+function locImg(l) { const base = DB.loc.get(l.id) || l; const v = l.img || base.img || (window.LOC_IMG || {})[(l.world || base.world) + ":" + l.id]; return v ? imgSrc(/^https?:|^gg:/.test(v) ? v : "gg:" + v) : ""; }
 const NOT_INJECTABLE = new Set(["feast-event", "head-doctor-safe", "lost-dran-children", "bells-event", "bloodmoon-altar", "lurking-dran"]);
 function isInjectable(l) { return l.injectable === true || (l.kind === "event" && l.injectable !== false && !NOT_INJECTABLE.has(l.id)); }
-function locPic(l, cls) { const u = locImg(l); return u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""; }
+// a 480px copy is plenty for these small pictures; if wiki.gg can't make one, the original is used
+function locPic(l, cls) { const u = locImg(l); return u ? `<img class="${cls}" src="${esc(thumbOf(u, 480))}" data-full="${esc(u)}" alt="" title="Picture: remnant2.wiki.gg" loading="lazy" referrerpolicy="no-referrer" onerror="${IMG_FALLBACK}">` : ""; }
 const pillInj = (l) => isInjectable(l) ? `<span class="pill inj" title="An injectable: a random event that can show up inside a dungeon or area">Injectable</span>` : "";
 
 // puzzles at a place, plus those in its fixed sub-areas (e.g. the Water Harp in the Lost Temple)
@@ -1043,9 +1043,8 @@ function choiceCard(run, ctx, c) {
     <div class="options">${opts}</div></div>`;
 }
 
-// ---- pictures: "gg:<file>" = remnant2.wiki.gg, "fx:<path>" = Fextralife, or a full URL
-const imgSrc = (x) => x.startsWith("gg:") ? "https://remnant2.wiki.gg/images/" + encodeURIComponent(x.slice(3).trim().replace(/[ _]+/g, "_")).replace(/%2C/g, ",")
-  : x.startsWith("fx:") ? "https://static0.fextralifeimages.com/file/remnant2/" + x.slice(3) : x;
+// ---- pictures: "gg:<file>" = remnant2.wiki.gg, or a full URL
+function imgSrc(x) { return x.startsWith("gg:") ? "https://remnant2.wiki.gg/images/" + encodeURIComponent(x.slice(3).trim().replace(/[ _]+/g, "_")).replace(/%2C/g, ",") : x; }
 const GALLERIES = new Map(); // key -> [{ src, cap, from }]
 // smaller copy for previews (wiki.gg makes thumbnails on request); the lightbox shows the original
 const thumbOf = (src, w) => { const m = src.match(/^(https:\/\/remnant2\.wiki\.gg\/images\/)([^/]+)$/); return m ? `${m[1]}thumb/${m[2]}/${w}px-${m[2]}` : src; };
@@ -1059,7 +1058,7 @@ const pegGrid = (g) => `<div class="peg-grid"><div class="pg-label">${esc(g.labe
 function puzzleCard(z, compact = false) {
   const tags = `${z.varies ? `<span class="pill" title="Part of the answer changes between runs">varies per run</span>` : ""}${z.coop ? `<span class="pill">part needs co-op</span>` : ""}`;
   const key = "pz:" + z.id;
-  const pics = (z.images || []).map((x) => ({ src: imgSrc(x), cap: z.title, from: x.startsWith("fx:") ? "Fextralife" : "wiki.gg" }));
+  const pics = (z.images || []).map((x) => ({ src: imgSrc(x), cap: z.title, from: "remnant2.wiki.gg" }));
   GALLERIES.set(key, pics);
   const gives = (z.rewards || []).map((r) => DB.item.get(r)?.name).filter(Boolean);
   return `<details class="puzzle ${compact ? "compact" : ""}" data-pz="${z.id}" ${openPuzzles.has(z.id) ? "open" : ""}>

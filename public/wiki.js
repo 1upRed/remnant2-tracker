@@ -220,7 +220,8 @@ function wkHtml(w, key = "wk") {
 
 // ---------------------------------------------------------------- in the boxes
 const wkUrl = (title) => `https://remnant2.wiki.gg/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
-const wkCredit = (title) => `<p class="wk-credit">From <a target="_blank" rel="noopener" href="${esc(wkUrl(title))}">${esc(title)} on remnant2.wiki.gg ↗</a> (CC BY-NC-SA 4.0)</p>`;
+// credit as the wiki's license asks: where it's from, the license, and that it was shortened
+const wkCredit = (title) => `<p class="wk-credit">Shortened from <a target="_blank" rel="noopener" href="${esc(wkUrl(title))}">${esc(title)} on remnant2.wiki.gg ↗</a>, by the wiki's editors, under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0 ↗</a></p>`;
 const wkFold = (title, text, key) => { const h = text && wkHtml(text, key); return h ? `<details class="xt-fold"><summary>${title}</summary><div class="wk-text">${h}</div></details>` : ""; };
 /** What to do about a page: how to get it, or the walkthrough of a place. */
 const wkHow = (cut) => wkPart(cut, "acquisition", "obtaining", "how to obtain", "location", "locations", "walkthrough", "description");

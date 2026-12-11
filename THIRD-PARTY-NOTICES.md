@@ -38,4 +38,4 @@ The information was put together from the game and from the community wikis
 ([remnant2.wiki.gg](https://remnant2.wiki.gg) and [remnant2.wiki.fextralife.com](https://remnant2.wiki.fextralife.com)).
 The explanations in item and place boxes are read from remnant2.wiki.gg when you open the box
 ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0)). They aren't part of Run Compass.
-Pictures are loaded from those wikis and belong to their makers. Remnant 2 belongs to its owners.
+Pictures of places, items and puzzles are loaded from remnant2.wiki.gg when you open them, and belong to their makers. Run Compass doesn't load or show any pictures from Fextralife; it only links to Fextralife pages. Remnant 2 belongs to its owners.

@@ -2,33 +2,51 @@
 
 <img width="3743" height="2029" alt="image" src="https://github.com/user-attachments/assets/3bc32edd-5bc1-430b-8f5c-ea77391749e5" />
 
-A small app you run on your own PC to plan and track **Remnant 2** runs.
+A companion app for **Remnant 2** that plays along with you. Load your character and play: Run Compass reads your game save, knows which world and storyline you rolled, which dungeons, events and world drops are in it, where you're standing and what you still need there.
 
-It reads your Remnant 2 save, fills in your run and ticks off what you own, and keeps up while you play. Prefer to do it by hand? That works too.
+No more alt-tabbing to the wikis halfway through a dungeon, and no more finding out three worlds later that you walked past a ring.
 
-## It follows your game
+## Why you'd want it
 
-- **Reads your game save**: your storyline, the dungeons and events that rolled, which ring or amulet lies where, and every item you own
+- **Never miss what's in your run.** Remnant 2 rolls every world differently, hides items in secret rooms and locks rewards behind choices you can't undo. Run Compass knows what rolled in *your* world and shows what's still left, place by place.
+- **It does the bookkeeping.** Items you pick up get ticked, places get marked done, choices fill themselves in. You just play.
+- **The answer is already open.** Puzzle solutions, which option of a choice gives you what, where to find a boss's weak spot, the full wiki explanation of an item: right there, without a browser.
+- **It helps you get stronger with what you have.** Loadouts, archetype builds and a step-by-step prism plan, based on the gear you actually own.
+- **No spoilers you didn't ask for.** Places you haven't been to stay blurred until you get there.
+
+## Hands-free while you play
+
+- **Reads your game save**: your storyline, the dungeons and events that rolled, which ring or amulet lies where, every item you own and the materials in your bag
 - **Live updates** (Windows app): pick something up or reach a new place, and Run Compass updates when the game saves. A title card fades in and opens the place you're at
-- **Every run stays a surprise**: worlds and dungeons are blurred until you've been there. Click one to peek, or use **Reveal all**
-- **All your characters**: each has its own items, runs and hunt list, and you can compare who has what
-- **Read only**: your save is never changed, and it never leaves your PC
+- **Follow me**: one big page for a second screen. It shows where you are, what to get there, choices that matter and puzzle answers, and moves along with you
+- **Left-behind alerts**: walk out of a place with something still in it, and it tells you. Pick up the key item you were missing, and it tells you what you can get now
+- **Fills itself in**: places get marked done, and choices fill in when you get a reward that only one option gives
+- **Ward 13 page**: everything you can still get in the hub, by who gives it, and what McCabe can make right now from the materials in your bag
+- **All your characters**: each has its own items, runs, loadouts and hunt list, and you can compare who has what
+- **Read only**: your save is never changed, and it never leaves your PC. Run Compass doesn't touch the game itself
 
-## What it shows you
+## In every run
 
-- **What you can still get** in every place of your run, with item pictures and a step-by-step guide for each item
-- **Choices that lock rewards** (alt kills, Faelin/Faerin, the Lighthouse Key, …), with a warning before you confirm
-- **Puzzle answers** (Water Harp songs, safe codes, dials, the Lemark clock, …), opened with a click, with solution pictures
-- **Next steps**: what to grab now, what needs another item first, and which dungeons and injectables to hope for
+- **What you can still get**: right here, left behind and further on, with item pictures and a step-by-step guide for each item
+- **Choices that lock rewards** (alt kills, Faelin/Faerin, the Lighthouse Key, …), with which option gives what you're missing, and a warning before you confirm
+- **Puzzle answers** (Water Harp songs, safe codes, dials, the Lemark clock, …), with solution pictures
+- **World drops**: which ring or amulet lies in which area of your run, and which ones can't drop this time
+- **Item boxes that explain**: what the item does, the full explanation from remnant2.wiki.gg, and where to get the materials. Names of items, places and materials are clickable
 - **A whole campaign as one run**: your first world → the Labyrinth → two more worlds → Root Earth
-- **A checklist** of every weapon, armor set, ring, amulet, relic, mod, mutator and trait, with filters and search
+
+## Beyond one run
+
+- **Checklist** of every weapon, armor set, ring, amulet, relic, mod, mutator and trait, plus tabs for **Archetypes** (how to unlock each one), **Bosses** (weak spots, what they drop, which aberrations drop a mutator) and **Achievements**
 - **Hunt**: mark items you want and get a route for the storyline that gives you the most of them
+- **Loadouts**: what your character wears, how strong that is for the way you fight, what you own that's better, and a saved loadout per boss
+- **Builds**: which two archetypes work well together for the way you fight, and which of your gear to wear with them
+- **Prism**: pick what you want to be good at, and it tells you step by step what to feed, what to take at every level up and which legendary to choose
 
 All worlds are included: Losomn, Yaesha, N'Erud, the Labyrinth and Root Earth, plus all three DLCs (The Awakened King, The Forgotten Kingdom, The Dark Horizon). You can switch DLCs you don't own off.
 
 > Fan project. Not affiliated with Gunfire Games or Gearbox. The info was put together from the community wikis
 > ([remnant2.wiki.gg](https://remnant2.wiki.gg) and [remnant2.wiki.fextralife.com](https://remnant2.wiki.fextralife.com)).
-> Pictures are loaded straight from those wikis, so you need an internet connection to see them.
+> Pictures and item explanations are loaded straight from remnant2.wiki.gg, so you need an internet connection to see them.
 
 ---
 
@@ -92,7 +110,7 @@ Open <http://localhost:3000>. Stop it with `Ctrl + C`.
 
 1. Open the **Characters** tab. The app finds your save by itself; in the browser version, click **Choose game save files…**.
 2. Click **Show this character**. Your runs and items are filled in.
-3. Play. With the Windows app open, the rest goes by itself. In the browser version, click **Update from game save** now and then.
+3. Play. With the Windows app open, the rest goes by itself. Got a second screen? Click **Follow me** and put that page next to the game. In the browser version, click **Update from game save** now and then.
 
 In a run, the number next to each place is how many items you still need there. Before a big decision, the **⚠ choice card** shows what each option gives.
 
@@ -113,7 +131,7 @@ Live updates, the fade and the surprises can each be switched off in **Settings*
 - **"Port 3000 is already in use"**: start it on another port. Windows (PowerShell): `$env:PORT=8080; npm start`. Mac/Linux: `PORT=8080 npm start`. Then open <http://localhost:8080>.
 - **It can't find my save**: it looks in `Saved Games\Remnant2`. If yours is somewhere else, click **Choose game save files…** and pick `profile.sav` and all the `save_0.sav`, `save_1.sav`… files. Game Pass saves can't be read yet.
 - **Live doesn't update**: it updates when the game saves. Rest at a World Stone to make it save. Check that **Live updates** is on in Settings.
-- **No pictures**: they load from the wikis, so check your internet connection.
+- **No pictures or explanations**: they load from the wikis, so check your internet connection.
 - **Something's wrong in the data**: entries with a yellow **verify** tag had unclear info on the wikis. Corrections are welcome (see below).
 
 ## Contributing

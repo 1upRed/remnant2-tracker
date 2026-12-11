@@ -56,7 +56,6 @@ const BASE = {
     ev("stasis-pod-chamber", "Stasis Pod Chamber", "Injectable event."),
     ev("aerary-glyph-door", "Aerary Glyph Door", "Injectable event."),
     ev("quarantine-event", "Quarantine Event", "Injectable event."),
-    { id: "nerud-aberrations", name: "Aberrations", kind: "random", storylines: B, verify: true, blurb: "Random elite enemies: The Progeny, E.D. Alpha, Restless Spirit." },
   ],
   choices: [
     { id: "c-shahala", locs: ["sentinels-keep"], title: "Sha'Hala: use the Override Pin?",
@@ -146,9 +145,9 @@ const BASE = {
     // mutators
     it("transference", "Transference", "mutator", "void-vessel-facility", "Dropped by the Fetid Corpse"),
     it("transpose", "Transpose", "mutator", "void-vessel-facility", "Dropped by W.D. 109"),
-    it("disengage", "Disengage", "mutator", "nerud-aberrations", "Dropped by The Progeny", { verify: true }),
-    it("refunder", "Refunder", "mutator", "nerud-aberrations", "Dropped by E.D. Alpha", { verify: true }),
-    it("timewave", "Timewave", "mutator", "nerud-aberrations", "Dropped by the Restless Spirit", { verify: true }),
+    it("disengage", "Disengage", "mutator", "aerary-glyph-door", "Dropped by The Progeny aberration in the store room"),
+    it("refunder", "Refunder", "mutator", "tower-of-unseen", "Dropped by the E.D. Alpha aberration"),
+    it("timewave", "Timewave", "mutator", "gravity-drive", "Dropped by the Restless Spirit aberration in the remains below"),
     // mods
     it("whirlwind", "Whirlwind", "mod", "sentinels-keep", "Comes with the Spectral Blade", { src: { comesWith: "spectral-blade", choice: "c-shahala:normal" } }),
     it("supernova", "Supernova", "mod", "sentinels-keep", "Comes with Aphelion", { src: { comesWith: "aphelion", choice: "c-shahala:override" } }),

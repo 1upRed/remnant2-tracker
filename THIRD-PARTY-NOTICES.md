@@ -1,8 +1,8 @@
 # Parts made by others
 
-## Reading the Remnant 2 save file
+## Reading the Remnant 2 save file, and how prisms roll
 
-`public/save-reader.js` and `public/save-map.js` are based on
+`public/save-reader.js`, `public/save-map.js`, `public/extras-data.js`, `public/boss-data.js` and `public/prism.js` are based on
 [lib.remnant2.saves](https://github.com/AndrewSav/lib.remnant2.saves) and
 [lib.remnant2.analyzer](https://github.com/AndrewSav/lib.remnant2.analyzer), with thanks to t1nky and crackedmind.
 
@@ -36,4 +36,6 @@ The app uses [Electron](https://github.com/electron/electron) and [Express](http
 
 The information was put together from the game and from the community wikis
 ([remnant2.wiki.gg](https://remnant2.wiki.gg) and [remnant2.wiki.fextralife.com](https://remnant2.wiki.fextralife.com)).
+The explanations in item and place boxes are read from remnant2.wiki.gg when you open the box
+([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0)). They aren't part of Run Compass.
 Pictures are loaded from those wikis and belong to their makers. Remnant 2 belongs to its owners.

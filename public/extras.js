@@ -1,0 +1,183 @@
+"use strict";
+/* The small stuff besides items: quest items, Tomes and Simulacrum in a run, and the Archetypes, Prisms and
+   Achievements tabs of the checklist. Kept small on purpose. The lists are in extras-data.js. */
+const XT = window.EXTRAS;
+const XT_TABS = {
+  checklist: [["", "☑", "Items"], ["archetypes", "♜", "Archetypes"], ["bosses", "☠", "Bosses"], ["achievements", "★", "Achievements"]],
+  loadouts: [["", "⛨", "My loadout"], ["builds", "⚭", "Builds"], ["prism", "◈", "Prism"]],
+};
+const XT_PICK = { tome: ["📖", "Tome of Knowledge"], sim: ["◆", "Simulacrum"] };
+const xtOpen = new Set(); // lists that are folded out
+
+/** Remembers what the profile says about achievements, prisms and materials, so it's there without the save too. */
+function xtFromSave(profile) {
+  xtCheckRolls(profile);
+  const before = JSON.stringify([P.goals, P.prisms, P.awards, P.reward]);
+  const reward = {}; // bosses each character killed for the campaign rewards
+  for (const c of profile.characters) reward["s" + c.slot] = [...Object.values(XT.challenges).flat().map(([id]) => id), ...BS.bosses.map((b) => b.done).filter(Boolean)].filter((id) => c.goals[id]);
+  P.awards = profile.awards; P.reward = reward;
+  const goals = { ...P.goals }, prisms = { ...P.prisms };
+  for (const c of profile.characters) {
+    for (const a of XT.achievements) if (c.goals[a.id]) goals[a.id] = Math.max(goals[a.id] || 0, c.goals[a.id]); // they count for the whole account
+    const key = "s" + c.slot;
+    prisms[key] = { hand: (prisms[key] || {}).hand || {}, list: c.prisms, materials: c.materials, fragments: c.fragments, worn: c.worn };
+  }
+  P.goals = goals; P.prisms = prisms;
+  if (JSON.stringify([P.goals, P.prisms, P.awards, P.reward]) === before) return;
+  save();
+  if (/^#\/(checklist\/.|loadouts)/.test(location.hash)) svRender();
+}
+
+// ---------------------------------------------------------------- campaign and Hardcore rewards
+const xtReward = (id) => XT.rewards[id] || null;
+/** Your account has unlocked it, so every character can buy it. */
+function xtUnlocked(id) {
+  const r = xtReward(id), have = P.awards || [];
+  return !!r && !!r.award && (r.award === "any" ? have.some((a) => /^AccountAward_FinishCampaign_/.test(a)) : have.includes(r.award));
+}
+function xtRewardPill(id) {
+  const r = xtReward(id);
+  if (!r) return "";
+  return `<span class="pill xt-reward" title="${esc(r.text)}${xtUnlocked(id) ? `. Unlocked: buy it from ${r.buy}` : ""}">${r.tag === "Hardcore" ? "☠ " : "⚑ "}${r.tag}</span>`;
+}
+/** One line: how to get it, or that you can buy it already. */
+const xtRewardText = (id) => { const r = xtReward(id); return !r ? "" : xtUnlocked(id) ? `Unlocked: buy it from ${r.buy} in Ward 13` : r.text + (r.buy ? `, then buy it from ${r.buy}` : ""); };
+function xtRewardBox(id) {
+  const r = xtReward(id);
+  if (!r || owned(id)) return "";
+  const list = XT.challenges[r.award], done = (P.reward || {})[P.char];
+  return `<div class="lockbox xt-rewardbox"><b>${r.tag === "Hardcore" ? "☠ Hardcore reward" : r.tag === "Campaign" ? "⚑ Campaign reward" : `⚑ Reward for ${r.tag}`}</b>
+    <div>${xtUnlocked(id) ? `✓ Your account has unlocked this. Any of your characters can buy it from ${r.buy} in Ward 13.` : `${esc(r.text)}.${r.buy ? ` After that, any of your characters can buy it from ${r.buy} in Ward 13.` : ""}`}</div>
+    ${!xtUnlocked(id) && list && done ? `<div class="xt-needs">${esc(chInfo(P.char).name)}: ${list.map(([g, name]) => `<span class="xt-chip ${done.includes(g) ? "got" : ""}">${esc(name)}${done.includes(g) ? " ✓" : ""}</span>`).join("")}</div>` : ""}</div>`;
+}
+
+// ---------------------------------------------------------------- in a run
+const xtCarry = (run) => (run && campaignOf(run).carry) || [];
+const xtQuest = (id) => XT.quest.find((q) => q.id === id);
+/** How many pieces of a quest item you have in this run, from the save or ticked by hand. */
+function xtGot(run, q) {
+  const n = q.game.filter((g) => xtCarry(run).includes(g)).length;
+  return n || (run && (run.quest || {})[q.id] ? q.game.length : 0);
+}
+const xtQuestChip = (q, run) => `<span class="xt-chip link ${run && xtGot(run, q) ? "got" : ""}" data-act="xt-quest" data-id="${q.id}" data-run="${run ? run.id : ""}">🗝 ${esc(q.name)}${run && xtGot(run, q) ? " ✓" : ""}</span>`;
+
+/** The "Also here" line of a place. */
+function xtHere(run, locId) {
+  const pick = (run && run.saved && (run.saved.pick || {})[locId]) || {};
+  const chips = Object.keys(XT_PICK).filter((k) => k in pick).map((k) => `<span class="xt-chip ${pick[k] ? "got" : ""}" title="${pick[k] ? "You picked it up in this run" : "Lies somewhere in this area in this run"}">${XT_PICK[k][0]} ${XT_PICK[k][1]}${pick[k] ? " ✓" : ""}</span>`);
+  chips.push(...XT.quest.filter((q) => q.loc === locId).map((q) => xtQuestChip(q, run)));
+  return bsHere(run, locId) + (chips.length ? `<div class="xt-line"><span>Also here</span>${chips.join("")}</div>` : "");
+}
+
+/** Two small lines in Next steps: pickups that are left in this world, and the quest items you carry. */
+function xtRun(run) {
+  const left = Object.entries((run.saved && run.saved.pick) || {}).flatMap(([loc, p]) => Object.keys(XT_PICK).filter((k) => p[k] === false && DB.loc.has(loc))
+    .map((k) => `<span class="xt-chip link" data-act="go" data-href="#/run/${run.id}/${loc}" title="${XT_PICK[k][1]}">${XT_PICK[k][0]} ${esc(DB.loc.get(loc).name)}</span>`));
+  const carry = XT.quest.filter((q) => xtGot(run, q)).map((q) => xtQuestChip(q, run).replace(" got", "").replace(" ✓", ""));
+  for (const g of xtCarry(run)) if (!XT.quest.some((q) => q.game.includes(g))) carry.push(`<span class="xt-chip">🗝 ${esc(xtWords(g.split("_").pop()))}</span>`); // one that isn't in the list
+  return `${left.length ? `<div class="xt-line"><span>Still to pick up</span>${left.join("")}</div>` : ""}
+    ${carry.length ? `<div class="xt-line"><span>You carry</span>${carry.join("")}</div>` : ""}`;
+}
+
+function xtQuestModal(id, runId) {
+  const q = xtQuest(id), run = runId && getRun(runId), l = q.loc && DB.loc.get(q.loc);
+  const got = run ? xtGot(run, q) : 0, fromSave = run && q.game.some((g) => xtCarry(run).includes(g));
+  const gives = q.gives.filter((g) => DB.item.has(g) && dlcOn(DB.item.get(g)));
+  wkStep("xt-quest", id, q.name, runId || "");
+  openModal(`<div class="row" style="flex-wrap:wrap"><span class="pill kind">Quest item</span><span class="pill">Resets every run</span>${got ? `<span class="pill">${q.game.length > 1 && got < q.game.length ? `You have ${got} of ${q.game.length}` : "You have it"}</span>` : ""}</div>
+    <h1 style="margin-top:10px">🗝 ${esc(q.name)}</h1>
+    <p class="muted">${lk(q.use, q.id)}</p>
+    ${l ? `<p>Found in: <a href="#" data-act="xt-place" data-id="${l.id}">${esc(l.name)}</a></p>` : ""}
+    ${gives.length ? `<div class="section-title">Can get you</div><div class="gives">${gives.map((g) => itemChip(g)).join(" ")}</div>` : ""}
+    ${run && !fromSave ? `<div class="modal-actions"><button class="btn small" data-act="xt-have" data-id="${q.id}" data-run="${run.id}">${got ? "I don't have it" : "I have it"}</button></div>` : ""}${wkSpot("quest:" + id)}`);
+  wkFillName("quest:" + id, wkPlain(q.name));
+}
+
+// ---------------------------------------------------------------- checklist tabs
+/** The tabs on top of a page. */
+const pageTabs = (group, on) => `<nav class="ptabs">${XT_TABS[group].map(([id, icon, label]) => `<button class="${on === id ? "on" : ""}" data-act="go" data-href="#/${group}${id ? "/" + id : ""}"><i>${icon}</i>${label}</button>`).join("")}</nav>`;
+const xtHead = (id, title, text) => `${pageTabs("checklist", id)}<div class="page-head"><div><h1>${title}</h1><p>${text}</p></div></div>`;
+const xtFold = (id, title, html) => `<details class="xt-fold" data-xt="${id}" ${xtOpen.has(id) ? "open" : ""}><summary>${title}</summary>${html}</details>`;
+const xtTick = (act, id, on, title) => `<button class="check ${on ? "on" : ""}" data-act="${act}" data-id="${id}" title="${title}">✓</button>`;
+function viewExtras(tab) {
+  return tab === "bosses" ? bsView() : tab === "achievements" ? xtAchievements() : xtArchetypes();
+}
+
+function xtArchetypes() {
+  const all = visibleItems().filter((it) => it.type === "archetype");
+  const shop = (it) => it.sources[0].loc === "ward13-shops";
+  const row = (it) => {
+    const s = it.sources[0], needs = (s.needs || []).filter((n) => DB.item.has(n)), have = owned(it.id);
+    return `<div class="xt-row ${have ? "done" : ""}" data-act="item" data-id="${it.id}">${checkBox(it.id)}${thumb(it)}<div class="xt-info"><b>${esc(it.name)}</b> ${pillDlc(it)}<span>${esc(s.how || "")}</span>
+      ${needs.length && !have ? `<div class="xt-needs">Needs ${needs.filter(owned).length} of ${needs.length}: ${needs.map((n) => itemChip(n)).join("")}</div>` : ""}</div></div>`;
+  };
+  const block = (title, list) => { list.sort((a, b) => Number(owned(a.id)) - Number(owned(b.id)) || a.name.localeCompare(b.name)); const n = list.filter((x) => owned(x.id)).length;
+    return `<div class="type-block"><div class="type-block-head"><h2>${title}</h2><span class="muted">${n} / ${list.length}</span></div><div class="xt-grid">${list.map(row).join("")}</div></div>`; };
+  return xtHead("archetypes", "Archetypes", "How to unlock each one. Click for all the steps.") + block("Hidden in the worlds", all.filter((x) => !shop(x))) + block("From Ward 13", all.filter(shop));
+}
+
+const xtWords = (s) => s.replace(/([a-z])([A-Z])/g, "$1 $2");
+const xtPart = (id) => (XT.legendary.find((x) => x.id === id) || XT.fusion.find((x) => x.id === id) || XT.slots.find((x) => x.id === id) || {}).name || xtWords(id);
+function xtHasPrism(id) {
+  const p = (P.prisms || {})[P.char] || {}, hand = (p.hand || {})[id];
+  return hand !== undefined ? hand : (p.list || []).some((x) => x.id === id);
+}
+/** Below the prism page: the lists to look things up in. */
+function xtPrisms() {
+  const p = (P.prisms || {})[P.char] || {};
+  const rows = XT.prisms.map((x) => {
+    const have = xtHasPrism(x.id), mine = (p.list || []).find((y) => y.id === x.id);
+    return `<div class="xt-row flat ${have && !mine ? "done" : ""}">${xtTick("xt-prism", x.id, have, "I have this prism")}<div class="xt-info"><b>${esc(x.name)}</b>${mine && mine.level ? ` <span class="pill">Level ${mine.level}</span>` : ""}<span>${esc(x.how)}</span></div></div>`;
+  }).join("");
+  const list = (rows2) => `<div class="xt-list">${rows2.join("")}</div>`;
+  return `${xtFold("prism-get", `Where to get more prisms (you have ${XT.prisms.filter((x) => xtHasPrism(x.id)).length} of ${XT.prisms.length})`, `<div class="xt-grid">${rows}</div>`)}
+    ${xtFold("fusion", `All fusions (${XT.fusion.length})`, list(XT.fusion.map((x) => `<div><b>${esc(x.name)}</b><span>${x.parts.map((y) => esc(xtPart(y))).join(" + ")}</span></div>`)))}
+    ${xtFold("legendary", `All legendary bonuses (${XT.legendary.length})`, list(XT.legendary.map((x) => `<div><b>${esc(x.name)}</b><span>${esc(x.text)}</span></div>`)))}`;
+}
+/** A prism that leveled up since the last time we looked: did we predict it right? */
+function xtCheckRolls(profile) {
+  for (const c of profile.characters) for (const now of c.prisms) {
+    const was = (((P.prisms || {})["s" + c.slot] || {}).list || []).find((x) => x.id === now.id);
+    if (!was || was.seed === undefined || was.seed === now.seed || !now.parts.length) continue;
+    let seed = was.seed >>> 0, ok = false;
+    let n = 0;
+    for (; n < 60 && !ok; n++) { seed = (Math.imul(seed, 196314165) + 907633515) >>> 0; ok = seed === now.seed >>> 0; }
+    if (ok && n <= 3) { // one level: then we can also see if it was one of the three
+      const S = Object.fromEntries(was.parts.filter(([id]) => PR.row.has(id))), up = now.parts.find(([id, lv]) => lv > (S[id] || 0));
+      ok = !up || PR.isLeg(up[0]) || PR.roll(S, Object.fromEntries(now.fed || []), was.seed >>> 0).offers.includes(up[0]);
+    }
+    P.prismCheck = P.prismCheck || { ok: 0, miss: 0 };
+    P.prismCheck[ok ? "ok" : "miss"]++;
+  }
+}
+
+function xtAchieved(a) {
+  const hand = (P.ach || {})[a.id];
+  return hand !== undefined ? hand : ((P.goals || {})[a.id] || 0) >= a.n;
+}
+function xtAchievements() {
+  const row = (a) => {
+    const on = xtAchieved(a), n = (P.goals || {})[a.id] || 0, l = a.loc && DB.loc.get(a.loc);
+    return `<div class="xt-row flat ${on ? "done" : ""}">${xtTick("xt-ach", a.id, on, "Done")}<div class="xt-info"><b>${esc(a.name)}</b>${!on && a.n > 1 && n ? ` <span class="pill">${n.toLocaleString("en")} / ${a.n.toLocaleString("en")}</span>` : ""}<span>${esc(a.text)}</span>
+      ${!on && (l || a.item) ? `<div class="xt-needs">${l ? `<span class="xt-chip link" data-act="xt-place" data-id="${l.id}">⌖ ${esc(l.name)}</span>` : ""}${a.item ? itemChip(a.item) : ""}</div>` : ""}</div></div>`;
+  };
+  const todo = XT.achievements.filter((a) => !xtAchieved(a)), done = XT.achievements.filter(xtAchieved);
+  return `${xtHead("achievements", "Achievements", `${done.length} of ${XT.achievements.length} done. They count for all your characters together.`)}
+    <div class="xt-grid" style="margin-bottom:22px">${todo.map(row).join("") || `<div class="empty">All done!</div>`}</div>
+    ${done.length ? xtFold("ach-done", `Done (${done.length})`, `<div class="xt-grid">${done.map(row).join("")}</div>`) : ""}`;
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act^=xt-]");
+  if (!el) return;
+  const { act, id } = el.dataset;
+  if (act === "xt-quest") xtQuestModal(id, el.dataset.run);
+  else if (act === "xt-place") { e.preventDefault(); placeModal(id); }
+  else if (act === "xt-have") { const run = getRun(el.dataset.run); run.quest = { ...run.quest, [id]: !(run.quest || {})[id] }; save(); render(); closeModal(); }
+  else if (act === "xt-ach") { P.ach = { ...P.ach, [id]: !xtAchieved(XT.achievements.find((a) => a.id === id)) }; save(); render(); }
+  else if (act === "xt-prism") {
+    const all = (P.prisms = P.prisms || {}), p = (all[P.char] = all[P.char] || {});
+    p.hand = { ...p.hand, [id]: !xtHasPrism(id) }; save(); render();
+  }
+});
+document.addEventListener("toggle", (e) => { const k = e.target.dataset && e.target.dataset.xt; if (k) { if (e.target.open) xtOpen.add(k); else xtOpen.delete(k); } }, true);

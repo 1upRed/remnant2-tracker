@@ -1,5 +1,41 @@
 # What's new
 
+## 1.4.0
+
+Run Compass now plays along with you. Load your character, play, and it keeps up by itself.
+
+### While you play
+
+- Follow me: one big page for a second screen. It shows where you are, what to get there, choices that matter and puzzle answers, and goes along with you.
+- Next steps now shows what's right here, what you left behind and what's further on.
+- When you walk out of a place and leave something behind, Run Compass tells you. It also tells you when you can finally get something you were missing a key item for.
+- Places get marked done by themselves, and choices fill in by themselves when you get a reward that only one option gives.
+- Ward 13 has its own page: click Ward 13 in the campaign bar. It shows everything you can still get there, by who gives it, and what McCabe can make right now from the materials in your bag. Follow me shows that list too when you're back in town.
+- Random world drops: in a run from your game save, a ring or amulet the save knows about says where it lies.
+- Aberrations that always stand in the same place (like the Dire Fiend or E.D. Alpha) are now listed in that place, so your game save tells whether they're in your run.
+- Runs from your game save are cleaner: everything you'd only need for a run you fill in by hand is gone there.
+- The title card when you go into a new area runs smoother.
+
+### Know more
+
+- Item boxes explain much more: what the item does, the full explanation from remnant2.wiki.gg, and where to get the materials. Names of items, places and materials are clickable, with a Back button.
+- Places in your run show what else is there in one small line: Tomes of Knowledge, Simulacrum and quest items. Click a quest item to see what it's for.
+- The checklist has new tabs: Archetypes (how to unlock each one), Bosses (every boss's weak spot, what you can still get there and which aberrations drop a mutator) and Achievements, ticked from your game save.
+- Campaign and Hardcore rewards are marked, and Run Compass shows which ones your account has unlocked already.
+
+### Gear up
+
+- Loadouts: what your character wears, how strong that is for the way you fight, what you own that's better, which fragments and prism to use and what's worth getting. Pick a boss to see what's best there, and save a loadout for it. Archetypes, rings, amulets, fragments and prisms count. Your guns don't yet.
+- Builds: which two archetypes work well together for the way you fight, which of your gear to wear with them, and what it does for your damage. One click makes it a loadout.
+- Prism: pick what you want to be good at, and it tells you step by step what to feed, what to take at every level up and which legendary to choose. Wrong upgrade? It changes the plan. Go back to any step, or reset it. It can also look ahead at your next upgrades (a test, off by default).
+- Tabs on top of a page stand out now.
+
+### Fixed
+
+- Blade of Adventure was in the checklist, but it isn't in the game.
+- After Reset everything, your characters stayed on the Characters tab.
+- A ring or amulet lying in your run never showed as already picked up.
+
 ## 1.3.1
 
 - Last run: when you're not in game, the Runs page shows the run you played last, with a button to open it.

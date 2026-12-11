@@ -4,7 +4,7 @@
    need to know about characters. The others wait in P.chars[key].data. Keys: "s0".."s4" = the character slots of the
    game, "m" = a list that isn't linked to a game character. */
 const CH_COLORS = ["#e0a63c", "#5fa8d3", "#7fc97f", "#c18be8", "#ef7d6c", "#4fc3b5", "#e88bb5", "#b9b4a7"];
-const CH_FIELDS = { owned: () => ({}), wanted: () => ({}), runs: () => [], campaigns: () => ({}), activeRun: () => null };
+const CH_FIELDS = { owned: () => ({}), wanted: () => ({}), runs: () => [], campaigns: () => ({}), activeRun: () => null, prismGoals: () => [], prismGoal: () => null, loadouts: () => [], loSet: () => ({}), bossLoads: () => ({}), bag: () => null };
 const chSlot = (key) => (key === "m" ? -1 : +key.slice(1));
 const chUi = { type: "weapon", only: true, compare: false, loading: false, problem: "" };
 
@@ -199,14 +199,15 @@ function chCompare(keys) {
 
 function viewCharacters() {
   const canRead = !!(window.runCompass && window.runCompass.readSave);
-  if (canRead && !SV.profile && !chUi.failed) chLoad();
+  const fresh = !!P.settings.fresh && !SV.profile; // just reset: wait until you ask for it
+  if (canRead && !SV.profile && !chUi.failed && !fresh) chLoad();
   const keys = chKeys();
   const real = keys.filter((k) => k !== "m" || chHasProgress(chData("m") || {}));
   return `<div class="page-head"><div><h1>Characters</h1><p>Each character has its own items, runs and hunt list. Pick the one Run Compass shows.</p></div><span class="spacer"></span>
       ${!canRead ? `<button class="btn" data-act="ch-files">Choose game save files…</button>` : SV.profile ? "" : `<button class="btn" data-act="ch-files">${chUi.loading ? "Reading…" : "Choose game save files…"}</button>`}</div>
     ${chUi.problem && !SV.profile ? `<div class="verify-note">${esc(chUi.problem)}</div>` : ""}
     ${svNow(null, true)}
-    ${real.length ? `<div class="ch-grid">${real.map(chCard).join("")}</div>` : chUi.loading || (canRead && !SV.profile && !chUi.failed) ? `<div class="empty">Reading your game save…</div>`
+    ${real.length ? `<div class="ch-grid">${real.map(chCard).join("")}</div>` : fresh && canRead ? `<div class="empty">No characters yet.<br><br><button class="btn primary" data-act="ch-read">Read my game save</button></div>` : chUi.loading || (canRead && !SV.profile && !chUi.failed) ? `<div class="empty">Reading your game save…</div>`
       : `<div class="empty">Choose your game save files to see your characters.</div>`}
     ${svCanLive() && SV.profile && keys.length > 1 ? `<label class="sv-check ch-follow"><input type="checkbox" data-ch="follow" ${P.settings.followGame === false ? "" : "checked"}/> Switch by itself when I play another character</label>` : ""}
     ${real.length > 1 ? `<div class="section-title">Compare items</div><button class="btn small ${chUi.compare ? "" : "ghost"}" data-act="ch-compare">${chUi.compare ? "Hide" : "Who has what?"}</button>${chCompare(real)}` : ""}`;
@@ -230,6 +231,7 @@ document.addEventListener("click", (e) => {
   if (!el) return;
   const { act, id } = el.dataset;
   if (act === "ch-use") chUse(id, { run: el.dataset.run || null, keep: el.dataset.keep ? el.dataset.keep === "yes" : undefined });
+  else if (act === "ch-read") { delete P.settings.fresh; render(); }
   else if (act === "ch-files") svOpen(true);
   else if (act === "ch-style") chStyleModal(id);
   else if (act === "ch-restart") chRestart(id);

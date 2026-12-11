@@ -127,7 +127,6 @@ module.exports = {
 
     // ---- always available ----
     { id: "random-drop", name: "Random world drop", kind: "random", storylines: ["asylum", "imposter", "otk"], blurb: "Random sparkly pickups anywhere in Losomn. Keep exploring every corner." },
-    { id: "aberrations", name: "Aberrations (DLC)", kind: "random", dlc: "tak", storylines: ["asylum", "imposter", "otk"], blurb: "Elite enemies that spawn randomly in Losomn and drop mutators." },
     { id: "ward13", name: "Ward 13", kind: "ward13", storylines: ["asylum", "imposter", "otk"], blurb: "Hub. McCabe crafts, Wallace makes engrams, Brabus and Rigs sell gear." },
   ],
 
@@ -423,12 +422,12 @@ module.exports = {
     { id: "striker", name: "Striker", type: "mutator", dlc: "base", sources: [{ loc: "morrow-parish", how: "Dropped by Ripsaw (guards the shack with the Asylum Third Floor Key)" }] },
     { id: "twisting-wounds", name: "Twisting Wounds", type: "mutator", dlc: "base", sources: [{ loc: "grime-crawler-event", how: "Dropped by the Grime Crawler" }] },
     { id: "misfortune", name: "Misfortune", type: "mutator", dlc: "base", verify: true, sources: [{ loc: "malefic-palace", how: "Dropped by Firth: The Oathkeeper (aberration)" }] },
-    { id: "dreadful", name: "Dreadful", type: "mutator", dlc: "tak", sources: [{ loc: "aberrations", how: "Dropped by Dire Fiend" }] },
-    { id: "executor", name: "Executor", type: "mutator", dlc: "tak", sources: [{ loc: "aberrations", how: "Dropped by Little Gorge" }] },
+    { id: "dreadful", name: "Dreadful", type: "mutator", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Dropped by the Dire Fiend aberration. It shows up after you provoke the Dran preacher" }] },
+    { id: "executor", name: "Executor", type: "mutator", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Dropped by the Little Gorge aberration in the Drowned Wen. Let the witch finish her ritual" }] },
     { id: "guts", name: "Guts", type: "mutator", dlc: "tak", sources: [{ loc: "forgotten-commune", how: "Dropped by Cursed Wretch" }] },
-    { id: "maelstrom", name: "Maelstrom", type: "mutator", dlc: "tak", sources: [{ loc: "aberrations", how: "Dropped by Mangled Atoner" }] },
-    { id: "prophecy", name: "Prophecy", type: "mutator", dlc: "tak", sources: [{ loc: "aberrations", how: "Dropped by Wraithliege" }] },
-    { id: "sleeper", name: "Sleeper", type: "mutator", dlc: "tak", sources: [{ loc: "aberrations", how: "Defeat both Thunderpiercer and Gorecarver" }] },
+    { id: "maelstrom", name: "Maelstrom", type: "mutator", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Dropped by the Mangled Atoner aberration in the tower, reached from the lower exit of the Palace of the One True King" }] },
+    { id: "prophecy", name: "Prophecy", type: "mutator", dlc: "tak", sources: [{ loc: "walk-remembrance", how: "Dropped by the Wraithliege aberration at the end of the maze" }] },
+    { id: "sleeper", name: "Sleeper", type: "mutator", dlc: "tak", sources: [{ loc: "derelict-lighthouse", how: "Defeat both aberrations, Thunderpiercer and Gorecarver" }] },
     { id: "fetid-wounds", name: "Fetid Wounds", type: "mutator", dlc: "tak", verify: true, sources: [{ loc: "ward13", how: "Crafted by Dwell" }] },
     { id: "tainted-blade", name: "Tainted Blade", type: "mutator", dlc: "tak", verify: true, sources: [{ loc: "ward13", how: "Crafted by Dwell" }] },
 

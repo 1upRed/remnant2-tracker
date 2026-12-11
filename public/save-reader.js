@@ -274,11 +274,25 @@
       const traits = (data.objects[0].components.Traits || {}).Traits || [];
       const arch = (x) => (/Archetype_([A-Za-z]+?)(_UI|\.|$)/.exec(x || "") || [])[1] || "";
       const owned = new Set();
+      const prisms = [], materials = {}, goals = {}, fragments = {};
       for (const i of inv.Items || []) {
-        const n = i.InstanceData && i.InstanceData.props ? i.InstanceData.props.Quantity : undefined;
+        const had = (i.InstanceData && i.InstanceData.props) || {}, n = had.Quantity;
         if (n === 0) continue;
+        if (/\/PrismStone\//.test((i.ItemBP && i.ItemBP.path) || "")) prisms.push({ id: shortName(i.ItemBP), level: had.Level || 0, seed: had.CurrentSeed || 0, xp: had.PendingExperience || 0, fed: (had.CurrentFeedData || []).map((x) => [x.RowName, x.FedLevel || 0]), parts: (had.CurrentSegments || []).map((x) => [x.RowName, x.Level || 1]) });
+        const frag = /^RelicFragment_(.+)$/.exec(shortName(i.ItemBP));
+        if (frag) fragments[frag[1]] = Math.max(fragments[frag[1]] || 0, had.Level || 1);
+        const mat = /^Material_(TomeOfKnowledge|Simulacrum|LumeniteCrystal|LumeniteCorrupted|RelicDust)$/.exec(shortName(i.ItemBP));
+        if (mat) materials[mat[1]] = n === undefined ? 1 : n;
         owned.add(shortName(i.ItemBP));
       }
+      // what's being worn, and which prism sits in the relic
+      const on = (inv.Items || []).filter((i) => i.EquipmentSlotIndex >= 0 && i.ItemBP);
+      const relic = on.find((i) => i.EquipmentSlotIndex === 10);
+      const inRelic = relic && (inv.Items || []).find((i) => /\/PrismStone\//.test((i.ItemBP && i.ItemBP.path) || "") && i.InstanceData && i.InstanceData.props.EquippedModItemID === relic.ID);
+      const worn = { items: on.map((i) => ({ slot: i.EquipmentSlotIndex, id: shortName(i.ItemBP) })), prism: inRelic ? shortName(inRelic.ItemBP) : "", traits: {},
+        frags: (inv.Items || []).filter((i) => relic && /^RelicFragment_/.test(shortName(i.ItemBP)) && i.InstanceData && i.InstanceData.props && i.InstanceData.props.EquippedModItemID === relic.ID).map((i) => [shortName(i.ItemBP).slice(14), i.InstanceData.props.Level || 1]) };
+      for (const t of traits) if (t.Level) worn.traits[shortName(t.TraitBP).replace(/^Trait_/, "").toLowerCase()] = t.Level; // also "archetype_hunter": how far that archetype is
+      for (const g of (data.objects[0].components.Challenge || {}).ObjectiveProgressList || []) goals[String(g.ObjectiveID)] = g.Progress || 0;
       for (const t of traits) owned.add(shortName(t.TraitBP));
       list.push({
         slot,
@@ -287,6 +301,7 @@
         powerLevel: c.props.ItemLevel || 0,
         traitRank: c.props.TraitRank || 0,
         owned: [...owned],
+        prisms, materials, goals, fragments, worn,
       });
     });
     return { active: root.ActiveCharacterIndex || 0, characters: list, awards: (root.AccountAwards || []).map((a) => shortName(a)) };
@@ -319,12 +334,12 @@
     for (const key of containers.keys()) { const m = /^\/Game\/Zone_(\d+)_/.exec(key); if (m) been.add(+m[1]); }
     const zoneQuests = new Set(zones.map((z) => z.QuestID));
     const isDone = (e) => e.o.props.QuestState === "EQuestState::Complete";
-    const isTaken = (e) => !!(e.o.components.Loot && e.o.components.Loot.Destroyed);
+    const isTaken = (e) => ((e.o.components.Loot || {}).Spawns || []).some((s) => s && (s.props || s).Destroyed);
 
     const worlds = ids.map((qid, i) => {
       const starts = zones.filter((z) => z.QuestID === qid && z.ParentZoneID === undefined);
       const start = starts.find((z) => /one1/.test(z.NameID || "")) || starts[0];
-      const w = { part: MODES[mode].parts[i], category: "", story: "", storyDone: false, visited: false, places: [] };
+      const w = { part: MODES[mode].parts[i], category: "", story: "", storyDone: false, visited: false, places: [], took: [] };
       const queue = start ? [start] : [], seen = new Set();
       const lab = ids[1];
       while (queue.length) {
@@ -346,13 +361,17 @@
           const byQuest = e.o.props.ID === z.QuestID;
           if (!byQuest && !(e.o.props.ZoneID === z.ID && !zoneQuests.has(e.o.props.ID))) continue;
           e.used = true;
+          for (const c of Object.values(e.o.components || {})) for (const sp of (c && c.Spawns) || []) { // things that lay there and are gone now: you picked them up
+            const x = sp && (sp.props || sp), what = x && x.Destroyed && x.SpawnEntry && (x.SpawnEntry.props || x.SpawnEntry);
+            if (what && what.Type === "ESpawnType::Item") w.took.push(shortName(what.ActorBP));
+          }
           const name = cleanEvent(e.cls);
           if (byQuest && /^Quest_Story/.test(name)) { w.story = name; w.storyDone = isDone(e); continue; }
           if (byQuest) place.events.push({ name, done: isDone(e) });
           else if (/^Quest_Event_Trait/.test(name)) place.trait = { taken: isTaken(e) };
           else if (/Simulacrum/.test(name)) place.simulacrum = { taken: isTaken(e) };
           else if (/^Quest_Event_(Ring|Amulet)_/.test(name)) place.drops.push({ name: name.slice(12), taken: isTaken(e) });
-          else place.events.push({ name, done: isTaken(e) || isDone(e) });
+          else place.events.push({ name, done: isDone(e) });
         }
         w.places.push(place);
       }
@@ -380,6 +399,7 @@
       at,
       difficulty: ["", "Survivor", "Veteran", "Nightmare", "Apocalypse"][meta.props.Difficulty || 1] || "",
       rollId: meta.props.ID,
+      carry: ((meta.components.RemnantPlayerInventory || {}).Items || []).filter((i) => !i.Hidden).map((i) => shortName(i.ItemBP).replace(/^Quest_Item_/, "")), // quest items
       worlds,
     };
   }

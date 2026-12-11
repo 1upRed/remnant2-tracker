@@ -118,7 +118,6 @@ module.exports = {
   add("starkiller", "Starkiller", "weapon", W, diff("Apocalypse"), { sub: "Long Gun" });
   add("worlds-edge", "World's Edge", "weapon", W, diff("Apocalypse"), { sub: "Melee" });
   add("savior", "Savior", "weapon", W, "Beat the campaign in Hardcore mode on Veteran (or higher), then buy it from Brabus", { sub: "Long Gun" });
-  add("blade-of-adventure", "Blade of Adventure", "weapon", W, "Finish the campaign once, then buy it from Brabus", { sub: "Melee", verify: true });
   add("rusty-lever-action", "Rusty Lever Action", "weapon", W, "Tutorial weapon at the very start of the game (can't be kept afterwards)", { sub: "Long Gun" });
   add("rusty-repeater", "Rusty Repeater", "weapon", W, "Tutorial weapon at the very start of the game (can't be kept afterwards)", { sub: "Hand Gun" });
   // corrupted variants
@@ -178,9 +177,9 @@ module.exports = {
     .forEach((s) => { const [id, name] = s.split("|"); add(id, name, "ring", CASS, "Random stock from Cass"); });
   ["abrasive-whetstone|Abrasive Whetstone", "broken-pocket-watch|Broken Pocket Watch", "decayed-margin|Decayed Margin", "twisted-idol|Twisted Idol"]
     .forEach((s) => { const [id, name] = s.split("|"); add(id, name, "amulet", CASS, "Random stock from Cass"); });
-  add("butchers-fetish", "Butcher's Fetish", "amulet", W, reg("(1,000 Scrap)"));
-  add("daredevils-charm", "Daredevil's Charm", "amulet", W, reg("after finishing Root Earth in Hardcore mode"));
-  add("nightmare-spiral", "Nightmare Spiral", "amulet", W, reg("after completing 30 biomes"));
+  add("butchers-fetish", "Butcher's Fetish", "amulet", W, reg("after finishing the campaign on Veteran (1,000 Scrap)"));
+  add("daredevils-charm", "Daredevil's Charm", "amulet", W, reg("after finishing the campaign in Hardcore mode"));
+  add("nightmare-spiral", "Nightmare Spiral", "amulet", W, reg("after killing every boss of the base game once, also the Labyrinth Sentinel (other kills and aberrations don't matter)"));
   add("onyx-pendulum", "Onyx Pendulum", "amulet", W, reg("after finishing the campaign on Nightmare"));
   add("letos-amulet", "Leto's Amulet", "amulet", W, reg("after doing 100 flop-dodges (equip load above 75)"),
     { src: { steps: ["Wear enough heavy gear that your weight is above 75 (your dodge becomes a flop).", "Flop 100 times (anywhere, Ward 13 is fine).", "Buy Leto's Amulet from Reggie for 1,000 Scrap."] } });
@@ -212,7 +211,7 @@ module.exports = {
 // ---- Fixes 2026-12-08: picture file names and item types checked against wiki.gg ----
 (() => {
   const X = module.exports;
-  const IMG = {"xmg57-bonesaw": "XMG57_\"Bonesaw\".png", "letos-mark-ii-set": "Leto_Mark_II_Helmet.png", "leto-mark-i-set": "Leto_Mark_1_Helmet.png", "high-noon-set": "High_Noon_Hat.png", "trainer-set": "Trainer_Cap.png", "blade-of-adventure": "https://static0.fextralifeimages.com/file/remnant2/5/52/Blade_of_adventure_melee_weapon_remnant2_wiki_guide_250px.png"};
+  const IMG = {"xmg57-bonesaw": "XMG57_\"Bonesaw\".png", "letos-mark-ii-set": "Leto_Mark_II_Helmet.png", "leto-mark-i-set": "Leto_Mark_1_Helmet.png", "high-noon-set": "High_Noon_Hat.png", "trainer-set": "Trainer_Cap.png", };
   const RINGS = new Set([]);
   for (const it of X.items) {
     if (IMG[it.id]) it.img = IMG[it.id];

@@ -94,7 +94,7 @@ function indexData(worlds) {
 const STORE_KEY = "r2compass.progress.v1";
 let serverSave = false;
 let P = blankProgress();
-const ui = { type: "all", sub: "all", world: "all", show: "all", q: "", hunt: "all" };
+const ui = { type: "all", sub: "all", reward: "all", world: "all", show: "all", q: "", hunt: "all" };
 
 function blankProgress() {
   return { version: 1, owned: {}, wanted: {}, runs: [], activeRun: null, settings: { dlc: { base: true, tak: true, tfk: true, tdh: true } } };
@@ -247,7 +247,7 @@ const RESETS = {
     what: () => `This wipes Run Compass back to a fresh install: every character with its runs and ticked items, your hunt lists, your DLC settings and the look (theme, colours, background). Use this to start over from scratch.`,
     button: "Reset everything",
     file: "progress-before-reset.json",
-    apply: () => { P = blankProgress(); theme = themeDefault(); saveTheme(); applyTheme(); },
+    apply: () => { P = blankProgress(); P.settings.fresh = true; svForget(); theme = themeDefault(); saveTheme(); applyTheme(); },
     done: "Run Compass is reset",
     typed: "RESET",
   },
@@ -274,10 +274,12 @@ function resetModal(kind) {
 async function doReset(kind) {
   const r = RESETS[kind];
   const kept = await backupProgress(r.file);
+  for (let i = 0; i < 25 && SV.busy; i++) await new Promise((ok) => setTimeout(ok, 200)); // a live update in between would put things back
   r.apply();
   applyProgress(P);
   closeModal();
   render();
+  svRefreshNow(); svPill();
   toast(`${r.done}. Copy kept: ${kept}`);
 }
 
@@ -295,7 +297,7 @@ function viewSettings() {
   return `
     <div class="page-head"><div><h1>Settings</h1><p>Your progress, which DLC you own, how it looks, and starting over.</p></div></div>
 
-    ${progressHelp()}
+    ${svKnown() ? "" : progressHelp()}
     <section class="panel set-sect">
       <h2>Your Run Compass progress <span class="dim">(progress.json)</span></h2>
       <p>${progressCounts(P)}${P.savedAt ? ` · last saved ${new Date(P.savedAt).toLocaleString()}` : ""}</p>
@@ -579,13 +581,12 @@ function statusIn(it, ctx) {
   return { st: "blocked", sources: here, missing };
 }
 
-const NEEDED = new Set(["available", "blocked", "not-rolled"]);
-
 /** Needed items (available or blocked) obtainable at one location in this run. */
 function neededAt(locId, ctx) {
   return visibleItems().filter((it) => {
     if (!owned(it.id) && svDropsAt(ctx.run, locId).some((d) => d.item === it.id)) return true; // known from the save
     if (it.world !== ctx.run.world) return false;
+    if (DB.loc.get(locId)?.kind === "random" && svDrop(ctx.run, it.id)) return false; // the save says where it lies: listed there
     const s = statusIn(it, ctx);
     return (s.st === "available" || s.st === "blocked") && s.sources.some((x) => x.loc === locId);
   });
@@ -658,19 +659,24 @@ function renderOverall() {
 function render() {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   const [view, a, b] = parts;
-  document.querySelectorAll("[data-nav]").forEach((el) => el.classList.toggle("active", el.dataset.nav === (view === "run" || view === "new" ? "runs" : view || "runs")));
+  document.querySelectorAll("[data-nav]").forEach((el) => el.classList.toggle("active", el.dataset.nav === (view === "run" || view === "new" || view === "ward13" ? "runs" : view || "runs")));
   huntCache = null;
+  document.body.classList.toggle("follow", view === "follow");
   renderOverall();
   const el = $("#view");
   // remember where you were, so picking a place or ticking an item doesn't jump back to the top
-  const pageKey = view === "hunt" ? `hunt/${a || ""}/${b || ""}` : `${view || "runs"}/${a || ""}`;
+  const pageKey = view === "hunt" ? `hunt/${a || ""}/${b || ""}` : view === "follow" ? flKey() : `${view || "runs"}/${a || ""}`;
   const samePage = pageKey === lastPageKey;
   const keep = { y: window.scrollY, panels: [...el.querySelectorAll(".panel.sticky")].map((p) => p.scrollTop) };
-  if (view === "checklist") el.innerHTML = viewChecklist();
+  if (view === "checklist" && (a === "prisms" || a === "builder")) { location.replace("#/loadouts/prism"); return; } // it moved
+  if (view === "checklist") el.innerHTML = a ? viewExtras(a) : viewChecklist();
+  else if (view === "loadouts") el.innerHTML = a === "prism" ? pbView() : a === "builds" ? viewBuilds() : viewLoadouts();
   else if (view === "hunt") el.innerHTML = a && b ? viewHuntRoute(a, b) : viewHunt();
   else if (view === "new") el.innerHTML = viewNewRun(a);
   else if (view === "run" && getRun(a)) el.innerHTML = viewRun(getRun(a), b);
   else if (view === "characters") el.innerHTML = viewCharacters();
+  else if (view === "follow") el.innerHTML = flView();
+  else if (view === "ward13") el.innerHTML = wdView();
   else if (view === "settings") el.innerHTML = viewSettings();
   else el.innerHTML = viewRuns();
   if (samePage) {
@@ -719,7 +725,7 @@ function viewRuns() {
   }).join("");
   return `
     <div class="page-head"><div><h1>${P.char === "m" ? "Your runs" : `${chEmblem(P.char)} ${esc(chInfo(P.char).name)}`}</h1>${list.length ? "" : `<p>One run = one whole campaign: your first world, the Labyrinth, two more worlds and Root Earth. An Adventure mode reroll is a run with one world.</p>`}</div>
-      <span class="spacer"></span><div class="row" style="gap:8px">${list.length ? "" : svButton()}<a class="btn primary" href="#/new">+ New run</a></div></div>
+      <span class="spacer"></span><div class="row" style="gap:8px">${list.length ? "" : svButton()}<a class="btn ${svKnown() ? "ghost" : "primary"}" href="#/new"${svKnown() ? ` title="Your own runs show up by themselves. Use this for a run in somebody else's game"` : ""}>+ New run</a></div></div>
     ${svNow()}
     ${list.length ? `<div class="cards">${cards}</div><p class="dim runs-foot">Looking for your game save or progress.json? They're in <a href="#/settings">Settings</a>.</p>`
       : `${progressHelp()}<div class="section-title">Or start a run by hand: pick the world you landed in</div>${worldCards()}`}`;
@@ -777,8 +783,8 @@ function viewRun(run, selLoc) {
       <span class="pill">${esc(DB.world.get(run.world).world.name)}</span><span class="pill">${esc(story.name)}</span>${DLC_LABEL[story.dlc] !== story.name ? pillDlc(story) : ""}
       <span class="spacer"></span>
       <button class="btn ghost" data-act="run-summary" data-id="${run.id}">Summary</button>
-      ${svButton(run.saved ? "Update from game save" : "Read game save")}
-      <button class="btn" data-act="add-loc" data-id="${run.id}">+ Add what you found</button>
+      ${run.saved && svFollowing() ? "" : svButton(run.saved ? "Update from game save" : "Read game save")}
+      ${run.saved ? "" : `<button class="btn" data-act="add-loc" data-id="${run.id}">+ Add what you found</button>`}
     </div>
     ${campaignBar(run)}
     ${svNow(run)}
@@ -813,14 +819,14 @@ function routePanel(run, ctx, sel) {
   const found = run.locs.map(L).filter((l) => l && !l.within);
   const veiled = svHidden(run).filter((id) => !story.zones.includes(id) && !ctx.active.has(id) && ["boss", "side"].includes(L(id)?.kind));
   const found_html = found.length || veiled.length ? found.map((l) => withChildren(run, ctx, l, sel)).join("") + veiled.map((id) => svVeilRow(run, id)).join("")
-    : `<div class="dim" style="padding:6px 10px;font-size:12.5px">Nothing yet. Add dungeons, events and the world event as you find them.</div>`;
+    : `<div class="dim" style="padding:6px 10px;font-size:12.5px">${run.saved ? "Nothing yet. Dungeons and events show up here when you reach them." : "Nothing yet. Add dungeons, events and the world event as you find them."}</div>`;
   const always = [...ctx.active].map(L).filter((l) => l.kind === "random" || l.kind === "ward13").map((l) => routeRow(run, ctx, l, sel)).join("");
   return `
     <div class="section-title route-title" style="margin-top:0">Story route${svHidden(run).length ? `<button class="btn tiny ghost" data-act="sv-reveal-all" data-id="${run.id}" title="Show everything that rolled in this world">Reveal all</button>` : ""}</div><div class="route-group">${zones}</div>
     <div class="section-title">Found in this run</div><div class="route-group">${found_html}</div>
-    <button class="btn small" style="width:100%;justify-content:center" data-act="add-loc" data-id="${run.id}">+ Add dungeon / event</button>
+    ${run.saved ? "" : `<button class="btn small" style="width:100%;justify-content:center" data-act="add-loc" data-id="${run.id}">+ Add dungeon / event</button>`}
     <div class="section-title">Anywhere</div><div class="route-group">${always}</div>
-    <p class="dim" style="font-size:12px;margin:10px 4px 0">Numbers = items you still need there. Click the dot to mark a place done.</p>`;
+    <p class="dim" style="font-size:12px;margin:10px 4px 0">Numbers = items you still need there. ${run.saved ? "The dot fills when you're done there." : "Click the dot to mark a place done."}</p>`;
 }
 
 // Other names (from the other wiki) and world stones named on the wikis
@@ -910,15 +916,17 @@ function locationPanel(run, ctx, locId) {
       <p>${l.look && l.blurb && /event\.?$|Injectable event|location\.$/i.test(l.blurb) ? "" : esc(l.blurb || "")}${parent ? ` <span class="dim">Part of ${esc(parent.name)}.</span>` : ""}</p>
     </div>
     <div class="row">
-      ${isActive ? `<button class="btn small" data-act="toggle-done" data-id="${run.id}" data-loc="${l.id}">${(run.done || {})[l.id] ? "Mark not done" : "Mark done"}</button>` : ""}
-      ${inRunLocs ? `<button class="btn small ghost" data-act="remove-loc" data-id="${run.id}" data-loc="${l.id}">Remove</button>` : ""}
-      ${!isActive ? `<button class="btn small primary" data-act="add-this-loc" data-id="${run.id}" data-loc="${l.id}">I found this</button>` : ""}
+      ${isActive && !run.saved ? `<button class="btn small" data-act="toggle-done" data-id="${run.id}" data-loc="${l.id}">${(run.done || {})[l.id] ? "Mark not done" : "Mark done"}</button>` : ""}
+      ${inRunLocs && !((run.saved || {}).locs || []).includes(locId) ? `<button class="btn small ghost" data-act="remove-loc" data-id="${run.id}" data-loc="${l.id}">Remove</button>` : ""}
+      ${!isActive && !run.saved ? `<button class="btn small primary" data-act="add-this-loc" data-id="${run.id}" data-loc="${l.id}">I found this</button>` : ""}
     </div></div>
     ${l.warning ? `<div class="choice"><h3>Careful: can't be undone</h3><p>${esc(l.warning)}</p></div>` : ""}
-    ${!isActive ? `<div class="verify-note">This place isn't in your run yet. If it shows up, click “I found this”.</div>` : ""}
+    ${!isActive ? `<div class="verify-note">${run.saved ? "You haven't found this place in this run." : "This place isn't in your run yet. If it shows up, click “I found this”."}</div>` : ""}
     ${choices.map((c) => choiceCard(run, ctx, c)).join("")}
     ${puzzlesAt(locId).map((z) => puzzleCard(z)).join("")}
+    ${xtHere(run, locId)}
     ${svDropsHtml(run, locId)}
+    ${l.kind === "ward13" && !WD_SKIP.has(l.id) ? `<a class="btn small" href="#/ward13" style="margin:4px 0 10px">Open the Ward 13 page ›</a>` : ""}
     <div class="section-title">Items here</div>
     <div class="item-list">${rows.length ? rows.map(({ it, s }) => itemRow(it, s, locId, run)).join("") : `<div class="empty">No tracked items here.</div>`}</div>`;
 }
@@ -986,22 +994,31 @@ function runSummary(run) {
     ${randomLeft ? `<p class="dim">Plus ${plural(randomLeft, "random world drop")} you can still pick up anywhere in this world.</p>` : ""}
     ${notRolled.length ? `<p class="dim">${plural(notRolled.length, "more item")} in ${esc(ctx.story.name)} need places that didn't roll this time. <a href="#/hunt/${run.world}/${ctx.story.id}" data-close>See the Hunt route ›</a></p>` : ""}
     <div class="modal-actions"><span class="spacer"></span>
-      ${!run.finished ? `<button class="btn" data-act="camp-finish" data-id="${run.id}">✓ I finished this world</button>` : ""}
-      ${true ? `<button class="btn primary" data-act="camp-next" data-id="${run.id}">Next world ›</button>` : `<button class="btn primary" data-close>Close</button>`}</div>
+      ${!run.finished && !run.saved ? `<button class="btn" data-act="camp-finish" data-id="${run.id}">✓ I finished this world</button>` : ""}
+      ${run.saved ? `<button class="btn primary" data-close>Close</button>` : `<button class="btn primary" data-act="camp-next" data-id="${run.id}">Next world ›</button>`}</div>
   </div>`);
 }
 
+/** For a random drop in a run from the save: where the save says it lies. */
+function svWhere(run, it, locId) {
+  if (!run || !run.saved || owned(it.id) || DB.loc.get(locId)?.kind !== "random" || !WORLD_DROPS.has(it.id)) return "";
+  const d = svDrop(run, it.id);
+  if (d) return `Your save says it lies in ${DB.loc.has(d.loc) ? `<a class="lk" data-act="place" data-id="${esc(d.loc)}">${esc(DB.loc.get(d.loc).name)}</a>` : esc(d.place)}.`;
+  if (svLaterDrop(run, it.id)) return "Your save says it lies in a place you haven't been to yet.";
+  return "";
+}
 function itemRow(it, s, locId, run) {
+  const sure = run && (svDrop(run, it.id) || svLaterDrop(run, it.id)); // the save says it's there
   const src = it.sources.find((x) => x.loc === locId) || it.sources[0];
   const needs = (src.needs || []).length ? `<div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap"><span class="dim" style="font-size:11.5px">Needs</span>${src.needs.map((n) => itemChip(n)).join("")}</div>` : "";
   return `<div class="item-row ${s.st}" data-act="item" data-id="${it.id}">
     ${checkBox(it.id)}${thumb(it)}
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>
-      <span class="dim" style="font-size:12px">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}${pillVerify(it)}${pillChance(it, src)}</div>
-      <div class="how">${esc(src.how)}</div>${needs}
+      <span class="dim" style="font-size:12px">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}${pillVerify(it)}${sure ? "" : pillChance(it, src)}</div>
+      <div class="how">${svWhere(run, it, locId) || esc(src.how)}</div>${needs}
       ${run && ["available", "blocked", "absent"].includes(s.st) ? `<div class="row-acts">
-        <button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>
-        <button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>
+        ${run.saved && !(run.remind || {})[it.id] ? "" : `<button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>`}
+        ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
       </div>` : ""}</div>
     ${STATUS_PILL[s.st] || ""}</div>`;
 }
@@ -1021,7 +1038,7 @@ function choiceCard(run, ctx, c) {
   }).join("");
   return `<div class="choice">
     <div class="row"><h3>${esc(c.title)}</h3>${pillVerify(c)}<span class="spacer"></span>
-      ${chosen ? `<button class="btn small ghost" data-act="unchoose" data-id="${run.id}" data-choice="${c.id}">Undo (misclick)</button>` : `<span class="pill locked">Can't be undone in-game</span>`}</div>
+      ${chosen ? `${(run.auto || {})[c.id] ? `<span class="pill" title="Filled in from your game save">✓ From your game</span>` : ""}<button class="btn small ghost" data-act="unchoose" data-id="${run.id}" data-choice="${c.id}">${(run.auto || {})[c.id] ? "That's wrong" : "Undo (misclick)"}</button>` : `<span class="pill locked">Can't be undone in-game</span>`}</div>
     ${c.blurb ? `<p>${esc(c.blurb)}</p>` : ""}
     <div class="options">${opts}</div></div>`;
 }
@@ -1050,7 +1067,7 @@ function puzzleCard(z, compact = false) {
       <span class="spacer"></span><span class="pz-show">${pics.length ? `📷 ${pics.length} · ` : ""}<span class="pz-open">Show solution</span><span class="pz-close">Hide</span></span></summary>
     <div class="pz-body">
       ${compact ? "" : `<div class="gives" style="margin:2px 0 6px">${(z.rewards || []).map((r) => itemChip(r)).join("")}</div>`}
-      <ol>${z.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      <ol>${z.steps.map((x) => `<li>${lk(x)}</li>`).join("")}</ol>
       ${(z.grids || []).length ? `<div class="peg-grids">${z.grids.map(pegGrid).join("")}</div>` : ""}
       ${z.tip ? `<div class="puzzle-tip">${esc(z.tip)}</div>` : ""}
       ${pics.length ? `<div class="pz-pics">${strip(key, pics)}<div class="dim pz-note">Click a picture to zoom</div></div>` : ""}
@@ -1091,14 +1108,16 @@ function nextPanel(run, ctx) {
     .sort((a, b) => rank(a.loc) - rank(b.loc) || a.it.name.localeCompare(b.it.name));
   const undecidedChoiceOf = (it) => it.sources.some((s) => s.choice && ctx.active.has(s.loc) && !(run.choices || {})[s.choice.split(":")[0]]);
   const usesUp = (it) => { const g = consumesOf(it).filter(owned); return g.length ? ` · <span class="mini-consume">⚠ uses up your ${g.map((x) => esc(DB.item.get(x).name)).join(", ")}</span>` : ""; };
-  const grab = avail.map(({ it, loc }) => miniItem(it, `${esc(DB.loc.get(loc).name)}${dropAt(it) === loc ? " · world drop" : ""}${undecidedChoiceOf(it) ? " · depends on a choice" : ""}${usesUp(it)}`)).join("");
+  const grabRow = ({ it, loc }) => miniItem(it, `${esc(DB.loc.get(loc).name)}${dropAt(it) === loc ? " · world drop" : ""}${undecidedChoiceOf(it) ? " · depends on a choice" : ""}${usesUp(it)}`);
+  const grab = avail.map(grabRow).join(""), split = run.saved ? svSplit(run, avail) : null;
+  const part = (title, list, cls = "") => (list.length ? `<div class="next-group-title ${cls}">${title} (${list.length})</div>${list.map(grabRow).join("")}` : "");
 
   // 3. blocked
   const blocked = its.filter((it) => st.get(it.id).st === "blocked")
     .map((it) => miniItem(it, `First get: ${st.get(it.id).missing.map((m) => esc(DB.item.get(m)?.name || m)).join(", ")}`)).join("");
 
-  // 4. hope to roll: pool locations that would give needed items
-  const pool = poolFor(run, ctx).filter((x) => x.n > 0 && !ctx.active.has(x.l.id)).sort((a, b) => b.n - a.n).slice(0, 8);
+  // 4. hope to roll: pool locations that would give needed items. A run from your game save already knows what rolled
+  const pool = run.saved ? [] : poolFor(run, ctx).filter((x) => x.n > 0 && !ctx.active.has(x.l.id)).sort((a, b) => b.n - a.n).slice(0, 8);
   const poolHtml = pool.map((x) => `<div class="mini-item" data-act="go" data-href="#/run/${run.id}/${x.l.id}">
       <div class="thumb"><span class="fallback">⌖</span></div><div style="flex:1"><div class="nm">${esc(x.l.name)}</div><div class="sub">${esc(KIND_LABEL[x.l.kind])}</div></div>
       <span class="pill need">${x.n}</span></div>`).join("");
@@ -1108,11 +1127,12 @@ function nextPanel(run, ctx) {
 
   const rem = remindsOf(run).map(([id, loc]) => miniItem(DB.item.get(id), `🔔 ${esc(DB.loc.get(loc)?.name || "Come back later")}`)).join("");
   const absentN = its.filter((it) => st.get(it.id).st === "absent").length;
-  return `<div class="row"><h2 style="margin:0">Next steps</h2><span class="spacer"></span><button class="btn small ghost" data-act="run-summary" data-id="${run.id}">Run summary</button></div>
+  return `<div class="row"><h2 style="margin:0">Next steps</h2></div>
     ${rem ? `<div class="next-group-title remind-title">🔔 Come back for</div>${rem}` : ""}
+    ${xtRun(run)}
     ${decideHtml ? `<div class="next-group-title">Choices ahead</div>${decideHtml}` : ""}
-    <div class="next-group-title">Grab in this run (${avail.length})</div>
-    ${grab || `<div class="dim" style="font-size:12.5px">Nothing left to grab in the places you've added. Add what you found, or check the list below.</div>`}
+    ${split && avail.length ? part("Right here", split.here, "here-title") + part("Left behind", split.behind, "behind-title") + part("Further on", split.ahead) + part("Anywhere", split.any) + (split.town.length ? `<a class="next-town" href="#/ward13">Ward 13 <span>${plural(split.town.length, "item")} on its own page ›</span></a>` : "") : `<div class="next-group-title">Grab in this run (${avail.length})</div>
+    ${grab || `<div class="dim" style="font-size:12.5px">${run.saved ? "Nothing left to grab in the places you've found so far." : "Nothing left to grab in the places you've added. Add what you found, or check the list below."}</div>`}`}
     ${blocked ? `<div class="next-group-title">Needs something first</div>${blocked}` : ""}
     ${poolHtml ? `<div class="next-group-title">Hope these roll</div><div class="dim" style="font-size:12px">These can appear in this storyline and have items you need.</div>${poolHtml}` : ""}
     ${locked.length ? `<div class="next-group-title">Locked this run (${locked.length})</div>
@@ -1130,6 +1150,7 @@ function viewChecklist() {
     (ui.sub === "all" || subOf(it) === ui.sub) &&
     (ui.world === "all" || it.world === ui.world) &&
     (ui.show === "all" || (ui.show === "missing" ? !owned(it.id) : owned(it.id))) &&
+    (ui.reward === "all" || (xtReward(it.id) && (ui.reward === "any" || (ui.reward === "Hardcore") === (xtReward(it.id).tag === "Hardcore")))) &&
     (!q || it.name.toLowerCase().includes(q) || it.sources.some((s) => (DB.loc.get(s.loc)?.name || "").toLowerCase().includes(q)));
   const tabs = [{ id: "all", label: "All" }, ...TYPES].map((t) => {
     const all = vis.filter((i) => (t.id === "all" || i.type === t.id) && (ui.world === "all" || i.world === ui.world));
@@ -1161,11 +1182,13 @@ function viewChecklist() {
   const dlcToggles = Object.entries(DLC_LABEL).filter(([k]) => DB.items.some((i) => (i.dlc || "base") === k))
     .map(([k, v]) => `<button class="${P.settings.dlc[k] !== false ? "on" : ""}" data-act="fdlc" data-id="${k}">${esc(v)}</button>`).join("");
   return `
+    ${pageTabs("checklist", "")}
     <div class="page-head"><div><h1>Checklist</h1><p>Tick what you have. Click any item for a step-by-step guide.</p></div></div>
     <div class="filters">
       <input type="search" placeholder="Search items or places…" value="${esc(ui.q)}" data-act="search" />
       <div class="seg">${["all", "missing", "owned"].map((s) => `<button class="${ui.show === s ? "on" : ""}" data-act="fshow" data-id="${s}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}</div>
       ${worldSel}
+      <select data-act="freward" class="world-sel" title="Items you get for finishing the campaign"><option value="all">Every item</option>${[["any", "All rewards"], ["Campaign", "Campaign rewards"], ["Hardcore", "Hardcore rewards"]].map(([k, l]) => `<option value="${k}" ${ui.reward === k ? "selected" : ""}>${l}</option>`).join("")}</select>
       <div class="seg" title="Which content to include">${dlcToggles}</div>
     </div>
     <div class="type-tabs" style="margin-bottom:${subChips ? 10 : 20}px">${tabs}</div>
@@ -1180,17 +1203,22 @@ function checklistCard(it) {
   const loc = DB.loc.get(src.loc);
   return `<div class="item-row ${owned(it.id) ? "owned" : ""}" data-act="item" data-id="${it.id}">
     ${checkBox(it.id)}${thumb(it)}
-    <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>${pillDlc(it)}${pillVerify(it)}</div>
-    <div class="how">${builtInWeapon(it) ? `<span class="built-in">⚔ Built into <b>${esc(DB.item.get(builtInWeapon(it))?.name || "")}</b></span>` : `${esc(DB.world.get(it.world).world.name)} · ${esc(loc?.name || src.loc)}`}</div></div></div>`;
+    <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>${xtRewardPill(it.id)}${pillDlc(it)}${pillVerify(it)}</div>
+    <div class="how">${xtReward(it.id) && !owned(it.id) ? esc(xtRewardText(it.id)) : builtInWeapon(it) ? `<span class="built-in">⚔ Built into <b>${esc(DB.item.get(builtInWeapon(it))?.name || "")}</b></span>` : `${esc(DB.world.get(it.world).world.name)} · ${esc(loc?.name || src.loc)}`}</div></div></div>`;
 }
 
 // ---------------------------------------------------------------- modals
-function openModal(html) { $("#modalBody").innerHTML = html; $("#modal").hidden = false; }
+function openModal(html) {
+  $("#modalBody").innerHTML = wkBackBar() + html;
+  $("#modal").hidden = false;
+  if (wkTop) $("#modal").scrollTop = 0;
+}
 function closeModal() { $("#modal").hidden = true; $("#modalBody").innerHTML = ""; }
 
 function itemModal(id) {
   const it = DB.item.get(id);
   if (!it) return;
+  wkStep("item", id, it.name);
   const w = DB.world.get(it.world);
   const run = P.activeRun && getRun(P.activeRun);
   const ctx = run && run.world === it.world ? runCtx(run) : null;
@@ -1211,14 +1239,14 @@ function itemModal(id) {
     }
     return `<div class="source">
       <div class="where">${stories.map((x) => `<span class="pill">${esc(x.name)}</span>`).join("")}
-        <span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span><b>${esc(l.name)}</b>${parent ? `<span class="dim">in ${esc(parent.name)}</span>` : ""}${pillDlc(l)}</div>
-      <div class="how">${esc(s.how)}</div>
-      ${s.steps ? `<ol>${s.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+        <span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span><b><a class="lk" data-act="place" data-id="${l.id}">${esc(l.name)}</a></b>${parent ? `<span class="dim">in <a class="lk" data-act="place" data-id="${parent.id}">${esc(parent.name)}</a></span>` : ""}${pillDlc(l)}</div>
+      <div class="how">${lk(s.how, id)}</div>
+      ${s.steps ? `<ol>${s.steps.map((x) => `<li>${lk(x, id)}</li>`).join("")}</ol>` : ""}
       ${(s.needs || []).length ? `<div class="kv">You need first: ${s.needs.map((n) => itemChip(n)).join("")}</div>` : ""}
-      ${(s.alsoLocs || []).length ? `<div class="kv">Also needs these in the same run: ${s.alsoLocs.map((x) => `<span class="chip">${esc(DB.loc.get(x).name)}</span>`).join("")}</div>` : ""}
+      ${(s.alsoLocs || []).length ? `<div class="kv">Also needs these in the same run: ${s.alsoLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
       ${s.comesWith ? `<div class="kv">Built into: ${itemChip(s.comesWith)}. It can't be taken off, so this is ticked and unticked together with the weapon.</div>` : ""}
-      ${(s.mats || []).length ? `<div class="kv">Materials / quest items: ${s.mats.map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>` : ""}
-      ${s.craft ? `<div class="kv">Crafted at: <span class="chip">${esc(s.craft)}</span></div>` : ""}
+      ${(s.mats || []).length ? `<div class="kv">Materials / quest items: ${s.mats.map(wkChip).join("")}</div>` : ""}
+      ${s.craft ? `<div class="kv">Crafted at: <span class="chip"><span>${lk(s.craft)}</span></span></div>` : ""}
       ${lock}
       ${(s.consumes || []).length ? `<div class="lockbox consume"><b>⚠ Uses up:</b> ${s.consumes.map((g) => itemChip(g)).join(" ")}
         <div>They disappear from your inventory. Get a second copy first if you want to keep them.${s.consumesNote ? " " + esc(s.consumesNote) : ""}</div></div>` : ""}
@@ -1231,17 +1259,21 @@ function itemModal(id) {
     <div class="item-hero">${thumb(it, "lg")}
       <div class="t"><h1>${esc(it.name)}</h1>
         <div class="tags"><span class="pill">${esc(TYPE[it.type].label.replace(/s$/, ""))}${subLabel(it) ? " · " + esc(subLabel(it)) : ""}</span>
-          <span class="pill">${esc(w.world.name)}</span>${pillDlc(it)}${pillVerify(it)}${st ? STATUS_PILL[st.st] || "" : ""}</div>
+          <span class="pill">${esc(w.world.name)}</span>${xtRewardPill(id)}${pillDlc(it)}${pillVerify(it)}${st ? STATUS_PILL[st.st] || "" : ""}</div>
+        <div class="wk-does" id="wkDoes" data-id="${id}"></div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ${owned(id) ? "" : "primary"}" data-act="own-modal" data-id="${id}">${owned(id) ? "✓ I have this (undo)" : "Mark as obtained"}</button>
         ${owned(id) ? "" : `<button class="btn ghost" data-act="want" data-id="${id}">${P.wanted[id] ? "★ On your hunt list" : "☆ Add to hunt list"}</button>`}</div>
       </div></div>
+    ${xtRewardBox(id)}
     <div class="section-title">How to get it</div>
     ${sources}
     ${consumedBy(id).length ? `<div class="lockbox consume"><b>⚠ Can be used up:</b> trading this in for ${consumedBy(id).map((x) => itemChip(x.id)).join(" ")} takes it away. Get that one last, or get a spare of this first.</div>` : ""}
+    ${wkSpot("item:" + id)}
     ${it.verify ? `<div class="verify-note">Some details here weren't clear on the wikis. Check them in-game and fix them in <code>data/worlds/${esc(it.world)}.js</code>.</div>` : ""}
     <div class="modal-actions"><span class="spacer"></span>
-      <a class="btn ghost" target="_blank" rel="noopener" href="https://remnant2.wiki.gg/wiki/${encodeURIComponent(it.name.replace(/ /g, "_"))}">wiki.gg ↗</a>
+      <a class="btn ghost" target="_blank" rel="noopener" href="${esc(wkUrl(wkTitle(it)))}">wiki.gg ↗</a>
       <a class="btn ghost" target="_blank" rel="noopener" href="https://remnant2.wiki.fextralife.com/${encodeURIComponent(it.name).replace(/%20/g, "+")}">Fextralife ↗</a></div>`);
+  wkFillItem(it);
 }
 
 function runButtons(it, s, l, run, ctx) {
@@ -1250,10 +1282,10 @@ function runButtons(it, s, l, run, ctx) {
   const pickable = !["zone", "world-boss", "random", "ward13"].includes(l.kind);
   const target = l.within && pickable ? l.within : l.id;
   const targetIsZone = DB.loc.get(target).kind === "zone" || DB.loc.get(target).kind === "world-boss";
-  if (ctx && l.storylines.includes(run.storyline) && !ctx.active.has(l.id) && !ctx.active.has(target) && pickable && !targetIsZone) {
+  if (ctx && !run.saved && l.storylines.includes(run.storyline) && !ctx.active.has(l.id) && !ctx.active.has(target) && pickable && !targetIsZone) {
     btns.push(`<button class="btn small" data-act="add-this-loc" data-id="${run.id}" data-loc="${target}">+ Add ${esc(DB.loc.get(target).name)} to “${esc(run.name)}”</button>`);
   }
-  for (const sid of l.storylines) {
+  if (!svKnown()) for (const sid of l.storylines) { // otherwise your runs come from the game
     const story = DB.world.get(it.world).storylines.find((x) => x.id === sid);
     if (!story || !dlcOn(story)) continue;
     btns.push(`<button class="btn small ghost" data-act="new-run" data-world="${it.world}" data-story="${sid}" data-loc="${pickable ? target : ""}">New run: ${esc(story.name)}</button>`);
@@ -1366,6 +1398,7 @@ function hideSearch() { const b = $("#searchResults"); if (b) b.hidden = true; }
 function placeModal(id) {
   const l = DB.loc.get(id);
   if (!l) return;
+  wkStep("place", id, l.name);
   const w = DB.world.get(l.world);
   const stories = w.storylines.filter((x) => l.storylines.includes(x.id) && dlcOn(x));
   const items = visibleItems().filter((it) => it.sources.some((x) => x.loc === id))
@@ -1382,17 +1415,20 @@ function placeModal(id) {
     <div class="row" style="flex-wrap:wrap"><span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span>${pillInj(l)}<span class="pill">${esc(w.world.name)}</span>${stories.map((x) => `<span class="pill">${esc(x.name)}</span>`).join("")}${l.biome ? `<span class="pill">${esc(l.biome)}</span>` : ""}${pillDlc(l)}${pillVerify(l)}</div>
     <h1 style="margin-top:10px">${esc(l.name)}</h1>${akaLine(l)}
     ${l.look ? `<p class="look"><b>What you'll see:</b> ${esc(l.look)}</p>` : ""}
-    <p class="muted">${esc(l.blurb || "")}${parent ? ` Part of ${esc(parent.name)}.` : ""}</p>
-    ${l.warning ? `<div class="choice"><h3>Careful: can't be undone</h3><p>${esc(l.warning)}</p></div>` : ""}
-    ${choices.map((c) => `<div class="choice"><h3>${esc(c.title)}</h3>${c.blurb ? `<p>${esc(c.blurb)}</p>` : ""}
-      ${c.options.map((o) => `<div style="margin:6px 0"><b>${esc(o.label)}</b>: <span class="muted">${esc(o.text || "")}</span> ${o.gives.map((g) => itemChip(g)).join(" ")}</div>`).join("")}</div>`).join("")}
+    <p class="muted">${lk(l.blurb, id)}${parent ? ` Part of <a class="lk" data-act="place" data-id="${parent.id}">${esc(parent.name)}</a>.` : ""}</p>
+    ${l.warning ? `<div class="choice"><h3>Careful: can't be undone</h3><p>${lk(l.warning, id)}</p></div>` : ""}
+    ${choices.map((c) => `<div class="choice"><h3>${esc(c.title)}</h3>${c.blurb ? `<p>${lk(c.blurb, id)}</p>` : ""}
+      ${c.options.map((o) => `<div style="margin:6px 0"><b>${esc(o.label)}</b>: <span class="muted">${lk(o.text, id)}</span> ${o.gives.map((g) => itemChip(g)).join(" ")}</div>`).join("")}</div>`).join("")}
     ${puzzles.map((z) => puzzleCard(z)).join("")}
+    ${xtHere(null, id)}
     <div class="section-title">Items here (${items.length})</div>
     <div class="item-list">${items.map(checklistCard).join("") || `<div class="empty">No tracked items here.</div>`}</div>
     <div class="modal-actions">
-      ${canAdd ? `<button class="btn primary" data-act="add-this-loc" data-id="${run.id}" data-loc="${target}">+ Add to “${esc(run.name)}”</button>` : ""}
-      ${stories.map((x) => `<button class="btn small ghost" data-act="new-run" data-world="${l.world}" data-story="${x.id}" data-loc="${pickable ? target : ""}">New run: ${esc(x.name)}</button>`).join("")}
-    </div>`);
+      ${canAdd ? `<button class="btn ${run.saved ? "small ghost" : "primary"}" data-act="add-this-loc" data-id="${run.id}" data-loc="${target}">+ Add to “${esc(run.name)}”</button>` : ""}
+      ${svKnown() ? "" : stories.map((x) => `<button class="btn small ghost" data-act="new-run" data-world="${l.world}" data-story="${x.id}" data-loc="${pickable ? target : ""}">New run: ${esc(x.name)}</button>`).join("")}
+    </div>
+    ${["random", "ward13"].includes(l.kind) ? "" : wkSpot("place:" + id)}`);
+  if (!["random", "ward13"].includes(l.kind)) wkFillPlace(l);
 }
 
 document.addEventListener("input", (e) => { if (e.target.id === "globalSearch") renderSearch(); });
@@ -1592,11 +1628,11 @@ const runLabel = (r) => { const st = storyOf(r)?.name || ""; const wn = worldSho
 function campaignBar(run) {
   const list = campaignRuns(run);
   const last = list.length > 1 ? list[list.length - 1] : null;
-  const steps = list.map((r) => `<span class="camp-step-wrap"><a class="camp-step ${r.id === run.id ? "cur" : ""} ${r.finished ? "done" : ""}" href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>${r === last ? `<button class="camp-x" data-act="camp-remove" data-id="${r.id}" title="Picked the wrong world? Remove this step">×</button>` : ""}</span>`).join(`<span class="camp-arrow">→</span>`);
+  const steps = list.map((r) => `<span class="camp-step-wrap"><a class="camp-step ${r.id === run.id ? "cur" : ""} ${r.finished ? "done" : ""}" href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>${r === last && !r.saved ? `<button class="camp-x" data-act="camp-remove" data-id="${r.id}" title="Picked the wrong world? Remove this step">×</button>` : ""}</span>`).join(`<span class="camp-arrow">→</span>`);
   const rootDone = list.some((r) => r.world === "root-earth" && r.finished);
-  return `<div class="camp-bar"><span class="camp-title">Campaign</span><span class="camp-step ward">Ward 13</span><span class="camp-arrow">→</span>${steps}${svVeilSteps(run)}
-    ${rootDone ? `<span class="pill">Campaign finished</span>` : `<span class="camp-arrow">→</span><button class="btn small primary" data-act="camp-next" data-id="${run.id}">Next: where did you go? ›</button>`}
-    <span class="spacer"></span>${run.finished ? `<button class="btn small ghost" data-act="camp-unfinish" data-id="${run.id}">Not finished yet</button>` : `<button class="btn small ghost" data-act="camp-finish" data-id="${run.id}">✓ I finished this world</button>`}</div>`;
+  return `<div class="camp-bar"><span class="camp-title">Campaign</span><a class="camp-step ward" href="#/ward13">Ward 13</a><span class="camp-arrow">→</span>${steps}${svVeilSteps(run)}
+    ${rootDone ? `<span class="pill">Campaign finished</span>` : run.saved ? "" : `<span class="camp-arrow">→</span><button class="btn small primary" data-act="camp-next" data-id="${run.id}">Next: where did you go? ›</button>`}
+    <span class="spacer"></span>${run.saved ? "" : run.finished ? `<button class="btn small ghost" data-act="camp-unfinish" data-id="${run.id}">Not finished yet</button>` : `<button class="btn small ghost" data-act="camp-finish" data-id="${run.id}">✓ I finished this world</button>`}</div>`;
 }
 
 /** Items you still need that this storyline can give, plus what they need from other worlds. */
@@ -1768,14 +1804,6 @@ document.addEventListener("click", (e) => {
       }
       break;
     }
-    case "del-run":
-      e.stopPropagation();
-      if (confirm(`Delete “${run.name}”? Your item checklist is not affected.`)) {
-        P.runs = P.runs.filter((r) => r !== run);
-        if (P.activeRun === id) P.activeRun = null;
-        save(); render();
-      }
-      break;
     case "add-loc": addLocModal(id); break;
     case "pick-loc": {
       const l = el.dataset.loc;
@@ -1805,12 +1833,15 @@ document.addEventListener("click", (e) => {
     case "choose": confirmChoice(run, el.dataset.choice, el.dataset.opt); break;
     case "confirm-choice":
       run.choices[el.dataset.choice] = el.dataset.opt;
+      if (run.auto) delete run.auto[el.dataset.choice];
       save(); closeModal(); render();
       toast("Choice saved. Locked items moved to “Locked this run”.");
       break;
     case "unchoose":
       if (confirm("Undo this choice in the tracker? (In-game it can't be undone. Only do this if you clicked the wrong one.)")) {
-        delete run.choices[el.dataset.choice]; save(); render();
+        delete run.choices[el.dataset.choice];
+        if ((run.auto || {})[el.dataset.choice]) { delete run.auto[el.dataset.choice]; run.notAuto = { ...run.notAuto, [el.dataset.choice]: true }; } // don't fill it in again
+        save(); render();
       }
       break;
     case "zoom":
@@ -1870,6 +1901,7 @@ document.addEventListener("input", (e) => {
 let themeSaveTimer = null;
 document.addEventListener("change", (e) => {
   if (e.target.dataset.act === "theme-color") { saveTheme(); render(); return; }
+  if (e.target.dataset.act === "freward") { ui.reward = e.target.value; render(); return; }
   if (e.target.dataset.act === "fworld") { ui.world = e.target.value; render(); return; }
   if (e.target.dataset.act === "set-dlc") { P.settings.dlc[e.target.dataset.id] = e.target.checked; save(); renderOverall(); toast(`${DLC_LABEL[e.target.dataset.id]} ${e.target.checked ? "shown" : "hidden"}`); return; }
   if (e.target.dataset.act === "rename") {

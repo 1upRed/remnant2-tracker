@@ -17,7 +17,7 @@ No more alt-tabbing to the wikis halfway through a dungeon, and no more finding 
 ## Hands-free while you play
 
 - **Reads your game save**: your storyline, the dungeons and events that rolled, which ring or amulet lies where, every item you own and the materials in your bag
-- **Live updates** (Windows app): pick something up or reach a new place, and Run Compass updates when the game saves. A title card fades in and opens the place you're at
+- **Live updates** (Windows app): pick something up or reach a new place, and Run Compass updates when the game saves. It opens the place you're at, with a title card showing its name
 - **Follow me**: one big page for a second screen. It shows where you are, what to get there, choices that matter and puzzle answers, and moves along with you
 - **Left-behind alerts**: walk out of a place with something still in it, and it tells you. Pick up the key item you were missing, and it tells you what you can get now
 - **Fills itself in**: places get marked done, and choices fill in when you get a reward that only one option gives

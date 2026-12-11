@@ -14,7 +14,7 @@ Run Compass now plays along with you. Load your character, play, and it keeps up
 - Random world drops: in a run from your game save, a ring or amulet the save knows about says where it lies.
 - Aberrations that always stand in the same place (like the Dire Fiend or E.D. Alpha) are now listed in that place, so your game save tells whether they're in your run.
 - Runs from your game save are cleaner: everything you'd only need for a run you fill in by hand is gone there.
-- The title card when you go into a new area runs smoother.
+- The title card when you go into a new area is lighter: a band across the middle of the screen instead of a full-screen fade, so it doesn't stutter while the game keeps your graphics card busy.
 
 ### Know more
 

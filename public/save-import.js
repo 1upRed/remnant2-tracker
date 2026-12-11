@@ -561,7 +561,7 @@ function svSettings() {
     <div class="row">${svButton()}</div>
     <label class="sv-check" style="margin-top:12px"><input type="checkbox" data-sv="surprise" ${svSurprise() ? "checked" : ""}/><span><b>Keep my runs a surprise</b> <span class="dim">Worlds and places from your game save stay hidden until you've been there in that run</span></span></label>
     ${svCanLive() ? `<label class="sv-check" style="margin-top:12px"><input type="checkbox" data-sv="auto" ${P.settings.saveAuto === false ? "" : "checked"}/><span><b>Live updates</b> <span class="dim">${svFollowing() || P.settings.saveLink ? "While the app is open, every time the game saves, for example when you rest at a World Stone" : "Start after you've read your game save once"}</span></span></label>
-      <label class="sv-check" style="margin-top:8px"><input type="checkbox" data-sv="fade" ${svFadeOn() ? "checked" : ""}/><span><b>Fade to where you are</b> <span class="dim">When you reach another dungeon or world in game, Run Compass fades over to it</span></span></label>
+      <label class="sv-check" style="margin-top:8px"><input type="checkbox" data-sv="fade" ${svFadeOn() ? "checked" : ""}/><span><b>Title card when you go somewhere</b> <span class="dim">When you reach another dungeon or world in game, Run Compass opens it and shows its name</span></span></label>
       <button class="btn small ghost" style="margin-top:8px" data-act="sv-fade-try">Show me</button>` : ""}</section>`;
 }
 
@@ -916,7 +916,8 @@ function svGoThere(roll, mode, at, otherWorld) {
 
 const SV_FADE_COLORS = { ward13: "#5b4b38", losomn: "#7a4a22", yaesha: "#2f5a2c", nerud: "#23506e", labyrinth: "#4a4570", "root-earth": "#6b2320" };
 let svFading = null;
-/** The title card. then() runs while the screen is covered. */
+/** The title card: a band across the middle of the screen, over the page you're taken to. then() changes the page first,
+    so nothing big has to be redrawn while the card moves (a full-screen fade stuttered while the game was busy with the graphics card). */
 async function svFade(f, then) {
   if (svFading) svFading();
   if (document.hidden) { then(); return; } // minimised: nobody to show it to
@@ -930,35 +931,33 @@ async function svFade(f, then) {
     im.src = f.img;
     im.decode().then(() => ok(im), () => ok(null)); // decoded before it shows, so the first frames don't hitch
   });
+  then();
   const el = document.createElement("div");
   el.className = `sv-fade ${f.big ? "big" : ""} ${calm ? "calm" : ""}`;
   el.setAttribute("role", "status");
   el.style.setProperty("--w", SV_FADE_COLORS[f.world] || "#333");
-  el.innerHTML = `<div class="sv-fade-shade"></div>
-    <div class="sv-fade-text"><span class="sv-fade-over">${esc(f.over)}</span><h1>${esc(f.title)}</h1><i></i>
+  el.innerHTML = `<div class="sv-fade-text"><span class="sv-fade-over">${esc(f.over)}</span><h1>${esc(f.title)}</h1><i></i>
       ${f.under ? `<span class="sv-fade-under">${esc(f.under)}</span>` : ""}${f.note ? `<span class="sv-fade-note">${esc(f.note)}</span>` : ""}${f.left ? `<span class="sv-fade-left">${esc(f.left)}</span>` : ""}</div>`;
   if (pic) el.prepend(pic);
   document.body.append(el);
-  const T = calm ? [200, 1500, 200] : [750, f.big ? 2600 : 1900, 1100]; // in, hold, out (ms)
+  const T = calm ? [150, 2000, 150] : [350, f.big ? 2800 : 2200, 500]; // in, hold, out (ms)
   const times = [];
-  let moved = false, over = false;
-  const move = () => { if (!moved) { moved = true; then(); } };
+  let over = false;
   const end = (ms) => {
     if (over) return;
-    over = true; times.forEach(clearTimeout); move();
+    over = true; times.forEach(clearTimeout);
     el.style.transitionDuration = ms + "ms"; el.classList.remove("on");
     setTimeout(() => el.remove(), ms + 60);
     document.removeEventListener("keydown", key); svFading = null;
   };
-  const key = (e) => { if (e.key === "Escape") end(250); };
+  const key = (e) => { if (e.key === "Escape") end(200); };
   svFading = () => end(0);
-  el.addEventListener("click", () => end(250)); // in a hurry? click it away
+  el.addEventListener("click", () => end(200)); // in a hurry? click it away
   document.addEventListener("keydown", key);
   el.style.transitionDuration = T[0] + "ms";
-  void el.offsetWidth; // so the browser fades instead of popping in
-  el.classList.add("on");
-  // the page behind changes once the title has settled: redrawing it while the text still moves makes the animation hitch
-  times.push(setTimeout(move, T[0] + T[1] - 320), setTimeout(() => end(T[2]), T[0] + T[1]));
+  // two frames later: the new page has been drawn by then, so the card starts on a quiet screen
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (!over) el.classList.add("on"); }));
+  times.push(setTimeout(() => end(T[2]), T[0] + T[1] + 40));
 }
 function svFadeTry() {
   const roll = svSeen && svMode() && svSeen.world[svMode()];

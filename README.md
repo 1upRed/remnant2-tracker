@@ -40,6 +40,7 @@ No more alt-tabbing to the wikis halfway through a dungeon, and no more finding 
 - **Hunt**: mark items you want and get a route for the storyline that gives you the most of them
 - **Loadouts**: what your character wears, how strong that is for the way you fight, what you own that's better, and a saved loadout per boss
 - **Builds**: which two archetypes work well together for the way you fight, and which of your gear to wear with them
+- **Traits**: your points, what's free from your archetypes, and a suggested spread for how you fight
 - **Prism**: pick what you want to be good at, and it tells you step by step what to feed, what to take at every level up and which legendary to choose
 
 All worlds are included: Losomn, Yaesha, N'Erud, the Labyrinth and Root Earth, plus all three DLCs (The Awakened King, The Forgotten Kingdom, The Dark Horizon). You can switch DLCs you don't own off.

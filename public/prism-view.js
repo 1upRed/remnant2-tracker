@@ -177,19 +177,52 @@ function pbSteps(g, p, style, tiles) {
 const loTileName = (tiles, style) => (tiles.find(([id]) => id === style) || ["", "", ""])[2];
 const pbNoPlan = (g, p) => g.segs.length ? pbStuck(g, p) : `<p>First choose what it should become. <button class="btn tiny" data-act="pb-step" data-id="1">Choose it</button></p>`;
 /** All fragments of the plan, always in the same place. */
+// ---------------------------------------------------------------- the game's fragment wheel
+/* Laid out as on the game's Fragments screen: red on top, blue on the right, yellow on the left, each color in two rings.
+   The first 8 of a color (in the game's own order) go round the outer ring clockwise, the other 7 round the inner ring. */
+const PB_RING = { R: 0, B: 1, Y: 2 };
+function pbRingSpot(id) {
+  const x = PR.row.get(id), list = [...PR.row.values()].filter((y) => !y.parts && y.color === x.color).sort((a, b) => a.o - b.o);
+  const i = list.findIndex((y) => y.id === id), c = PB_RING[x.color], outer = i < 8;
+  const deg = outer ? -56 + 15 * (c * 8 + i) : -54 + (360 / 21) * (c * 7 + i - 8), r = outer ? 41 : 30.5, a = (deg * Math.PI) / 180;
+  return { left: 50 + r * Math.sin(a), top: 50 - r * Math.cos(a), deg };
+}
+const pbFragPic = (x) => { const f = encodeURIComponent(`${x.frag} (fragment).png`.replace(/ /g, "_")); return `https://remnant2.wiki.gg/images/thumb/${f}/96px-${f}`; };
+/** All 45 fragments where the game shows them. marks: { id: { n, cls, tip } } for the ones that matter now. */
+function pbWheel(marks, have, center) {
+  const all = [...PR.row.values()].filter((x) => !x.parts && x.color);
+  return `<div class="pb-wheel">${all.map((x) => {
+    const m = marks[x.id], at = pbRingSpot(x.id), lv = have && have[x.fid];
+    return `<button class="pb-wf ${m ? m.cls : "off"} c${x.color}" style="left:${at.left.toFixed(2)}%;top:${at.top.toFixed(2)}%;--rot:${at.deg.toFixed(1)}deg" data-ring="${x.id}"
+      ${m && m.act ? `data-act="${m.act}" data-id="${x.id}"` : "disabled"} title="${esc(x.frag)}${lv ? ` · yours: level ${lv}` : have ? " · you don't have it" : ""}${m && m.tip ? ` · ${esc(m.tip)}` : ""}">
+      <img src="${pbFragPic(x)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span class="pb-wf-stone"></span>${m && m.n ? `<i>${m.n}</i>` : ""}${lv && !m ? `<s></s>` : ""}</button>`;
+  }).join("")}<div class="pb-wheel-mid">${center}</div></div>`;
+}
+// point at a fragment in the list, and it lights up in the wheel (and the other way round)
+document.addEventListener("mouseover", (e) => {
+  const el = e.target.closest("[data-ring]"), id = el && el.dataset.ring;
+  document.querySelectorAll(".pb-hl").forEach((x) => { if (!id || x.dataset.ring !== id) x.classList.remove("pb-hl"); });
+  if (id) document.querySelectorAll(`[data-ring="${CSS.escape(id)}"]`).forEach((x) => x.classList.add("pb-hl"));
+});
+
 function pbFeed(g, p, feed) {
   const me = (P.prisms || {})[P.char] || {}, have = me.fragments, dust = (me.materials || {}).RelicDust;
   const real = pbPrisms().find((x) => x.id === p.id), used = new Set([...loFrags(), ...loBestFrags(loParts(), real ? real.parts : [])].map(([fid]) => fid));
   const all = g.segs.flatMap((id) => (PR.row.get(id).parts || [id]).map((x) => [x, PR.row.get(id).parts ? id : ""]));
+  const nums = {}, marks = {};
+  all.forEach(([id], i) => { nums[id] = i + 1; });
   const card = ([id, whole]) => {
     const x = PR.row.get(id), lv = have && have[x.fid], mine = p.mine[id], fed = mine || (p.fed[id] || 0) >= 31, need = feed.includes(id);
     const later = !need && !fed && !whole && !(id in p.S);
     const text = mine ? "Click again if you didn't" : fed ? "Your save says it's fed" : later ? "Not yet, there's no room for it" : !need ? "Not needed anymore"
       : !have ? `${PB_WORDS[x.color]} fragment` : lv && used.has(x.fid) ? `Keep yours, get another ${PB_WORDS[x.color]} one` : lv ? `You have it, level ${lv}` : `Get a ${PB_WORDS[x.color]} one`;
-    return `<button class="pb-frag ${fed ? "fed" : ""}" data-act="pb-fed" data-id="${id}" ${need || mine ? "" : "disabled"}>${pbHex(id, "", 1, "full")}<span><b>${esc(x.frag)}</b><small>${whole ? `for ${esc(pbName(whole))}` : "on its own"}</small><em class="${need && lv ? (used.has(x.fid) ? "keep" : "have") : ""}">${esc(text)}</em></span><u>${fed ? "✓ Fed" : need ? "Fed it" : later ? "Later" : "✓"}</u></button>`;
+    marks[id] = { n: nums[id], cls: fed ? "fed" : need ? "need" : "later", act: need || mine ? "pb-fed" : "", tip: text };
+    return `<button class="pb-frag ${fed ? "fed" : ""}" data-ring="${id}" data-act="pb-fed" data-id="${id}" ${need || mine ? "" : "disabled"}><span class="pb-frag-n c${x.color}">${nums[id]}</span><span><b>${esc(x.frag)}</b><small>${whole ? `for ${esc(pbName(whole))}` : "on its own"}</small><em class="${need && lv ? (used.has(x.fid) ? "keep" : "have") : ""}">${esc(text)}</em></span><u>${fed ? "✓ Fed" : need ? "Fed it" : later ? "Later" : "✓"}</u></button>`;
   };
   return `<p>Put these relic fragments into the prism. From then on those upgrades show up far more often. <span class="dim">You lose the fragments. One Mythic of each is enough, or a few weaker ones.</span></p>
-    <div class="pb-frags">${all.map(card).join("")}</div>
+    <div class="pb-feedgrid"><div class="pb-frags">${all.map(card).join("")}</div>
+      ${pbWheel(marks, have, `<b>${feed.length || "✓"}</b><span>${feed.length ? `to feed` : "all fed"}</span>`)}</div>
+    <p class="dim pb-note">The wheel is laid out like the game's Fragments screen, so you can find them in the same spot. Numbered ones go into this prism. A small dot means you have it.</p>
     <div class="row lo-do"><button class="btn small" data-act="pb-fedall" ${feed.length ? "" : "disabled"}>I fed them all</button><button class="btn small primary" data-act="pb-skip">Next: level it up</button></div>
     <p class="dim pb-note">Missing some? Dwell in Ward 13 sells a random one per color for Relic Dust${dust ? `, you have ${dust.toLocaleString("en")}` : ""}. Chests and strong enemies drop them too.</p>`;
 }

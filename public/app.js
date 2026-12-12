@@ -670,7 +670,7 @@ function render() {
   const keep = { y: window.scrollY, panels: [...el.querySelectorAll(".panel.sticky")].map((p) => p.scrollTop) };
   if (view === "checklist" && (a === "prisms" || a === "builder")) { location.replace("#/loadouts/prism"); return; } // it moved
   if (view === "checklist") el.innerHTML = a ? viewExtras(a) : viewChecklist();
-  else if (view === "loadouts") el.innerHTML = a === "prism" ? pbView() : a === "builds" ? viewBuilds() : viewLoadouts();
+  else if (view === "loadouts") el.innerHTML = a === "prism" ? pbView() : a === "builds" ? viewBuilds() : a === "traits" ? trView() : viewLoadouts();
   else if (view === "hunt") el.innerHTML = a && b ? viewHuntRoute(a, b) : viewHunt();
   else if (view === "new") el.innerHTML = viewNewRun(a);
   else if (view === "run" && getRun(a)) el.innerHTML = viewRun(getRun(a), b);

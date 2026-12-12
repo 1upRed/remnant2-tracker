@@ -79,6 +79,7 @@ function loRate(parts, prism, { style = loSet().style, needs = loNeeds(parts, st
   for (const k of LO_WORN) if (parts[k]) loAdd(s, LO.items[parts[k]], needs);
   loFragAdd(s, frags);
   loPrismAdd(s, prism || [], needs);
+  trAdd(s, parts);
   return 100 * loScore(s, style) / loScore({}, style);
 }
 /** The best amulet and rings out of a list of ids. fixed: the archetypes. */
@@ -213,12 +214,13 @@ function viewLoadouts() {
         <div class="lo-slots">${LO_SLOTS.map(([slot, label]) => loSlot(slot, label, parts, prism, rate)).join("")}</div>
         ${loFrags().length ? `<p class="dim pb-note">Fragments in your relic: ${loFrags().map(([f, lv]) => `${esc((loFragOf(f) || { frag: xtWords(f) }).frag)} ${lv}`).join(", ")}</p>` : ""}
         ${!cur && loArmor() ? `<p class="dim pb-note">Armor: ${esc(loArmor())}</p>` : ""}
+        ${loTraitsLine(parts)}
         ${!loSaved() ? `<p class="dim pb-note">Read your game save to see what you're wearing. Or click a slot and choose.</p>` : ""}
       </section>
       <section class="panel">${loAdvice(parts, p, rate)}</section>
     </div>
     ${xtFold("lo-how", "How this is counted", `<ul class="pb-help"><li>It's an estimate to compare with, not the exact numbers in game. It adds up your damage, crits, weak spots and speed.</li><li>Half of your shots, and a quarter of your melee hits, count as weak spot hits. Your weapon has 10% crit chance of its own.</li>
-      <li>Archetypes, rings, amulets, relic fragments and your prism are counted. Weapons, mutators, mods, relics, traits and armor aren't yet.</li><li>The numbers come from wikis and guides, so one may be out of date. The gun numbers are from when the game came out.${LO.unknown.length ? ` Not known yet: ${LO.unknown.map((id) => esc((DB.item.get(id) || { name: id }).name)).join(", ")}.` : ""}</li></ul>`)}`;
+      <li>Archetypes, rings, amulets, relic fragments, your prism and your traits (health, damage taken, mod power, skill cooldowns) are counted. Weapons, mutators, mods, relics and armor aren't yet.</li><li>The numbers come from wikis and guides, so one may be out of date. The gun numbers are from when the game came out.${LO.unknown.length ? ` Not known yet: ${LO.unknown.map((id) => esc((DB.item.get(id) || { name: id }).name)).join(", ")}.` : ""}</li></ul>`)}`;
 }
 /** Left side: what happens in your fights. The number is what it adds to the loadout you're looking at. */
 function loSide(parts, prism, rate) {
@@ -240,6 +242,12 @@ function loSlot(slot, label, parts, prism, rate) {
   const gun = it && LO.guns[it.id], lv = arch && it ? loLevel(it.id) : undefined;
   const sub = it ? a ? `${loText(it.id)}${slot === "a0" ? `<br>${esc(a.primeText)}` : ""}` : counts ? loText(it.id) || "No damage bonus" : gun ? loGun(gun) : "" : "";
   return `<div class="lo-slot ${it ? "" : "none"}" data-act="lo-pick" data-id="${slot}">${it ? thumb(it) : `<div class="thumb"></div>`}<div><small>${label}</small><b>${it ? esc(it.name) : "Nothing"}${lv !== undefined && lv < 10 ? ` <span class="pill">level ${lv}</span>` : ""}</b>${sub ? `<span>${sub}</span>` : ""}</div>${gain && gain !== "0%" ? `<em class="${gain[0] === "-" ? "bad" : ""}">${gain}</em>` : ""}${it && !owned(it.id) ? `<span class="pill">not yet</span>` : ""}</div>`;
+}
+/** One line with the traits that count, linking to the Traits tab. */
+function loTraitsLine(parts) {
+  const spent = trSpent(), list = Object.keys(TR.info).map((id) => [id, trLevel(id, parts, spent)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
+  if (!list.length) return "";
+  return `<p class="dim pb-note">Traits: ${list.slice(0, 8).map(([id, v]) => `${esc(DB.item.get(id).name)} ${v}`).join(", ")}${list.length > 8 ? ` and ${list.length - 8} more` : ""} · <a class="lk" data-act="go" data-href="#/loadouts/traits">Change</a></p>`;
 }
 const loGun = ([dmg, rps, mag]) => `${dmg} damage · ${rps} shots a second · ${mag === 1 ? "single shot" : `${mag} in the magazine`}`;
 
@@ -272,6 +280,8 @@ function loAdvice(parts, p, rate) {
   out.push(["Worth getting", get.length ? `<div class="lo-get">${get.map(({ it, rate: r }) => `<div data-act="item" data-id="${it.id}">${thumb(it)}<div><b>${esc(it.name)}</b><span>${loText(it.id)}</span><span class="dim">${xtReward(it.id) ? `${xtRewardPill(it.id)} ${esc(xtRewardText(it.id))}` : `${esc(DB.world.get(it.world).world.name)} · ${esc((DB.loc.get(it.sources[0].loc) || {}).name || "")}`}</span></div><em>${loGain(r, baseRate)}</em><button class="btn tiny ghost" data-act="lo-hunt" data-id="${it.id}" title="${P.wanted[it.id] ? "On your hunt list" : "Add to your hunt list"}">${P.wanted[it.id] ? "★" : "☆"}</button></div>`).join("")}</div>`
     : `<p class="pb-good">✓ No ring or amulet you're missing would make this better.</p>`]);
 
+  const left = trEarned() - trCost(trSpent(), parts);
+  if (trKnown() && left > 0) out.push(["Spend your trait points", `<p>You have <b>${plural(left, "trait point")}</b> left.</p><div class="row lo-do"><button class="btn small" data-act="go" data-href="#/loadouts/traits">Show me where</button></div>`]);
   const pair = loPairs()[0];
   if (pair && pair.rate > idealRate * 1.03 && LO_ARCH.some((k) => parts[k] !== pair.a0 && parts[k] !== pair.a1)) out.push(["Another pair of archetypes", `<p><b>${esc(DB.item.get(pair.a0).name)} + ${esc(DB.item.get(pair.a1).name)}</b> fits ${loStyleName(loSet().style).toLowerCase()} better.</p>
       <div class="row lo-do"><button class="btn small" data-act="go" data-href="#/loadouts/builds">See builds</button><span class="pb-good">${loPct(baseRate)} → ${loPct(pair.rate)} ${word}</span></div>`]);
@@ -285,7 +295,7 @@ const loOnlyMine = () => loReady().length > 1 && loSet().mine !== false;
 let loPairsHad = null;
 function loPairs() {
   const style = loSet().style, p = loPrism(), prism = p ? p.parts : [], only = loOnlyMine(), mine = loMine();
-  const key = JSON.stringify([P.char, style, loSet().needs, loSet().boss, only, mine.length, prism, loFrags(), P.settings.dlc, loReady()]);
+  const key = JSON.stringify([P.char, style, loSet().needs, loSet().boss, only, mine.length, prism, loFrags(), P.settings.dlc, loReady(), trSpent()]);
   if (loPairsHad && loPairsHad.key === key) return loPairsHad.list;
   const ids = (only ? loReady() : Object.keys(LO.arch)).filter((id) => DB.item.has(id) && dlcOn(DB.item.get(id))), list = [];
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {

@@ -1,9 +1,19 @@
 # What's new
 
-## 1.4.1
+## 1.5.0
 
+### Traits
+- A new Traits tab under Loadouts. See how many trait points you have and how many are left to spend, which traits your archetypes give you for free, and how many Tomes of Knowledge are still in your current run.
+- Get a suggested spread for the way you fight, the moments under Your fights and the gear you wear, shown as what to change. Or plan your own with + and −. Each loadout keeps its own traits.
+- Traits now count in My loadout's numbers (health, damage taken, mod power and skill cooldowns), and My loadout tells you when you have trait points left.
+
+### Prism
+- Feed it: the fragments now sit in a wheel laid out like the game's Fragments screen (red on top, blue right, yellow left), with the ones to feed numbered. Point at one in the list and it lights up in the wheel.
+
+### Other
 - Place pictures now all come from remnant2.wiki.gg, instead of partly from Fextralife. A few small events have no picture on wiki.gg, so they show none for now.
 - Item and place boxes now say that the wiki text is shortened, and link to its license (CC BY-NC-SA 4.0).
+- A loadout's name now looks like a heading, and you click it to rename it.
 
 ## 1.4.0
 

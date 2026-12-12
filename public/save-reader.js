@@ -294,6 +294,8 @@
       for (const t of traits) if (t.Level) worn.traits[shortName(t.TraitBP).replace(/^Trait_/, "").toLowerCase()] = t.Level; // also "archetype_hunter": how far that archetype is
       for (const g of (data.objects[0].components.Challenge || {}).ObjectiveProgressList || []) goals[String(g.ObjectiveID)] = g.Progress || 0;
       for (const t of traits) owned.add(shortName(t.TraitBP));
+      worn.points = (data.objects[0].components.Traits || {}).TraitPoints || c.props.TraitRank || 0; // trait points earned
+      worn.orb = owned.has("Consumable_OrbOfUndoing"); // needed to move trait points around
       list.push({
         slot,
         archetypes: [arch(c.props.Archetype), arch(c.props.SecondaryArchetype)].filter(Boolean),

@@ -4,7 +4,7 @@
 const XT = window.EXTRAS;
 const XT_TABS = {
   checklist: [["", "☑", "Items"], ["archetypes", "♜", "Archetypes"], ["bosses", "☠", "Bosses"], ["achievements", "★", "Achievements"]],
-  loadouts: [["", "⛨", "My loadout"], ["builds", "⚭", "Builds"], ["prism", "◈", "Prism"]],
+  loadouts: [["", "⛨", "My loadout"], ["builds", "⚭", "Builds"], ["traits", "✚", "Traits"], ["prism", "◈", "Prism"]],
 };
 const XT_PICK = { tome: ["📖", "Tome of Knowledge"], sim: ["◆", "Simulacrum"] };
 const xtOpen = new Set(); // lists that are folded out

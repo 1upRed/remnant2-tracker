@@ -1229,3 +1229,18 @@ input.pb-name:focus { background: var(--bg2); }
 .pb-wheel-mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--muted); font-size: 12.5px; pointer-events: none; }
 .pb-wheel-mid b { display: block; font: 700 34px var(--serif); color: var(--gold); line-height: 1; }
 .pb-frag > span.pb-frag-n { flex: none; }
+/* traits: every row has the same columns, so names, levels, bars and buttons line up */
+.tr-row { grid-template-columns: minmax(0, 1fr) 28px 108px 66px; min-height: 52px; gap: 12px; }
+.tr-row.ro { grid-template-columns: minmax(0, 1fr) 28px 108px; }
+.tr-row > b.tr-lv { text-align: right; font: 700 19px var(--serif); color: var(--gold); }
+.tr-row.zero > b.tr-lv { color: var(--dim); font-weight: 400; }
+.tr-bar { justify-content: flex-end; }
+.tr-bar i { width: 9px; height: 16px; }
+.tr-btns { justify-content: flex-end; }
+.tr-btns .btn { width: 30px; min-width: 30px; height: 28px; font-size: 16px; line-height: 1; }
+.tr-name b { line-height: 1.25; }
+.tr-name span { line-height: 1.3; }
+@media (max-width: 560px) { .tr-row { grid-template-columns: minmax(0, 1fr) 24px 66px; } .tr-row .tr-bar { display: none; } .tr-row.ro { grid-template-columns: minmax(0, 1fr) 24px; } }
+.tr-head { min-height: 40px; }
+.tr-head h2 { margin: 0; }
+.tr-note { min-height: 38px; }

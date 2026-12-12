@@ -9,7 +9,7 @@ const { REPO, updateFrom, isProgress } = require("./lib");
 const SMOKE = process.argv.includes("--smoke-test"); // used by the GitHub build to check the app starts
 const PKG = require("../package.json");
 const VERSION = PKG.version;
-// Test version: start-test.bat sets RUN_COMPASS_TEST=1, the test installer has runCompassChannel "test".
+// Test version: scripts/start-test.bat sets RUN_COMPASS_TEST=1, the test installer has runCompassChannel "test".
 // It has its own name, icon, progress folder and port, and never offers updates, so it can't touch the real app.
 const TEST = process.env.RUN_COMPASS_TEST === "1" || PKG.runCompassChannel === "test";
 const BUILD = PKG.runCompassBuild || (TEST ? "local" : ""); // test installer: the commit it was built from

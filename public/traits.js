@@ -90,9 +90,10 @@ function trRow(id, parts, spent, edit, left = 1) {
   const lv = Math.min(10, free + mine), can = trCan(id, parts), a = trArchOf(id);
   const cells = Array.from({ length: 10 }, (_, i) => `<i class="${i < free ? "free" : i < lv ? "on" : ""}"></i>`).join("");
   const note = worn ? `free from your ${DB.item.get(a).name}` : free ? `${free} free from your ${DB.item.get(parts.a0).name}` : !can && a ? `${DB.item.get(a).name} needs level 10 first` : "";
-  return `<div class="tr-row ${lv ? "" : "zero"}">
-    <div class="tr-name" data-act="item" data-id="${id}">${thumb(it)}<div><b>${esc(it.name)}${lv ? ` <span class="tr-lv">${lv}</span>` : ""}</b>
+  return `<div class="tr-row ${lv ? "" : "zero"} ${edit ? "" : "ro"}">
+    <div class="tr-name" data-act="item" data-id="${id}">${thumb(it)}<div><b>${esc(it.name)}</b>
       <span>${lv ? esc(trSays(id, lv)) : `<span class="dim">at 10: ${esc(trSays(id, 10))}</span>`}</span>${note ? `<small>${esc(note)}</small>` : ""}</div></div>
+    <b class="tr-lv">${lv}</b>
     <div class="tr-bar" title="${free ? `${free} free, ` : ""}${mine} from your points">${cells}</div>
     ${edit ? `<div class="tr-btns"><button class="btn tiny ghost" data-act="tr-sub" data-id="${id}" ${mine && !worn ? "" : "disabled"} title="One point less">−</button><button class="btn tiny ghost" data-act="tr-add" data-id="${id}" ${can && lv < 10 && left > 0 ? "" : "disabled"} title="${left > 0 ? "One point more" : "No points left"}">+</button></div>` : ""}
   </div>`;
@@ -113,9 +114,12 @@ function trView() {
   const cur = loCurrent(), parts = loParts(), spent = trSpent(cur), style = loSet().style;
   const earned = trEarned(), used = trCost(spent, parts), left = earned - used, known = trKnown(), w = loSaved();
   const ids = Object.keys(TR.info).filter((id) => DB.item.has(id) && dlcOn(DB.item.get(id)));
-  const inUse = ids.filter((id) => trLevel(id, parts, spent) > 0).sort((a, b) => trLevel(b, parts, spent) - trLevel(a, parts, spent) || a.localeCompare(b));
-  const canAdd = ids.filter((id) => !inUse.includes(id) && trCan(id, parts)).sort();
-  const locked = ids.filter((id) => !inUse.includes(id) && !canAdd.includes(id)).sort();
+  // fixed groups, alphabetical, so nothing moves while you change points
+  const name = (id) => DB.item.get(id).name, archIds = new Set(Object.values(TR.arch));
+  const shown = (id) => trCan(id, parts) || trLevel(id, parts, spent) > 0;
+  const groups = [["Core traits", ids.filter((id) => TR_CORE.includes(id))], ["Archetype traits", ids.filter((id) => archIds.has(id))], ["Traits you unlocked", ids.filter((id) => !TR_CORE.includes(id) && !archIds.has(id))]]
+    .map(([t, l]) => [t, l.filter(shown).sort((a, b) => name(a).localeCompare(name(b)))]).filter(([, l]) => l.length);
+  const locked = ids.filter((id) => !shown(id)).sort((a, b) => name(a).localeCompare(name(b)));
   const free = trFree(parts), freeList = Object.entries(free).filter(([, v]) => v).map(([id, v]) => `${esc(DB.item.get(id).name)} ${Math.min(10, v)}`);
   const tomes = trTomes();
 
@@ -142,11 +146,10 @@ function trView() {
         <p class="dim">${w ? (w.orb ? "✓ You have the Orb of Undoing, so you can move your points around at any time." : "To move points you've spent, you need the Orb of Undoing from Wallace in Ward 13. You keep it after buying.") : "Points you've spent can be moved with the Orb of Undoing from Wallace in Ward 13."}</p>
       </aside>
       <section class="panel">
-        <div class="row">${cur ? `<input class="pb-name" value="${esc(cur.name)}" data-lo="name" maxlength="40" title="Name of this loadout" />` : `<h2>${w ? "Your traits now" : "Your traits"}</h2>`}<span class="spacer"></span>
+        <div class="row tr-head">${cur ? `<input class="pb-name" value="${esc(cur.name)}" data-lo="name" maxlength="40" title="Name of this loadout" />` : `<h2>${w ? "Your traits now" : "Your traits"}</h2>`}<span class="spacer"></span>
           ${cur && cur.traits ? `<button class="btn tiny ghost" data-act="tr-reset" title="Use the traits you have in game again">Back to my traits</button>` : ""}</div>
-        <p class="dim pb-note">${cur ? "This plan is saved with the loadout." : "Change something and it's saved as a new loadout, so your game stays as it is."} <span class="tr-key"><i class="free"></i> free <i class="on"></i> your points</span></p>
-        <div class="tr-list">${inUse.map((id) => trRow(id, parts, spent, true, left)).join("") || `<p class="dim">No traits yet.</p>`}</div>
-        ${canAdd.length ? `<div class="section-title">You can add</div><div class="tr-list">${canAdd.map((id) => trRow(id, parts, spent, true, left)).join("")}</div>` : ""}
+        <p class="dim pb-note tr-note">${cur ? "This plan is saved with the loadout." : "A change is saved as a new loadout. Your game stays as it is."} <span class="tr-key"><i class="free"></i> free <i class="on"></i> your points</span></p>
+        ${groups.map(([t, l]) => `<div class="section-title">${t}</div><div class="tr-list">${l.map((id) => trRow(id, parts, spent, true, left)).join("")}</div>`).join("")}
         ${locked.length ? xtFold("tr-locked", `Not unlocked yet (${locked.length})`, `<div class="tr-list">${locked.map((id) => trRow(id, parts, spent, false)).join("")}</div>`) : ""}
       </section>
       <section class="panel">

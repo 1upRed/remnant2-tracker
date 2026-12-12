@@ -4,7 +4,7 @@
 
 New work happens on the `dev` branch. Nothing on `dev` reaches other people.
 
-- **Quick test:** double-click `start-test.bat`. It opens **Run Compass (Test)** with the files in this folder, including changes you haven't committed. Close it and start it again to see new edits.
+- **Quick test:** double-click `scripts\start-test.bat`. It opens **Run Compass (Test)** with the files in this folder, including changes you haven't committed. Close it and start it again to see new edits.
 - **Test installer:** every push to `dev` builds `RunCompass-Test-Setup.exe` (about 3 minutes). In the **Actions** tab, open the latest "Build the test app" run and download it under **Artifacts**. It installs next to the real app.
 - The test version has a teal icon with a TEST band, an orange bar at the top, its own progress (`%APPDATA%\Run Compass Test`) and never offers updates. Your real runs are never touched.
 

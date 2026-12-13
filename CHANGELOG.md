@@ -5,6 +5,7 @@
 - Report a problem: in Settings, or Help → Report a problem in the app's menu. It opens a GitHub issue that's already filled in with your version, the last pages you opened and any errors since you opened the app. Nothing from your game save goes with it, and nothing is sent until you send the issue yourself.
 - If something goes wrong inside Run Compass, a small note in the corner offers to report it.
 - Item, place and quest item boxes have a small "Wrong info?" link that opens a correction for exactly that one, already filled in.
+- When the wiki doesn't answer, Run Compass tries once more by itself. If it still can't, the box has a "Try again" link.
 - Behind the scenes: every new version is now checked automatically before it's released. The app is started and every page is opened, both without a save and with a sample one, and nothing is released if any page shows an error.
 
 ## 1.5.0

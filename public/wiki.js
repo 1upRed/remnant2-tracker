@@ -84,8 +84,16 @@ function wkRemember(title, page) {
   all[title] = { at: Date.now(), page };
   try { localStorage.setItem(WK_KEEP, JSON.stringify(all)); } catch { try { localStorage.removeItem(WK_KEEP); } catch { /* full or off: then it's read again next time */ } }
 }
-async function wkAsk(params) {
-  const r = await fetch(WK_API + params, { signal: AbortSignal.timeout(9000), referrerPolicy: "no-referrer" }); // the wiki refuses a request that says it comes from 127.0.0.1
+async function wkAsk(params, again = true) {
+  let r;
+  try {
+    r = await fetch(WK_API + params, { signal: AbortSignal.timeout(9000), referrerPolicy: "no-referrer" }); // the wiki refuses a request that says it comes from 127.0.0.1
+  } catch (err) {
+    // a short blip (or the wiki saying "slow down", which the browser only shows as Failed to fetch): try once more
+    if (again && err.name !== "TimeoutError") { await new Promise((res) => setTimeout(res, 1500)); return wkAsk(params, false); }
+    throw err;
+  }
+  if (again && [429, 502, 503, 504].includes(r.status)) { await new Promise((res) => setTimeout(res, 1500)); return wkAsk(params, false); }
   if (!r.ok) throw new Error("wiki " + r.status);
   return (await r.json()).query || {};
 }
@@ -227,10 +235,15 @@ const wkFold = (title, text, key) => { const h = text && wkHtml(text, key); retu
 const wkHow = (cut) => wkPart(cut, "acquisition", "obtaining", "how to obtain", "location", "locations", "walkthrough", "description");
 /** The empty spot in a box. It's filled as soon as the wiki answers. */
 const wkSpot = (key) => `<div class="wk" id="wkSpot" data-key="${esc(key)}"><p class="dim">Getting the full explanation…</p></div>`;
+const wkAgain = new Map(); // key -> how to fill it, for "Try again"
 async function wkFill(key, make) {
   const at = () => { const el = document.getElementById("wkSpot"); return el && el.dataset.key === key ? el : null; };
   let html;
-  try { html = await make(); } catch (err) { console.error("wiki:", err); html = `<p class="dim">Can't reach the wiki right now. Check your internet connection.</p>`; }
+  try { html = await make(); } catch (err) {
+    rpNote("note", `the wiki didn't answer (${(err && err.message) || err})`);
+    wkAgain.set(key, make);
+    html = `<p class="dim">The wiki didn't answer. <a class="lk" data-act="wk-again" data-id="${esc(key)}">Try again</a></p>`;
+  }
   const el = at();
   if (el) el.innerHTML = html;
 }
@@ -295,9 +308,15 @@ function wkGo(title) {
   wikiModal(title);
 }
 document.addEventListener("click", (e) => {
-  const el = e.target.closest("[data-act=wk], [data-act=wk-back], a.lk");
+  const el = e.target.closest("[data-act=wk], [data-act=wk-back], [data-act=wk-again], a.lk");
   if (!el) return;
   e.preventDefault();
   if (el.dataset.act === "wk-back") wkBack();
+  else if (el.dataset.act === "wk-again") {
+    const key = el.dataset.id, make = wkAgain.get(key), spot = document.getElementById("wkSpot");
+    if (!make || !spot) return;
+    spot.innerHTML = `<p class="dim">Getting the full explanation…</p>`;
+    wkFill(key, make);
+  }
   else if (el.dataset.act === "wk") { hideSearch(); wkGo(el.dataset.id); }
 });

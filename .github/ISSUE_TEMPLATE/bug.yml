@@ -27,4 +27,5 @@ body:
   - type: textarea
     id: extra
     attributes:
-      label: Screenshot or anything else
+      label: Details from the app, and a screenshot if you have one
+      description: When you report from Run Compass, this is filled in for you (your last pages and any errors). Please leave it in, it helps find the problem.

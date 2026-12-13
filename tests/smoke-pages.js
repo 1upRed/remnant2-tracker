@@ -3,22 +3,22 @@
    and reports any page that throws an error or comes up empty. FIX is that file (null without it). */
 async (FIX) => {
   const fails = [], seen = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const errors = () => rpLog().filter((x) => x.kind === "error");
+  const errorsAfter = (n) => rpLog().filter((x) => x.kind === "error" && x.n > n); // numbered, so none is missed when old ones drop off
   P.settings.saveFade = false;
   async function visit(hash, what) {
-    const before = errors().length;
+    const before = rpCount;
     location.hash = hash;
     await wait(300);
     const view = document.querySelector("#view"), text = view ? view.innerText.trim() : "";
-    const errs = errors().slice(before);
+    const errs = errorsAfter(before);
     seen.push(hash);
     if (errs.length) fails.push(`${what}: ${errs.map((e) => e.msg).join(" / ")}`);
     else if (text.length < 20) fails.push(`${what}: the page is empty`);
   }
   async function box(fn, what) {
-    const before = errors().length;
+    const before = rpCount;
     try { fn(); await wait(150); } catch (e) { fails.push(`${what}: ${e.message}`); }
-    if (errors().length > before) fails.push(`${what}: ${errors().slice(before).map((e) => e.msg).join(" / ")}`);
+    if (errorsAfter(before).length) fails.push(`${what}: ${errorsAfter(before).map((e) => e.msg).join(" / ")}`);
     closeModal();
   }
   const pages = ["#/runs", "#/characters", "#/hunt", "#/settings", "#/ward13", "#/follow",

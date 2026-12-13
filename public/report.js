@@ -1,15 +1,11 @@
 "use strict";
-/* Reporting problems. Errors are remembered on this PC only (in the app's own storage, the last 20), and only go to GitHub
-   when you click Report and send the issue yourself. Loaded first, so it also catches errors while the app starts. */
-const RP_KEEP = "r2compass.errors";
-let rpShown = false;
-const rpLog = () => { try { return JSON.parse(localStorage.getItem(RP_KEEP) || "[]"); } catch { return []; } };
+/* Reporting problems. Errors are only remembered while the app is open (the last 20, nothing is saved on your PC),
+   and only go to GitHub when you click Report and send the issue yourself. Loaded first, so it also catches errors while the app starts. */
+let rpShown = false, rpKept = [], rpCount = 0; // rpCount: every note so far, also the ones no longer kept
+try { localStorage.removeItem("r2compass.errors"); } catch {} // 1.5.1 test builds kept them between starts
+const rpLog = () => rpKept;
 function rpNote(kind, msg, where) {
-  try {
-    const l = rpLog();
-    l.push({ t: new Date().toISOString().slice(0, 19).replace("T", " "), kind, msg: String(msg || "").slice(0, 400), where: String(where || "").slice(0, 200), page: location.hash || "#/" });
-    localStorage.setItem(RP_KEEP, JSON.stringify(l.slice(-20)));
-  } catch {}
+  rpKept = [...rpKept, { n: ++rpCount, t: new Date().toTimeString().slice(0, 8), kind, msg: String(msg || "").slice(0, 400), where: String(where || "").slice(0, 200), page: location.hash || "#/" }].slice(-20);
 }
 /** A problem the app didn't expect: remember it, and offer to report it (once per start). */
 function rpCrash(msg, where) {
@@ -42,7 +38,7 @@ const rpQ = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(
 function rpInfo() {
   const errs = rpLog().slice(-6).map((x) => `${x.t} ${x.kind} on ${x.page}: ${x.msg}${x.where ? `\n    at ${x.where}` : ""}`).join("\n");
   rpStep();
-  return `Last pages: ${rpTrail.join(" → ")} (now)\nScreen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x\n${errs ? `Recent errors:\n\`\`\`\n${errs.slice(-1400)}\n\`\`\`` : "No errors were noted."}`;
+  return `Last pages: ${rpTrail.join(" → ")} (now)\nScreen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x\n${errs ? `Errors since the app was opened:\n\`\`\`\n${errs.slice(-1400)}\n\`\`\`` : "No errors since the app was opened."}`;
 }
 const rpBugUrl = () => `${rpRepo()}/issues/new?${rpQ({ template: "bug.yml", how: rpHow(), version: rpVersion(), extra: rpInfo() })}`;
 /** "This is wrong" for one item or place. */

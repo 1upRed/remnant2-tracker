@@ -1,0 +1,47 @@
+"use strict";
+/* Reporting problems. Errors are remembered on this PC only (in the app's own storage, the last 20), and only go to GitHub
+   when you click Report and send the issue yourself. Loaded first, so it also catches errors while the app starts. */
+const RP_KEEP = "r2compass.errors";
+let rpShown = false;
+const rpLog = () => { try { return JSON.parse(localStorage.getItem(RP_KEEP) || "[]"); } catch { return []; } };
+function rpNote(kind, msg, where) {
+  try {
+    const l = rpLog();
+    l.push({ t: new Date().toISOString().slice(0, 19).replace("T", " "), kind, msg: String(msg || "").slice(0, 400), where: String(where || "").slice(0, 200), page: location.hash || "#/" });
+    localStorage.setItem(RP_KEEP, JSON.stringify(l.slice(-20)));
+  } catch {}
+}
+/** A problem the app didn't expect: remember it, and offer to report it (once per start). */
+function rpCrash(msg, where) {
+  rpNote("error", msg, where);
+  if (rpShown || !document.body) return;
+  rpShown = true;
+  const el = document.createElement("div");
+  el.className = "rp-oops";
+  el.innerHTML = `<span>⚠ Something went wrong in Run Compass.</span><a href="${rpBugUrl()}" target="_blank" rel="noopener">Report it</a><button aria-label="Close">✕</button>`;
+  el.querySelector("button").onclick = () => el.remove();
+  el.querySelector("a").onclick = () => setTimeout(() => el.remove(), 300);
+  document.body.append(el);
+}
+window.addEventListener("error", (e) => { if (e.error || e.message) rpCrash(e.message, e.error && e.error.stack ? e.error.stack.split("\n").slice(0, 3).join(" | ") : `${e.filename || ""}:${e.lineno || ""}`); });
+window.addEventListener("unhandledrejection", (e) => { const r = e.reason || {}; rpCrash(r.message || String(r), r.stack ? r.stack.split("\n").slice(0, 3).join(" | ") : ""); });
+{ const ce = console.error.bind(console); console.error = (...a) => { rpNote("note", a.map((x) => (x && x.message) || String(x)).join(" ")); ce(...a); }; }
+
+// ---------------------------------------------------------------- GitHub issues, filled in for you
+const rpRepo = () => (typeof REPO_URL !== "undefined" ? REPO_URL : "https://github.com/1upRed/remnant2-tracker");
+const rpVersion = () => { const d = typeof desktopInfo !== "undefined" && desktopInfo; return d ? `${d.version}${d.test ? ` test ${d.build || ""}` : ""}` : "browser version"; };
+const rpHow = () => (window.runCompass ? "Windows app" : "In the browser (start.bat / npm start)");
+const rpQ = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
+/** What helps to find a bug: where you were, and the last errors. Nothing from your save. */
+function rpInfo() {
+  const errs = rpLog().slice(-6).map((x) => `${x.t} ${x.kind} on ${x.page}: ${x.msg}${x.where ? `\n    at ${x.where}` : ""}`).join("\n");
+  return `Page: ${location.hash || "#/"}\nScreen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x\n${errs ? `Recent errors:\n\`\`\`\n${errs.slice(-1400)}\n\`\`\`` : "No errors were noted."}`;
+}
+const rpBugUrl = () => `${rpRepo()}/issues/new?${rpQ({ template: "bug.yml", how: rpHow(), version: rpVersion(), extra: rpInfo() })}`;
+/** "This is wrong" for one item or place. */
+const rpWrongUrl = (name, says) => `${rpRepo()}/issues/new?${rpQ({ template: "wrong-info.yml", title: `Wrong info: ${name}`, what: name, wrong: `Run Compass says: ${says || "…"}\nWhat's right: `, version: rpVersion() })}`;
+/** The small link at the bottom of an item or place box. */
+const rpWrong = (name, says) => `<a class="rp-wrong" target="_blank" rel="noopener" href="${esc(rpWrongUrl(name, says))}" title="Tell us what's wrong here (opens GitHub)">⚑ Wrong info?</a>`;
+const rpOpen = () => window.open(rpBugUrl(), "_blank", "noopener");
+// Help → Report a problem… in the app's menu
+if (window.runCompass && window.runCompass.onReport) window.runCompass.onReport(rpOpen);

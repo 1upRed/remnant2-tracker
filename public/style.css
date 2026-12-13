@@ -1244,3 +1244,10 @@ input.pb-name:focus { background: var(--bg2); }
 .tr-head { min-height: 40px; }
 .tr-head h2 { margin: 0; }
 .tr-note { min-height: 38px; }
+
+/* reporting */
+a.rp-wrong { align-self: center; color: var(--dim); font-size: 11.5px; text-decoration: none; white-space: nowrap; }
+a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
+.rp-oops { position: fixed; left: 16px; bottom: 16px; z-index: 1500; display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 14px; border: 1px solid rgba(224, 123, 106, .5); border-radius: 10px; background: var(--panel); color: var(--text); font-size: 13px; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
+.rp-oops a { color: var(--gold); font-weight: 600; }
+.rp-oops button { border: 0; background: none; color: var(--dim); cursor: pointer; font-size: 13px; }

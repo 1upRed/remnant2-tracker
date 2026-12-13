@@ -89,7 +89,7 @@ function xtQuestModal(id, runId) {
     <p class="muted">${lk(q.use, q.id)}</p>
     ${l ? `<p>Found in: <a href="#" data-act="xt-place" data-id="${l.id}">${esc(l.name)}</a></p>` : ""}
     ${gives.length ? `<div class="section-title">Can get you</div><div class="gives">${gives.map((g) => itemChip(g)).join(" ")}</div>` : ""}
-    ${run && !fromSave ? `<div class="modal-actions"><button class="btn small" data-act="xt-have" data-id="${q.id}" data-run="${run.id}">${got ? "I don't have it" : "I have it"}</button></div>` : ""}${wkSpot("quest:" + id)}`);
+    <div class="modal-actions">${rpWrong(wkPlain(q.name), q.use || "")}<span class="spacer"></span>${run && !fromSave ? `<button class="btn small" data-act="xt-have" data-id="${q.id}" data-run="${run.id}">${got ? "I don't have it" : "I have it"}</button>` : ""}</div>${wkSpot("quest:" + id)}`);
   wkFillName("quest:" + id, wkPlain(q.name));
 }
 

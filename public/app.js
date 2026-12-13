@@ -329,7 +329,9 @@ function viewSettings() {
 
     <section class="panel set-sect">
       <h2>About</h2>
-      <p>${d ? `Run Compass ${d.test ? "test version " : ""}${esc(d.version)}${d.build ? ` (${esc(d.build)})` : ""}` : "Run Compass, browser version"} · <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a> · <a href="${REPO_URL}/issues/new/choose" target="_blank" rel="noopener">Report wrong info or a bug</a></p>
+      <p>${d ? `Run Compass ${d.test ? "test version " : ""}${esc(d.version)}${d.build ? ` (${esc(d.build)})` : ""}` : "Run Compass, browser version"} · <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a> </p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn small" href="${esc(rpBugUrl())}" target="_blank" rel="noopener">Report a problem</a><a class="btn small ghost" href="${REPO_URL}/issues/new?template=wrong-info.yml" target="_blank" rel="noopener">Report wrong info</a></div>
+      <p class="dim" style="font-size:12.5px">Report a problem opens a GitHub issue that's filled in with your version, the page you're on and the last errors Run Compass noted. Nothing from your game save goes with it, and nothing is sent until you send the issue yourself.</p>
     </section>`;
 }
 
@@ -1269,7 +1271,7 @@ function itemModal(id) {
     ${consumedBy(id).length ? `<div class="lockbox consume"><b>⚠ Can be used up:</b> trading this in for ${consumedBy(id).map((x) => itemChip(x.id)).join(" ")} takes it away. Get that one last, or get a spare of this first.</div>` : ""}
     ${wkSpot("item:" + id)}
     ${it.verify ? `<div class="verify-note">Some details here weren't clear on the wikis. Check them in-game and fix them in <code>data/worlds/${esc(it.world)}.js</code>.</div>` : ""}
-    <div class="modal-actions"><span class="spacer"></span>
+    <div class="modal-actions">${rpWrong(it.name, it.sources.map((x) => `${DB.loc.get(x.loc)?.name || x.loc}: ${x.how}`).join(" / "))}<span class="spacer"></span>
       <a class="btn ghost" target="_blank" rel="noopener" href="${esc(wkUrl(wkTitle(it)))}">wiki.gg ↗</a>
       <a class="btn ghost" target="_blank" rel="noopener" href="https://remnant2.wiki.fextralife.com/${encodeURIComponent(it.name).replace(/%20/g, "+")}">Fextralife ↗</a></div>`);
   wkFillItem(it);
@@ -1422,7 +1424,7 @@ function placeModal(id) {
     ${xtHere(null, id)}
     <div class="section-title">Items here (${items.length})</div>
     <div class="item-list">${items.map(checklistCard).join("") || `<div class="empty">No tracked items here.</div>`}</div>
-    <div class="modal-actions">
+    <div class="modal-actions">${rpWrong(l.name, l.blurb || "")}<span class="spacer"></span>
       ${canAdd ? `<button class="btn ${run.saved ? "small ghost" : "primary"}" data-act="add-this-loc" data-id="${run.id}" data-loc="${target}">+ Add to “${esc(run.name)}”</button>` : ""}
       ${svKnown() ? "" : stories.map((x) => `<button class="btn small ghost" data-act="new-run" data-world="${l.world}" data-story="${x.id}" data-loc="${pickable ? target : ""}">New run: ${esc(x.name)}</button>`).join("")}
     </div>

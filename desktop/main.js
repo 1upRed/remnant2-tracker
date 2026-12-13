@@ -199,7 +199,7 @@ function createWindow() {
     width: b.width, height: b.height, minWidth: 600, minHeight: 400,
     show: false, backgroundColor: "#0c0d10", title: NAME, autoHideMenuBar: true,
     icon: path.join(__dirname, TEST ? "icon-test.png" : "icon.png"),
-    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: !SMOKE }, // the hidden check window runs at full speed
   });
   if (!SMOKE) win.once("ready-to-show", () => { if (b.maximized) win.maximize(); win.show(); });
   // wiki links open in the normal browser; the window itself never leaves Run Compass
@@ -233,6 +233,7 @@ function buildMenu() {
     { label: "Help", submenu: [
       { label: TEST ? `Test version ${VERSION} (${BUILD})` : `Version ${VERSION}`, enabled: false },
       { label: "Run Compass on GitHub", click: () => openOutside(`https://github.com/${REPO}`) },
+      { label: "Report a problem…", click: () => { if (win) win.webContents.send("report"); } },
     ] },
   ]));
 }
@@ -243,7 +244,7 @@ function buildMenu() {
 const SMOKE_LOG = path.join(process.cwd(), "smoke-test.log");
 const smokeLog = (msg) => { try { fs.appendFileSync(SMOKE_LOG, `${new Date().toISOString()} ${msg}\n`); } catch { /* ignore */ } };
 async function smokeTest() {
-  const fail = setTimeout(() => { smokeLog("FAIL: timed out after 60s"); app.exit(1); }, 60000);
+  const fail = setTimeout(() => { smokeLog("FAIL: timed out after 3 minutes"); app.exit(1); }, 180000);
   let last = "";
   for (let i = 0; i < 100; i++) {
     const r = await win.webContents.executeJavaScript(`(() => {
@@ -259,12 +260,28 @@ async function smokeTest() {
     })()`).catch((err) => ({ jsError: String(err && err.message || err) }));
     last = JSON.stringify(r);
     if (r.loadError) { smokeLog("FAIL: " + r.loadError); clearTimeout(fail); return app.exit(1); }
-    if (r.worlds >= 5 && r.desktopBridge && r.serverSave && r.runsPage) { smokeLog("OK " + last); clearTimeout(fail); return app.exit(0); }
+    if (r.worlds >= 5 && r.desktopBridge && r.serverSave && r.runsPage) {
+      smokeLog("OK " + last);
+      const bad = await smokePages();
+      clearTimeout(fail);
+      return app.exit(bad ? 1 : 0);
+    }
     await new Promise((res) => setTimeout(res, 300));
   }
   smokeLog("FAIL: never got ready. Last check: " + last);
   clearTimeout(fail);
   app.exit(1);
+}
+
+/** Opens every page (without a save, and with tests/fixture-save.json) and fails on any error. Only when tests/ is there. */
+async function smokePages() {
+  const dir = path.join(process.cwd(), "tests"), code = path.join(dir, "smoke-pages.js"), fix = path.join(dir, "fixture-save.json");
+  if (!fs.existsSync(code)) { smokeLog("(no tests/smoke-pages.js here: pages not checked)"); return false; }
+  const js = `(${fs.readFileSync(code, "utf8")})(${fs.existsSync(fix) ? fs.readFileSync(fix, "utf8") : "null"})`;
+  const r = await win.webContents.executeJavaScript(js).catch((err) => ({ fails: ["the page check itself broke: " + String((err && err.message) || err)], pages: 0 }));
+  if (r.fails.length) { smokeLog(`FAIL: ${r.fails.length} problem(s) while opening ${r.pages} pages:\n  ` + r.fails.join("\n  ")); return true; }
+  smokeLog(`OK: opened ${r.pages} pages without errors`);
+  return false;
 }
 
 // ---------------------------------------------------------------- start

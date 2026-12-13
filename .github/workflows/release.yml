@@ -60,8 +60,8 @@ jobs:
         run: |
           $p = Start-Process -FilePath "dist\win-unpacked\RunCompass.exe" -ArgumentList "--smoke-test" -Wait -PassThru
           if (Test-Path smoke-test.log) { Get-Content smoke-test.log }
-          if ($p.ExitCode -ne 0) { throw "The app didn't start properly (exit code $($p.ExitCode)). Nothing was released." }
-          Write-Host "The app starts and loads all worlds."
+          if ($p.ExitCode -ne 0) { throw "The app didn't pass the check (exit code $($p.ExitCode)). See smoke-test.log above. Nothing was released." }
+          Write-Host "The app starts, loads all worlds and opens every page without errors."
 
       - name: Make a draft release
         if: steps.v.outputs.new == 'true'

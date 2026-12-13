@@ -27,6 +27,12 @@ window.addEventListener("error", (e) => { if (e.error || e.message) rpCrash(e.me
 window.addEventListener("unhandledrejection", (e) => { const r = e.reason || {}; rpCrash(r.message || String(r), r.stack ? r.stack.split("\n").slice(0, 3).join(" | ") : ""); });
 { const ce = console.error.bind(console); console.error = (...a) => { rpNote("note", a.map((x) => (x && x.message) || String(x)).join(" ")); ce(...a); }; }
 
+// The last pages you opened (this start only), so a report from Settings still shows where the problem was.
+let rpTrail = [];
+const rpStep = () => { const h = location.hash || "#/"; if (rpTrail[rpTrail.length - 1] !== h) rpTrail = [...rpTrail, h].slice(-5); };
+rpStep();
+window.addEventListener("hashchange", rpStep);
+
 // ---------------------------------------------------------------- GitHub issues, filled in for you
 const rpRepo = () => (typeof REPO_URL !== "undefined" ? REPO_URL : "https://github.com/1upRed/remnant2-tracker");
 const rpVersion = () => { const d = typeof desktopInfo !== "undefined" && desktopInfo; return d ? `${d.version}${d.test ? ` test ${d.build || ""}` : ""}` : "browser version"; };
@@ -35,7 +41,8 @@ const rpQ = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(
 /** What helps to find a bug: where you were, and the last errors. Nothing from your save. */
 function rpInfo() {
   const errs = rpLog().slice(-6).map((x) => `${x.t} ${x.kind} on ${x.page}: ${x.msg}${x.where ? `\n    at ${x.where}` : ""}`).join("\n");
-  return `Page: ${location.hash || "#/"}\nScreen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x\n${errs ? `Recent errors:\n\`\`\`\n${errs.slice(-1400)}\n\`\`\`` : "No errors were noted."}`;
+  rpStep();
+  return `Last pages: ${rpTrail.join(" → ")} (now)\nScreen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x\n${errs ? `Recent errors:\n\`\`\`\n${errs.slice(-1400)}\n\`\`\`` : "No errors were noted."}`;
 }
 const rpBugUrl = () => `${rpRepo()}/issues/new?${rpQ({ template: "bug.yml", how: rpHow(), version: rpVersion(), extra: rpInfo() })}`;
 /** "This is wrong" for one item or place. */

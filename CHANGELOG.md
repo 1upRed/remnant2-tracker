@@ -9,8 +9,10 @@
 - Events inside a dungeon or area are now listed under it in your run, with a line that shows they belong together, and the event's page says "This run it's inside …". It comes from your game save, so it's always the place where the event actually rolled.
 - The Security Drone Maze (Stealth event) solution now has the map with the detailed route too.
 - More choices fill themselves in, straight from what the game notes in your save: the stealth event (getting caught once means no Burden of the Protector this run) and the Fae Council (whether you presented the dagger). The stealth one shows the moment you get caught, not only after you finish.
+- Genesis: simpler steps. Enter the code the door shows, exit, set your clock back one hour and load in again. No need to write the code down. A button opens the live code on remnant2.wiki.gg.
 - Quest items you need several of show how many you carry, like "Trinity Mementos 1 / 3", instead of always "(3)".
 - An item box shows each wiki picture once. Mirage showed the same three pictures twice, because its material has them too.
+- Slimmer scrollbars: a thin rounded handle without the bulky track, everywhere in the app.
 - Follow me is now called Full screen, and it fills the screen right away. The "Exit full screen" button takes you out again, no need to press Esc.
 
 ## 1.5.1

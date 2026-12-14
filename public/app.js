@@ -1085,6 +1085,8 @@ function puzzleCard(z, compact = false) {
 }
 document.addEventListener("toggle", (e) => { const d = e.target; if (d.matches?.("details.puzzle")) { if (d.open) openPuzzles.add(d.dataset.pz); else openPuzzles.delete(d.dataset.pz); } }, true);
 
+/** A link out for a way to get an item, like the live Genesis code on the wiki. Only to remnant2.wiki.gg or GitHub. */
+const srcLink = (s) => s.link && /^https:\/\/(remnant2\.wiki\.gg|github\.com)\//.test(s.link[1]) ? `<a class="btn small src-link" href="${esc(s.link[1])}" target="_blank" rel="noopener">${esc(s.link[0])} ↗</a>` : "";
 function miniItem(it, sub) {
   return `<div class="mini-item" data-act="item" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="sub">${sub}</div></div></div>`;
 }
@@ -1251,6 +1253,7 @@ function itemModal(id) {
         <span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span><b><a class="lk" data-act="place" data-id="${l.id}">${esc(l.name)}</a></b>${parent ? `<span class="dim">in <a class="lk" data-act="place" data-id="${parent.id}">${esc(parent.name)}</a></span>` : ""}${pillDlc(l)}</div>
       <div class="how">${lk(s.how, id)}</div>
       ${s.steps ? `<ol>${s.steps.map((x) => `<li>${lk(x, id)}</li>`).join("")}</ol>` : ""}
+      ${srcLink(s)}
       ${(s.needs || []).length ? `<div class="kv">You need first: ${s.needs.map((n) => itemChip(n)).join("")}</div>` : ""}
       ${(s.alsoLocs || []).length ? `<div class="kv">Also needs these in the same run: ${s.alsoLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
       ${s.comesWith ? `<div class="kv">Built into: ${itemChip(s.comesWith)}. It can't be taken off, so this is ticked and unticked together with the weapon.</div>` : ""}
@@ -1535,6 +1538,7 @@ function huntItem(it, s) {
     <div class="hi-body" data-act="item" data-id="${it.id}"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span><span class="dim">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}${pillVerify(it)}</div>
       <div class="how">${esc(s?.how || "")}</div>
       ${s?.steps ? `<ol class="hi-steps">${s.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+      ${s ? srcLink(s) : ""}
       ${needs.length ? `<div class="kv">First get: ${needs.map((n) => itemChip(n)).join("")}</div>` : ""}
       ${(s?.consumes || []).some(owned) ? `<div class="mini-consume">⚠ uses up ${s.consumes.filter(owned).map((x) => esc(DB.item.get(x).name)).join(", ")}</div>` : ""}</div></div>`;
 }

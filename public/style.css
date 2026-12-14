@@ -1301,3 +1301,11 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
 .route-host .route-kids::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 14px; border-left: 1px solid var(--line2); }
 .route-host .route-kids .route-item.child { position: relative; }
 .route-host .route-kids .route-item.child::before { content: ""; position: absolute; left: -4px; top: 50%; width: 9px; border-top: 1px solid var(--line2); }
+.src-link { margin: 4px 0 6px; }
+/* Scrollbars: thin and quiet, like on a phone. Just a rounded handle without a track; a bit brighter when you point at it */
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-thumb { min-height: 40px; border: 3px solid transparent; border-radius: 999px; background: rgba(255, 255, 255, .16); background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: rgba(255, 255, 255, .32); }
+::-webkit-scrollbar-thumb:active { background-color: rgba(255, 255, 255, .42); }

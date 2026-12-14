@@ -34,14 +34,24 @@ No more alt-tabbing to the wikis halfway through a dungeon, and no more finding 
 - **Item boxes that explain**: what the item does, the full explanation from remnant2.wiki.gg, and where to get the materials. Names of items, places and materials are clickable
 - **A whole campaign as one run**: your first world → the Labyrinth → two more worlds → Root Earth
 
+![A run in Run Compass: the story route on the left, the place you're in with its choices and items in the middle, next steps on the right](docs/screenshots/run.png)
+*A run: what rolled in your world, the place you're in, its choices and items, and what to do next.*
+
 ## Beyond one run
 
 - **Checklist** of every weapon, armor set, ring, amulet, relic, mod, mutator and trait, plus tabs for **Archetypes** (how to unlock each one), **Bosses** (weak spots, resistances, how to fight them, what they drop, which aberrations drop a mutator), **Achievements** and **Stats** (how far you are per world and per kind of item, and how your collection grows)
 - **Hunt**: mark items you want and get a route for the storyline that gives you the most of them
+
+![The Hunt page: the best storylines to roll for the items you're missing](docs/screenshots/hunt.png)
+*Hunt: which storyline gives you the most of what you're missing.*
+
 - **Loadouts**: what your character wears, how strong that is for the way you fight, what you own that's better, and a saved loadout per boss
 - **Builds**: which two archetypes work well together for the way you fight, and which of your gear to wear with them
 - **Traits**: your points, what's free from your archetypes, and a suggested spread for how you fight
 - **Prism**: pick what you want to be good at, and it tells you step by step what to feed, what to take at every level up and which legendary to choose
+
+![The Prism builder: which relic fragments to feed, shown on a wheel laid out like the game's Fragments screen](docs/screenshots/prism.png)
+*Prism: what to feed, on a wheel laid out like the game's own Fragments screen.*
 
 All worlds are included: Losomn, Yaesha, N'Erud, the Labyrinth and Root Earth, plus all three DLCs (The Awakened King, The Forgotten Kingdom, The Dark Horizon). You can switch DLCs you don't own off.
 

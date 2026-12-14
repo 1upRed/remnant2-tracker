@@ -21,12 +21,10 @@ const brNum = (n) => (Math.round(n * 10) / 10).toLocaleString("en");
 
 // ---------------------------------------------------------------- pictures from remnant2.wiki.gg, with a mark when there's none
 const brFile = (f) => `https://remnant2.wiki.gg/wiki/Special:FilePath/${encodeURIComponent(f.replace(/ /g, "_"))}`;
-function brPic(files, mark, cls = "") {
-  const [a, b] = files.filter(Boolean).map(brFile);
-  return `<span class="br-pic ${cls}"><em>${mark}</em>${a ? `<img src="${a}" ${b ? `data-alt="${b}"` : ""} alt="" loading="lazy" referrerpolicy="no-referrer"
-    onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.remove()}">` : ""}</span>`;
+function brPic(file, mark) {
+  return `<span class="br-pic"><em>${mark}</em>${file ? `<img src="${brFile(file)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
 }
-const brLootPic = (k) => brPic([BR.loot[k][0]], BR.loot[k][1]);
+const brLootPic = (k) => brPic(BR.loot[k][0], BR.loot[k][1]);
 
 // ---------------------------------------------------------------- rounds and who you meet
 // Boss, Boss, World Boss, over and over. The last round of the long ones is Annihilation.

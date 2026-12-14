@@ -22,6 +22,7 @@ No more alt-tabbing to the wikis halfway through a dungeon, and no more finding 
 - **Left-behind alerts**: walk out of a place with something still in it, and it tells you. Pick up the key item you were missing, and it tells you what you can get now
 - **Fills itself in**: places get marked done, and a choice fills in when the save shows what you did (like the Imposter King, the Fae Council and the stealth event) or when you get a reward that only one option gives. Any other choice you can click yourself
 - **Ward 13 page**: walk into the hub and it opens by itself. Everything you can still get there, by who gives it, and what McCabe can make right now from the materials in your bag
+- **Boss Rush page**: start a Boss Rush and it opens by itself, with every boss of your run in order, where to hit it and how to fight it. It moves along as you beat them
 - **All your characters**: each has its own items, runs, loadouts and hunt list, and you can compare who has what
 - **Read only**: your save is never changed, and it never leaves your PC. Run Compass doesn't touch the game itself
 
@@ -39,7 +40,7 @@ No more alt-tabbing to the wikis halfway through a dungeon, and no more finding 
 
 ## Beyond one run
 
-- **Checklist** of every weapon, armor set, ring, amulet, relic, mod, mutator and trait, plus tabs for **Archetypes** (how to unlock each one), **Bosses** (weak spots, resistances, how to fight them, what they drop, which aberrations drop a mutator), **Achievements** and **Stats** (how far you are per world and per kind of item, and how your collection grows)
+- **Checklist** of every weapon, armor set, ring, amulet, relic, mod, mutator and trait, plus tabs for **Archetypes** (how to unlock each one), **Bosses** (weak spots, resistances, how to fight them, what they drop, which aberrations drop a mutator), **Boss Rush** (every boss of your Boss Rush in order, straight from your save, and the rings, amulets, weapons and mods it can still give you), **Achievements** and **Stats** (how far you are per world and per kind of item, and how your collection grows)
 - **Hunt**: mark items you want and get a route for the storyline that gives you the most of them
 
 ![The Hunt page: the best storylines to roll for the items you're missing](docs/screenshots/hunt.png)

@@ -54,6 +54,7 @@ for (const f of files) {
       for (const n of s.needs || []) if (!everyItem.has(n)) err(`item ${it.id}: unknown need ${n}`);
       if (s.comesWith && !items.has(s.comesWith)) err(`item ${it.id}: unknown comesWith ${s.comesWith}`);
       for (const l of s.alsoLocs || []) if (!locs.has(l)) err(`item ${it.id}: unknown alsoLoc ${l}`);
+      for (const l of s.anyLocs || []) if (!locs.has(l)) err(`item ${it.id}: unknown anyLoc ${l}`);
       if (s.choice) {
         const [cid, oid] = s.choice.split(":");
         const c = choices.get(cid);

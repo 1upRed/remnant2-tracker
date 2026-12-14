@@ -572,8 +572,13 @@ function statusIn(it, ctx) {
   if (!rel.length) return { st: "elsewhere" };
   if (ctx.locked.has(it.id)) return { st: "locked" };
   const live = rel.filter((s) => !ctx.deadSource(s));
-  let here = live.filter((s) => ctx.active.has(s.loc) && !svNotHere(ctx.run, it, s) && (s.alsoLocs || []).every((l) => ctx.active.has(l)));
-  if (!here.length) return { st: "not-rolled", sources: live };
+  let here = live.filter((s) => srcInRun(s, ctx) && !svNotHere(ctx.run, it, s));
+  if (!here.length) {
+    // its own place is here, but a place it needs the quest item from isn't: say which (the Pulse Rifle without Terminus Station)
+    const near = live.find((s) => ctx.active.has(s.loc));
+    const short = near ? [...(near.alsoLocs || []).filter((l) => !ctx.active.has(l)), ...((near.anyLocs || []).some((l) => ctx.active.has(l)) ? [] : near.anyLocs || [])] : [];
+    return { st: "not-rolled", sources: live, short };
+  }
   const A = ctx.run.absent || {};
   const gone = (x) => A[it.id] || (x.chanceKey && A["k:" + x.chanceKey]);
   if (here.every(gone)) return { st: "absent", sources: here };
@@ -595,6 +600,9 @@ function neededAt(locId, ctx) {
   });
 }
 
+/** This way of getting an item can be done in this run: its place rolled, and so did the places of the quest items it needs
+    (alsoLocs: all of them, anyLocs: at least one, like the Core Booster that takes Memory Core II or the Decorum Cipher). */
+const srcInRun = (s, ctx) => ctx.active.has(s.loc) && (s.alsoLocs || []).every((l) => ctx.active.has(l)) && (!(s.anyLocs || []).length || s.anyLocs.some((l) => ctx.active.has(l)));
 /** Choices at active locations that are still open. Always-reachable spots (Ward 13, random drops) don't count on their own:
     the choice needs a place that actually rolled. A choice with "after" only shows once you have that item. */
 const ALWAYS_THERE = ["ward13", "random"];
@@ -612,7 +620,7 @@ function openChoices(ctx) {
 
 function choiceNeeds(c, ctx) {
   // count still-needed items per option, only the ones this run can actually give (the place for it rolled)
-  const here = (it, o) => it.sources.some((s) => (!s.choice || s.choice === `${c.id}:${o.id}`) && ctx.active.has(s.loc) && (s.alsoLocs || []).every((l) => ctx.active.has(l)));
+  const here = (it, o) => it.sources.some((s) => (!s.choice || s.choice === `${c.id}:${o.id}`) && srcInRun(s, ctx));
   return c.options.map((o) => ({ o, need: o.gives.filter((g) => { const it = DB.item.get(g); return it && dlcOn(it) && !owned(g) && !ctx.locked.has(g) && here(it, o); }) }));
 }
 
@@ -1039,7 +1047,7 @@ function itemRow(it, s, locId, run) {
         ${run.saved && !(run.remind || {})[it.id] ? "" : `<button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>`}
         ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
       </div>` : ""}</div>
-    ${STATUS_PILL[s.st] || ""}</div>`;
+    ${(s.short || []).length ? `<span class="pill" title="It needs a quest item from there">Needs ${esc(s.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : STATUS_PILL[s.st] || ""}</div>`;
 }
 
 function choiceCard(run, ctx, c) {
@@ -1266,6 +1274,7 @@ function itemModal(id) {
       ${srcLink(s)}
       ${(s.needs || []).length ? `<div class="kv">You need first: ${s.needs.map((n) => itemChip(n)).join("")}</div>` : ""}
       ${(s.alsoLocs || []).length ? `<div class="kv">Also needs these in the same run: ${s.alsoLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
+      ${(s.anyLocs || []).length ? `<div class="kv">Also needs one of these in the same run: ${s.anyLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
       ${s.comesWith ? `<div class="kv">Built into: ${itemChip(s.comesWith)}. It can't be taken off, so this is ticked and unticked together with the weapon.</div>` : ""}
       ${(s.mats || []).length ? `<div class="kv">Materials / quest items: ${s.mats.map(wkChip).join("")}</div>` : ""}
       ${s.craft ? `<div class="kv">Crafted at: <span class="chip"><span>${lk(s.craft)}</span></span></div>` : ""}
@@ -1281,7 +1290,7 @@ function itemModal(id) {
     <div class="item-hero">${thumb(it, "lg")}
       <div class="t"><h1>${esc(it.name)}</h1>
         <div class="tags"><span class="pill">${esc(TYPE[it.type].label.replace(/s$/, ""))}${subLabel(it) ? " · " + esc(subLabel(it)) : ""}</span>
-          <span class="pill">${esc(w.world.name)}</span>${xtRewardPill(id)}${pillDlc(it)}${pillVerify(it)}${st ? STATUS_PILL[st.st] || "" : ""}</div>
+          <span class="pill">${esc(w.world.name)}</span>${xtRewardPill(id)}${pillDlc(it)}${pillVerify(it)}${st ? ((st.short || []).length ? `<span class="pill">Needs ${esc(st.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : STATUS_PILL[st.st] || "") : ""}</div>
         <div class="wk-does" id="wkDoes" data-id="${id}"></div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ${owned(id) ? "" : "primary"}" data-act="own-modal" data-id="${id}">${owned(id) ? "✓ I have this (undo)" : "Mark as obtained"}</button>
         ${owned(id) ? "" : `<button class="btn ghost" data-act="want" data-id="${id}">${P.wanted[id] ? "★ On your hunt list" : "☆ Add to hunt list"}</button>`}</div>

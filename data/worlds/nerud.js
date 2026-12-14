@@ -128,7 +128,7 @@ const BASE = {
     ...["Defensive Action Loop", "Feedback Loop", "Point Focus Ring", "Reserve Boosting Gem", "Ring of Restocking", "Stone of Expanse", "Targeting Jewel", "Vacuum Seal"].map((name) =>
       it(name.toLowerCase().replace(/ /g, "-"), name, "ring", "nerud-random", "Random world drop in N'Erud")),
     // amulets
-    it("core-booster", "Core Booster", "amulet", "ascension-spire", "Use Memory Core II or the Decorum Cipher on the door beneath Ascension Spire", { src: { mats: ["Memory Core II or Decorum Cipher"] } }),
+    it("core-booster", "Core Booster", "amulet", "ascension-spire", "Use Memory Core II or the Decorum Cipher on the door beneath Ascension Spire", { src: { mats: ["Memory Core II or Decorum Cipher"], anyLocs: ["dormant-facility", "terminus-station"] } }),
     it("detonation-trigger", "Detonation Trigger", "amulet", "extraction-hub", "Pounding Piston event"),
     it("difference-engine", "Difference Engine", "amulet", "supply-ship", "Supply Ship event"),
     it("hyperconductor", "Hyperconductor", "amulet", "terminus-station", "During The Train Event"),
@@ -321,7 +321,7 @@ module.exports = {
       steps: ["Prototype Head: shortly after starting the DLC.", "Prototype Arm: lower Agronomy Sector, past a laser wall in a red-lit cave.", "Prototype Claw: end of the broken bridge in the Withered Necropolis.", "Memory Core: Withered Necropolis, through the gate near the Convergence dungeon.", "Interact with the Memory Core before handing everything in."] }] },
     { id: "ring-of-phantom-pain", name: "Ring of Phantom Pain", type: "ring", dlc: "tdh", sources: [{ loc: "nerud-ward13", how: "Buy from Reggie after completing Boss Rush" }] },
     { id: "wired-inhibitor", name: "Wired Inhibitor", type: "ring", dlc: "tdh", sources: [{ loc: "spark-shop", how: "Craft at Spark", mats: ["House Lythla Glyph", "25 Alien Alloy"], craft: SPARK }] },
-    { id: "force-multiplier", name: "Force Multiplier", type: "ring", dlc: "tdh", verify: true, sources: [{ loc: "spark-shop", how: "Craft at Spark (the Decorum Cipher is also used for the Latent Heart panel)", mats: ["Decorum Cipher", "25 Alien Alloy"], craft: SPARK }] },
+    { id: "force-multiplier", name: "Force Multiplier", type: "ring", dlc: "tdh", verify: true, sources: [{ loc: "spark-shop", how: "Craft at Spark (the Decorum Cipher is also used for the Latent Heart panel)", alsoLocs: ["terminus-station"], mats: ["Decorum Cipher", "25 Alien Alloy"], craft: SPARK }] },
     { id: "mortal-coil", name: "Mortal Coil", type: "ring", dlc: "tdh", sources: [{ loc: "spark-shop", how: "Craft at Spark", mats: ["Fruit of Death", "25 Ancient Alloy"], craft: SPARK }] },
     { id: "ring-of-ashes", name: "Ring of Ashes", type: "ring", dlc: "tdh", sources: [{ loc: "spark-shop", how: "Craft at Spark", mats: ["Crimson King Coin (Losomn)", "25 Mythril Alloy"], craft: SPARK }] },
     { id: "strand-of-sinew", name: "Strand of Sinew", type: "ring", dlc: "tdh", sources: [{ loc: "spark-shop", how: "Craft at Spark", mats: ["Nightweaver Stone Doll (Losomn)", "25 Mythril Alloy"], craft: SPARK }] },

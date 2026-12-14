@@ -10,7 +10,9 @@
 //                 Places that are always reachable (Ward 13, random drops) don't make a choice show up on their own.
 //   items       – collectibles shown in the checklist
 //
-// Item sources:  { loc, how, steps[], needs[itemIds], comesWith, mats[], craft, choice }
+// Item sources:  { loc, how, steps[], needs[itemIds], comesWith, mats[], craft, choice, alsoLocs[], anyLocs[] }
+//   alsoLocs – other places that must all be in the same run (where the quest items for it are)
+//   anyLocs  – at least one of these places must be in the same run
 //   loc     – location id where it is obtained
 //   needs   – other checklist items you must own first
 //   comesWith – built-in mod: you get it together with this weapon

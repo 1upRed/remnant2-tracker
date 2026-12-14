@@ -98,7 +98,7 @@ function xtCanStill(run) {
       const ctx = ctxOf(r), s = statusIn(it, ctx);
       // only the ways that use this quest item count (the Repair Tool is also Warden starting gear, which has nothing to do with Memory Core II)
       const uses = it.sources.filter((x) => xtUses(x, q));
-      if (uses.length && !uses.some((x) => ctx.active.has(x.loc) && (x.alsoLocs || []).every((l) => ctx.active.has(l)))) {
+      if (uses.length && !uses.some((x) => srcInRun(x, ctx))) {
         if (uses.some((x) => DB.loc.get(x.loc).storylines.includes(r.storyline))) out.push({ q, it, ok: false, why: "the place for it didn't roll" });
         continue; // only in another storyline: this quest item can never get it
       }

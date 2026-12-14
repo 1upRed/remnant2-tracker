@@ -297,7 +297,7 @@ function viewSettings() {
   }).join("");
   return `
     <div class="page-head"><div><h1>Settings</h1><p>Your progress, which DLC you own, how it looks, and starting over.</p></div></div>
-
+    <div class="set-cols">
     ${svKnown() ? "" : progressHelp()}
     <section class="panel set-sect">
       <h2>Your Run Compass progress <span class="dim">(progress.json)</span></h2>
@@ -333,7 +333,7 @@ function viewSettings() {
       <p>${d ? `Run Compass ${d.test ? "test version " : ""}${esc(d.version)}${d.build ? ` (${esc(d.build)})` : ""}` : "Run Compass, browser version"} · <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a> </p>
       <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn small" href="${esc(rpBugUrl())}" target="_blank" rel="noopener">Report a problem</a><a class="btn small ghost" href="${REPO_URL}/issues/new?template=wrong-info.yml" target="_blank" rel="noopener">Report wrong info</a></div>
       <p class="dim" style="font-size:12.5px">Report a problem opens a GitHub issue that's filled in with your version, the page you're on and the last errors Run Compass noted. Nothing from your game save goes with it, and nothing is sent until you send the issue yourself.</p>
-    </section>`;
+    </section></div>`;
 }
 
 // ---------------------------------------------------------------- look: themes, colours, background
@@ -1519,7 +1519,7 @@ function viewHunt() {
     </div>`).join("");
   const wardBlock = ward.length ? `<div class="panel"><div class="section-title">No run needed: Ward 13, shops & unlocks (${ward.length})</div>
       <p class="dim">Bought, crafted or unlocked from the hub, or tied to difficulty or co-op conditions.</p>
-      ${ward.slice(0, 60).map((it) => huntItem(it, it.sources.find((s) => WARD_KINDS.has(DB.loc.get(s.loc).kind)))).join("")}
+      <div class="hunt-ward">${ward.slice(0, 60).map((it) => huntItem(it, it.sources.find((s) => WARD_KINDS.has(DB.loc.get(s.loc).kind)))).join("")}</div>
       ${ward.length > 60 ? `<p class="dim">…and ${ward.length - 60} more. Use the checklist for the rest.</p>` : ""}</div>` : "";
   return `
     <div class="page-head"><div><h1>Hunt</h1><p>Pick what you're after. Run Compass works out which storyline gets you the most of it and gives you the route.</p></div></div>

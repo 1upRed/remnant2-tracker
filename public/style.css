@@ -65,7 +65,7 @@ h3 { font-size: 15px; }
 .zoom span { font-size: 12px; color: var(--muted); min-width: 40px; text-align: center; }
 .save-state { font-size: 12px; color: var(--dim); min-width: 70px; text-align: right; }
 
-main { padding: 24px; max-width: 1500px; margin: 0 auto; }
+main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get the room: grids fill up, so there is less to scroll */
 
 /* ---------- shared bits ---------- */
 .bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
@@ -1388,3 +1388,15 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
 .br-r.last { color: #f0a196; }
 .br-r.done { background: var(--green-soft); color: var(--green); }
 .br-r.now { background: var(--red); color: #fff; }
+/* Tabs above a loadout (My loadout, Traits): a little room below, so they don't touch the boxes */
+.pb-goals { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+/* Wide screens: long single columns split up, so there is less to scroll */
+@media (min-width: 1700px) {
+  .set-cols { columns: 2; column-gap: 16px; }
+  .set-cols > * { break-inside: avoid; }
+  .hunt-ward { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+  .hunt-ward .hunt-item:nth-child(2) { border-top: 0; }
+  .tr-grid { grid-template-columns: 250px minmax(0, 7fr) minmax(0, 4fr); }
+  .tr-grid .tr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+}
+@media (min-width: 1500px) { .br-rounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); } }

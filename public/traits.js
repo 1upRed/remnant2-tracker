@@ -134,7 +134,7 @@ function trView() {
     <div class="page-head"><div><h1>Traits</h1><p>Where to put your trait points, for how you fight.</p></div></div>
     <div class="lo-top"><span class="muted">I fight with</span>${loStyleBar()}</div>
     <div class="pb-goals"><button class="type-tab ${cur ? "" : "on"}" data-act="lo-sel" data-id="now">Wearing now</button>${loadouts().map((l) => `<button class="type-tab ${l === cur ? "on" : ""}" data-act="lo-sel" data-id="${l.id}">${esc(l.name)}</button>`).join("")}</div>
-    <div class="lo-grid">
+    <div class="lo-grid tr-grid">
       <aside class="panel lo-side tr-side">
         <header><h2>Your points</h2></header>
         <div class="lo-rate"><b>${used}</b><span>of ${earned} points used${known ? "" : " (the most you can have)"}</span></div>

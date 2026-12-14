@@ -1400,3 +1400,10 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
   .tr-grid .tr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
 }
 @media (min-width: 1500px) { .br-rounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); } }
+/* Rare chance: items that need quest items from more than one random dungeon, and they all rolled */
+.rare-box { margin: 12px 0 6px; padding: 10px 12px 6px; border: 1px solid var(--gold); border-radius: 10px; background: linear-gradient(180deg, var(--gold-soft), transparent); box-shadow: 0 0 18px rgba(217, 169, 78, .12); }
+.rare-box p { margin: 2px 0 6px; color: var(--muted); font-size: 12.5px; }
+.rare-title { font: 700 13px var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.pill.rare { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); font-weight: 600; }
+.xt-chip.rare { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); font-weight: 600; }
+.kv.rare-kv { color: var(--gold); }

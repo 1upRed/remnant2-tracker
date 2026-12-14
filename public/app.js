@@ -603,6 +603,20 @@ function neededAt(locId, ctx) {
 /** This way of getting an item can be done in this run: its place rolled, and so did the places of the quest items it needs
     (alsoLocs: all of them, anyLocs: at least one, like the Core Booster that takes Memory Core II or the Decorum Cipher). */
 const srcInRun = (s, ctx) => ctx.active.has(s.loc) && (s.alsoLocs || []).every((l) => ctx.active.has(l)) && (!(s.anyLocs || []).length || s.anyLocs.some((l) => ctx.active.has(l)));
+/** A rare way of getting an item: it needs two or more places from the random pool in the same run, like the Pulse Rifle
+    (Memory Core II from the Dormant N'Erudian Facility and the Decorum Cipher from Terminus Station). */
+const POOL_KINDS = ["boss", "side", "world-event", "field", "event"];
+const rareParts = (s, story) => [s.loc, ...(s.alsoLocs || [])].filter((l) => POOL_KINDS.includes(DB.loc.get(l).kind) && !story.zones.includes(l));
+const rareSrc = (s, story) => rareParts(s, story).length >= 2;
+/** Items you still need that this run can give in such a rare way: [{ it, src }] */
+function rareHere(run, ctx) {
+  return visibleItems().filter((it) => it.world === run.world && !owned(it.id)).map((it) => {
+    const s = statusIn(it, ctx), src = ["available", "blocked"].includes(s.st) && s.sources.find((x) => rareSrc(x, ctx.story) && srcInRun(x, ctx));
+    return src ? { it, src } : null;
+  }).filter(Boolean);
+}
+/** What a rare way needs, in words: "Memory Core II (Dormant N'Erudian Facility) + Decorum Cipher (Terminus Station)" */
+const rareNeeds = (src) => (src.alsoLocs || []).map((l) => { const q = XT.quest.find((x) => x.loc === l && xtUses(src, x)); return `${q ? esc(wkPlain(q.name)) + " from " : ""}${esc(DB.loc.get(l).name)}`; }).join(" + ");
 /** Choices at active locations that are still open. Always-reachable spots (Ward 13, random drops) don't count on their own:
     the choice needs a place that actually rolled. A choice with "after" only shows once you have that item. */
 const ALWAYS_THERE = ["ward13", "random"];
@@ -1047,6 +1061,7 @@ function itemRow(it, s, locId, run) {
         ${run.saved && !(run.remind || {})[it.id] ? "" : `<button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>`}
         ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
       </div>` : ""}</div>
+    ${["available", "blocked"].includes(s.st) && run && (s.sources || []).some((x) => x.loc === locId && rareSrc(x, storyOf(run))) ? `<span class="pill rare" title="Needs quest items from more than one dungeon, and they all rolled this run">★ Rare chance</span>` : ""}
     ${(s.short || []).length ? `<span class="pill" title="It needs a quest item from there">Needs ${esc(s.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : STATUS_PILL[s.st] || ""}</div>`;
 }
 
@@ -1155,8 +1170,13 @@ function nextPanel(run, ctx) {
 
   const rem = remindsOf(run).map(([id, loc]) => miniItem(DB.item.get(id), `🔔 ${esc(DB.loc.get(loc)?.name || "Come back later")}`)).join("");
   const absentN = its.filter((it) => st.get(it.id).st === "absent").length;
+  const rare = rareHere(run, ctx);
+  const rareHtml = rare.length ? `<div class="rare-box"><div class="rare-title">★ Rare chance this run</div>
+      <p>${rare.length === 1 ? "This needs" : "These need"} quest items from more than one dungeon, and all of them rolled. That doesn't happen often, so get ${rare.length === 1 ? "it" : "them"} before you reroll.</p>
+      ${rare.map(({ it, src }) => miniItem(it, `${esc(DB.loc.get(src.loc).name)} · with ${rareNeeds(src)}`)).join("")}</div>` : "";
   return `<div class="row"><h2 style="margin:0">Next steps</h2></div>
     ${rem ? `<div class="next-group-title remind-title">🔔 Come back for</div>${rem}` : ""}
+    ${rareHtml}
     ${xtRun(run)}
     ${decideHtml ? `<div class="next-group-title">Choices ahead</div>${decideHtml}` : ""}
     ${split && avail.length ? part("Right here", split.here, "here-title") + part("Left behind", split.behind, "behind-title") + part("Further on", split.ahead) + part("Anywhere", split.any) + (split.town.length ? `<a class="next-town" href="#/ward13">Ward 13 <span>${plural(split.town.length, "item")} on its own page ›</span></a>` : "") : `<div class="next-group-title">Grab in this run (${avail.length})</div>
@@ -1273,6 +1293,7 @@ function itemModal(id) {
       ${s.steps ? `<ol>${s.steps.map((x) => `<li>${lk(x, id)}</li>`).join("")}</ol>` : ""}
       ${srcLink(s)}
       ${(s.needs || []).length ? `<div class="kv">You need first: ${s.needs.map((n) => itemChip(n)).join("")}</div>` : ""}
+      ${run && run.world === it.world && rareSrc(s, storyOf(run)) ? `<div class="kv rare-kv">★ Rare: needs ${rareNeeds(s)} in the same run. Both dungeons are random, so most runs don't have them together.</div>` : ""}
       ${(s.alsoLocs || []).length ? `<div class="kv">Also needs these in the same run: ${s.alsoLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
       ${(s.anyLocs || []).length ? `<div class="kv">Also needs one of these in the same run: ${s.anyLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
       ${s.comesWith ? `<div class="kv">Built into: ${itemChip(s.comesWith)}. It can't be taken off, so this is ticked and unticked together with the weapon.</div>` : ""}

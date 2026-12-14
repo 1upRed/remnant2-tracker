@@ -71,7 +71,17 @@ function xtQuestName(q, run) {
   const need = xtNeed(q), have = need && xtHave(run, q);
   return need && have && have < need ? `${q.name.replace(/\s*\(\d+\)$/, "")} ${have} / ${need}` : q.name;
 }
-const xtQuestChip = (q, run) => `<span class="xt-chip link ${run && xtGot(run, q) ? "got" : ""}" data-act="xt-quest" data-id="${q.id}" data-run="${run ? run.id : ""}">🗝 ${esc(xtQuestName(q, run))}${run && xtGot(run, q) ? " ✓" : ""}</span>`;
+const RARE_LOCS = new Set(); // places that hold a piece of a rare item, filled the first time it's needed
+/** The rare items this quest item opens in this run (it's one of the pieces they need): item names */
+function xtRareFor(q, run) {
+  if (!RARE_LOCS.size) for (const it of DB.items) for (const x of it.sources) if (rareParts(x, { zones: [] }).length >= 2) (x.alsoLocs || []).forEach((l) => RARE_LOCS.add(l));
+  if (!run || !q.loc || !RARE_LOCS.has(q.loc)) return [];
+  return rareHere(run, runCtx(run)).filter((x) => (x.src.alsoLocs || []).includes(q.loc) && xtUses(x.src, q)).map((x) => x.it.name);
+}
+const xtQuestChip = (q, run) => {
+  const rare = xtRareFor(q, run);
+  return `<span class="xt-chip link ${run && xtGot(run, q) ? "got" : ""} ${rare.length ? "rare" : ""}" data-act="xt-quest" data-id="${q.id}" data-run="${run ? run.id : ""}" ${rare.length ? `title="Needed for ${esc(rare.join(", "))}, a rare chance this run"` : ""}>${rare.length ? "★" : "🗝"} ${esc(xtQuestName(q, run))}${run && xtGot(run, q) ? " ✓" : ""}</span>`;
+};
 
 /** The "Also here" line of a place. */
 function xtHere(run, locId) {
@@ -128,11 +138,17 @@ function xtReroll(run) {
 
 /** Two small lines in Next steps: pickups that are left in this world, and the quest items you carry. */
 function xtRun(run) {
-  const left = Object.entries((run.saved && run.saved.pick) || {}).flatMap(([loc, p]) => Object.keys(XT_PICK).filter((k) => p[k] === false && DB.loc.has(loc))
-    .map((k) => `<span class="xt-chip link" data-act="go" data-href="#/run/${run.id}/${loc}" title="${XT_PICK[k][1]}">${XT_PICK[k][0]} ${esc(DB.loc.get(loc).name)}</span>`));
+  // what still lies in places of this run, per kind: "📖 Tomes of Knowledge still in: Phantom Wasteland, The Hatchery"
+  const picks = Object.entries((run.saved && run.saved.pick) || {}).filter(([loc]) => DB.loc.has(loc));
+  const left = Object.keys(XT_PICK).map((k) => {
+    const at = picks.filter(([, p]) => p[k] === false).map(([loc]) => loc);
+    if (!at.length) return "";
+    const what = k === "tome" ? (at.length === 1 ? "Tome of Knowledge" : "Tomes of Knowledge") : XT_PICK[k][1];
+    return `<div class="xt-line"><span>${XT_PICK[k][0]} ${what} still in</span>${at.map((loc) => `<span class="xt-chip link" data-act="go" data-href="#/run/${run.id}/${loc}" title="Open ${esc(DB.loc.get(loc).name)}">${esc(DB.loc.get(loc).name)}</span>`).join("")}</div>`;
+  }).join("");
   const carry = XT.quest.filter((q) => xtGot(run, q)).map((q) => xtQuestChip(q, run).replace(" got", "").replace(" ✓", ""));
   for (const g of xtCarry(run)) if (!XT.quest.some((q) => q.game.includes(g))) carry.push(`<span class="xt-chip">🗝 ${esc(xtWords(g.split("_").pop()))}</span>`); // one that isn't in the list
-  return `${left.length ? `<div class="xt-line"><span>Still to pick up</span>${left.join("")}</div>` : ""}
+  return `${left}
     ${carry.length ? `<div class="xt-line"><span>You carry</span>${carry.join("")}</div>` : ""}`;
 }
 

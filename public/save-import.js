@@ -849,17 +849,20 @@ let svSpot = null; // where we last saw you: { key, id, been, newer }
 function svHere(roll, mode) {
   return svSpot && svSpot.newer && svSpot.roll === `${svSeen.link.slot}:${mode}:${roll.rollId}` ? svSpot.newer : roll.at;
 }
-let svInRush = false, svRushKey = ""; // the game was in Boss Rush last time we looked, and what its rounds were
+let svRushAt = "", svRushKey = ""; // in Boss Rush mode: "rush" or "town" (Ward 13), last time we looked; and what its rounds were
 function svArrive(shown) {
   const mode = svMode(), roll = mode && svSeen.world[mode];
-  const rush = mode === "bossrush", started = rush && !svInRush;
-  svInRush = rush;
-  if (started && shown && svFadeOn() && svFree() && !/^#\/checklist\/bossrush/.test(location.hash)) {
-    svFade({ world: "bossrush", big: true, over: "Now playing", title: "Boss Rush" }, () => { location.hash = "#/checklist/bossrush"; });
-  }
-  const rk = rush ? JSON.stringify(svSeen.world.bossrush || null) : "";
-  if (!started && rk !== svRushKey && shown && /^#\/checklist\/bossrush/.test(location.hash)) svRender(); // a boss beaten: the page moves along
-  svRushKey = rk;
+  // Boss Rush only counts while you're actually in the game, not with the game closed or in the main menu
+  const br = mode === "bossrush" && svInWorld() ? svSeen.world.rush : null;
+  const where = !br ? "" : /ward_?13|town/i.test(svSeen.world.where || "") || br.rounds.every((r) => r.done) ? "town" : "rush";
+  const rk = JSON.stringify(br), page = location.hash;
+  if (where && where !== svRushAt && shown && svFadeOn() && svFree()) {
+    if (where === "rush" && !/^#\/checklist\/bossrush/.test(page))
+      svFade({ world: "bossrush", big: true, over: "Now playing", title: "Boss Rush" }, () => { location.hash = "#/checklist/bossrush"; });
+    else if (where === "town" && !/^#\/ward13/.test(page))
+      svFade({ world: "ward13", over: "Back in", title: "Ward 13" }, () => { location.hash = "#/ward13"; });
+  } else if (where === "rush" && rk !== svRushKey && shown && /^#\/checklist\/bossrush/.test(page)) svRender(); // a boss beaten: the page moves along
+  svRushAt = where; svRushKey = rk;
   if (!roll) return;
   const rollKey = `${svSeen.link.slot}:${mode}:${roll.rollId}`;
   const id = roll.at ? `${roll.at.place}/${roll.at.stone || ""}` : "";

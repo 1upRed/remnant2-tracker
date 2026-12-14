@@ -11,7 +11,7 @@ const brS = () => {
 function brLive() {
   if (typeof SV === "undefined" || !SV.worlds || !P.char || P.char === "m") return null;
   const w = SV.worlds.get(chSlot(P.char));
-  return (w && w.bossrush) || null;
+  return (w && w.rush) || null;
 }
 const brModeOf = (live) => (live && BR.modes.find((m) => m.rounds === live.rounds.length)) || null;
 const brMode = (live = brLive()) => brModeOf(live) || BR.modes.find((m) => m.id === brS().mode) || BR.modes[1];

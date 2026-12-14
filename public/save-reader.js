@@ -445,7 +445,9 @@
       active: ["campaign", "adventure", "bossrush"][save.objects[0].props.LastActiveRootSlot] || "campaign", // slot 2 is Boss Rush
       campaign: rolled(containers, "campaign"),
       adventure: rolled(containers, "adventure"),
-      bossrush: bossRush(save),
+      rush: bossRush(save), // not called "bossrush": that is the name of the mode, and world[mode] must stay campaign/adventure only
+      // the banner of where you are: in Boss Rush mode, this is how we can tell you're back in Ward 13
+      where: String(save.objects[0].props.LocationImage || "").split("/").pop().split(".")[0],
     };
   }
 

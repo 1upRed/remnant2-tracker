@@ -5,6 +5,8 @@
 //   storylines  – the campaign/adventure variants of this world
 //   locations   – zones, dungeons, events, special places
 //   choices     – decisions that lock out rewards for the rest of a run
+//                 after: an item id. The choice only shows once you have it (or a choice in this run gives it).
+//                 Places that are always reachable (Ward 13, random drops) don't make a choice show up on their own.
 //   items       – collectibles shown in the checklist
 //
 // Item sources:  { loc, how, steps[], needs[itemIds], comesWith, mats[], craft, choice }

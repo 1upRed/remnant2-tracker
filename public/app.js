@@ -595,10 +595,18 @@ function neededAt(locId, ctx) {
   });
 }
 
-/** Choices at active locations that are still open. */
+/** Choices at active locations that are still open. Always-reachable spots (Ward 13, random drops) don't count on their own:
+    the choice needs a place that actually rolled. A choice with "after" only shows once you have that item. */
+const ALWAYS_THERE = ["ward13", "random"];
+const choiceHere = (c, ctx) => c.locs.some((l) => ctx.active.has(l) && !ALWAYS_THERE.includes(DB.loc.get(l).kind));
+const choiceReady = (c, ctx) => !c.after || owned(c.after) || Object.entries(ctx.run.choices || {}).some(([cid, oid]) => {
+  const o = DB.choice.get(cid) && DB.choice.get(cid).options.find((x) => x.id === oid);
+  return o && o.gives.includes(c.after);
+});
 function openChoices(ctx) {
   return [...DB.choice.values()].filter((c) =>
-    c.world === ctx.run.world && !(ctx.run.choices || {})[c.id] && !(c.chanceKey && (ctx.run.absent || {})["k:" + c.chanceKey]) && c.locs.some((l) => ctx.active.has(l)) && dlcOn({ dlc: DB.loc.get(c.locs[0]).dlc }));
+    c.world === ctx.run.world && !(ctx.run.choices || {})[c.id] && !(c.chanceKey && (ctx.run.absent || {})["k:" + c.chanceKey])
+    && (choiceHere(c, ctx) || (c.after && owned(c.after) && c.locs.some((l) => ctx.active.has(l)))) && choiceReady(c, ctx) && dlcOn({ dlc: DB.loc.get(c.locs[0]).dlc }));
 }
 
 function choiceNeeds(c, ctx) {
@@ -1104,7 +1112,7 @@ function nextPanel(run, ctx) {
     const bests = counts.filter((x) => x.need.length === top);
     const others = counts.filter((x) => !bests.includes(x) && x.need.length);
     const advice = bests.length > 1
-      ? `Even split: each option gives ${plural(top, "item")} you need. Pick one; the other needs another run.`
+      ? `Even split: each option gives ${plural(top, "item")} you need. Pick one; ${bests.length > 2 ? "the others need" : "the other needs"} another run.`
       : `Best pick for you: <b style="color:var(--text)">${esc(bests[0].o.label)}</b> (${plural(top, "needed item")}).
         ${others.length ? `The other path keeps ${others.map((x) => plural(x.need.length, "item")).join(" / ")} for a later run.` : ""}`;
     return `<div class="step decide" data-act="go" data-href="#/run/${run.id}/${c.locs.find((l) => ctx.active.has(l))}" style="cursor:pointer">

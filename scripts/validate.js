@@ -37,6 +37,7 @@ for (const f of files) {
   }
   for (const c of w.choices) {
     for (const l of c.locs) if (!locs.has(l)) err(`choice ${c.id}: unknown location ${l}`);
+    if (c.after && !everyItem.has(c.after)) err(`choice ${c.id}: unknown item after ${c.after}`);
     for (const o of c.options) for (const g of o.gives) if (!items.has(g)) err(`choice ${c.id}/${o.id}: unknown item ${g}`);
   }
   for (const p of w.puzzles || []) {

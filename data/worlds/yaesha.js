@@ -240,6 +240,7 @@ module.exports = {
     },
     {
       id: "c-soulstone", locs: ["infested-abyss", "labyrinth"], title: "What to do with the Profane Soul Stone", verify: true,
+      after: "profane-soul-stone", // only a choice once you have it
       blurb: "Both conversions transform the amulet.",
       options: [
         { id: "keep", label: "Keep it", gives: ["profane-soul-stone"], text: "Stays a Profane Soul Stone." },

@@ -81,6 +81,9 @@ function xtHere(run, locId) {
   return bsHere(run, locId) + (chips.length ? `<div class="xt-line"><span>Also here</span>${chips.join("")}</div>` : "");
 }
 
+/** Does this way of getting an item use the quest item? ("Memory Core 2" and "Memory Core II" are the same thing) */
+const xtNorm = (x) => wkPlain(String(x)).toLowerCase().replace(/\bii\b/g, "2");
+const xtUses = (src, q) => (src.mats || []).some((m) => xtNorm(m).includes(xtNorm(q.name)));
 /** Before you reroll: what the quest items you carry can still get you, in every world of this campaign,
     or why not anymore (a choice you made, or the place didn't roll). */
 function xtCanStill(run) {
@@ -93,6 +96,12 @@ function xtCanStill(run) {
       const r = runs.find((x) => x.world === it.world);
       if (!r) { out.push({ q, it, ok: false, why: `${worldShort(it.world)} isn't in this campaign` }); continue; }
       const ctx = ctxOf(r), s = statusIn(it, ctx);
+      // only the ways that use this quest item count (the Repair Tool is also Warden starting gear, which has nothing to do with Memory Core II)
+      const uses = it.sources.filter((x) => xtUses(x, q));
+      if (uses.length && !uses.some((x) => ctx.active.has(x.loc) && (x.alsoLocs || []).every((l) => ctx.active.has(l)))) {
+        if (uses.some((x) => DB.loc.get(x.loc).storylines.includes(r.storyline))) out.push({ q, it, ok: false, why: "the place for it didn't roll" });
+        continue; // only in another storyline: this quest item can never get it
+      }
       if (s.st === "available" || s.st === "blocked") {
         const at = (s.sources || []).map((x) => x.loc).find((l) => ctx.active.has(l));
         out.push({ q, it, ok: true, run: r, at, why: s.st === "blocked" ? `first get ${s.missing.map((m) => (DB.item.get(m) || { name: m }).name).join(", ")}` : "" });
@@ -100,7 +109,8 @@ function xtCanStill(run) {
         const src = ctx.relevant(it).find((x) => x.choice && ctx.rejected.has(x.choice)), [cid] = src ? src.choice.split(":") : [];
         const c = cid && DB.choice.get(cid), o = c && c.options.find((x) => x.id === (r.choices || {})[cid]);
         out.push({ q, it, ok: false, why: o ? `you chose “${o.label}”` : "a choice you made closed it" });
-      } else out.push({ q, it, ok: false, why: s.st === "absent" ? "it wasn't there this time" : s.st === "elsewhere" ? "its storyline didn't roll" : "the place for it didn't roll" });
+      } else if (s.st !== "elsewhere") out.push({ q, it, ok: false, why: s.st === "absent" ? "it wasn't there this time" : "the place for it didn't roll" });
+      // "elsewhere": only in another storyline. Quest items reset every run, so this one can never get it: not worth a line
     }
   }
   return out;
@@ -129,13 +139,17 @@ function xtRun(run) {
 function xtQuestModal(id, runId) {
   const q = xtQuest(id), run = runId && getRun(runId), l = q.loc && DB.loc.get(q.loc);
   const got = run ? xtGot(run, q) : 0, fromSave = run && q.game.some((g) => xtCarry(run).includes(g));
-  const gives = q.gives.filter((g) => DB.item.has(g) && dlcOn(DB.item.get(g)));
+  const all = q.gives.filter((g) => DB.item.has(g) && dlcOn(DB.item.get(g)));
+  // in a run: what it can get you there, and apart from that what it does in another storyline (quest items reset every run)
+  const away = (g) => { const it = DB.item.get(g), r = run && campaignRuns(run).find((x) => x.world === it.world); return !!r && statusIn(it, runCtx(r)).st === "elsewhere"; };
+  const gives = all.filter((g) => !away(g)), other = all.filter(away);
   wkStep("xt-quest", id, q.name, runId || "");
   openModal(`<div class="row" style="flex-wrap:wrap"><span class="pill kind">Quest item</span><span class="pill">Resets every run</span>${got ? `<span class="pill">${(() => { const need = xtNeed(q) || q.game.length, have = xtNeed(q) ? xtHave(run, q) : got; return need > 1 && have < need ? `You have ${have} of ${need}` : "You have it"; })()}</span>` : ""}</div>
     <h1 style="margin-top:10px">🗝 ${esc(q.name)}</h1>
     <p class="muted">${lk(q.use, q.id)}</p>
     ${l ? `<p>Found in: <a href="#" data-act="xt-place" data-id="${l.id}">${esc(l.name)}</a></p>` : ""}
     ${gives.length ? `<div class="section-title">Can get you</div><div class="gives">${gives.map((g) => itemChip(g)).join(" ")}</div>` : ""}
+    ${other.length ? `<p class="dim">In another storyline it's also used for ${other.map((g) => itemChip(g)).join(" ")}. Quest items reset every run, so not with this one.</p>` : ""}
     <div class="modal-actions">${rpWrong(wkPlain(q.name), q.use || "")}<span class="spacer"></span>${run && !fromSave ? `<button class="btn small" data-act="xt-have" data-id="${q.id}" data-run="${run.id}">${got ? "I don't have it" : "I have it"}</button>` : ""}</div>${wkSpot("quest:" + id)}`);
   wkFillName("quest:" + id, wkPlain(q.name));
 }

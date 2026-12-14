@@ -606,12 +606,14 @@ const choiceReady = (c, ctx) => !c.after || owned(c.after) || Object.entries(ctx
 function openChoices(ctx) {
   return [...DB.choice.values()].filter((c) =>
     c.world === ctx.run.world && !(ctx.run.choices || {})[c.id] && !(c.chanceKey && (ctx.run.absent || {})["k:" + c.chanceKey])
+    && (c.alsoLocs || []).every((l) => ctx.active.has(l))
     && (choiceHere(c, ctx) || (c.after && owned(c.after) && c.locs.some((l) => ctx.active.has(l)))) && choiceReady(c, ctx) && dlcOn({ dlc: DB.loc.get(c.locs[0]).dlc }));
 }
 
 function choiceNeeds(c, ctx) {
-  // count still-needed items per option
-  return c.options.map((o) => ({ o, need: o.gives.filter((g) => { const it = DB.item.get(g); return it && dlcOn(it) && !owned(g) && !ctx.locked.has(g); }) }));
+  // count still-needed items per option, only the ones this run can actually give (the place for it rolled)
+  const here = (it, o) => it.sources.some((s) => (!s.choice || s.choice === `${c.id}:${o.id}`) && ctx.active.has(s.loc) && (s.alsoLocs || []).every((l) => ctx.active.has(l)));
+  return c.options.map((o) => ({ o, need: o.gives.filter((g) => { const it = DB.item.get(g); return it && dlcOn(it) && !owned(g) && !ctx.locked.has(g) && here(it, o); }) }));
 }
 
 /** Candidate locations from the random pool that would give needed items. */

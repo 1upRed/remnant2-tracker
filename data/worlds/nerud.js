@@ -70,7 +70,7 @@ const BASE = {
         { id: "refuse", label: "Refuse and fight him", gives: ["nebula", "nano-swarm"], text: "Spiced Bile → Nebula." },
         { id: "eaten", label: "Let him eat you (Metaphysical fight)", gives: ["gas-giant", "navigators-pendant"], text: "Acidic Jawbone → Gas Giant. Wear the Rusted Navigator's Pendant for the Navigator's Pendant." },
       ] },
-    { id: "c-echo", locs: ["talratha-refuge", "drzyr-replicator"], title: "The Shining Essence Echo",
+    { id: "c-echo", locs: ["talratha-refuge", "drzyr-replicator"], alsoLocs: ["talratha-refuge"], title: "The Shining Essence Echo",
       blurb: "Tal Ratha drops it. You can only use it once.",
       options: [
         { id: "custodian", label: "Give it to the Custodian", gives: ["siphon-heart"], text: "Siphon Heart relic." },
@@ -137,7 +137,7 @@ const BASE = {
     it("rusted-navigators-pendant", "Rusted Navigator's Pendant", "amulet", "astropaths-respite", "Found in Astropath's Respite"),
     it("samoflange", "Samoflange", "amulet", "tower-of-unseen", "Stellar-Powered Cell puzzle"),
     it("toxic-release-valve", "Toxic Release Valve", "amulet", "dormant-facility", "Room unlocked by the Biome-Control Glyph"),
-    it("void-idol", "Void Idol", "amulet", "drzyr-replicator", "Craft from the Shining Essence Echo", { src: { choice: "c-echo:replicator", mats: ["Shining Essence Echo"], craft: REPLICATOR } }),
+    it("void-idol", "Void Idol", "amulet", "drzyr-replicator", "Craft from the Shining Essence Echo, which only Tal Ratha drops", { src: { choice: "c-echo:replicator", alsoLocs: ["talratha-refuge"], mats: ["Shining Essence Echo"], craft: REPLICATOR } }),
     ...["Effluvium Enhancer", "Energy Diverter", "Range Finder"].map((name) =>
       it(name.toLowerCase().replace(/ /g, "-"), name, "amulet", "drzyr-replicator", "Craft at the Drzyr Replicator", { src: { craft: REPLICATOR } })),
     ...["Emergency Switch", "Inert Overcharger", "Kinetic Shield Exchanger", "Power Complex"].map((name) =>

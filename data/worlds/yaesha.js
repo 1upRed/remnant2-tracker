@@ -223,7 +223,7 @@ module.exports = {
   choices: [
     ...BASE.choices,
     {
-      id: "c-lydusa", locs: ["bloodless-throne", "goddess-rest"], title: "Which Lydusa ending",
+      id: "c-lydusa", locs: ["bloodless-throne", "goddess-rest"], alsoLocs: ["bloodless-throne"], title: "Which Lydusa ending",
       blurb: "You only get one of her boss items per run.",
       options: [
         { id: "throne", label: "Offer the Fractured Chalice at the Bloodless Throne", gives: ["monolith", "sandstorm"], text: "Normal fight → Eye of Lydusa → Monolith (long gun)." },
@@ -319,7 +319,7 @@ module.exports = {
     { id: "monolith", name: "Monolith", type: "weapon", sub: "Long Gun", dlc: "tfk",
       sources: [{ loc: "bloodless-throne", how: "Offer the Fractured Chalice and defeat Lydusa → Eye of Lydusa", choice: "c-lydusa:throne", mats: ["Eye of Lydusa", "7 Lumenite Crystal", "1000 Scrap"], craft: MCCABE }] },
     { id: "mirage", name: "Mirage", type: "weapon", sub: "Melee", dlc: "tfk",
-      sources: [{ loc: "goddess-rest", how: "Put the Cherished Fracture in Lydusa's chalice at Goddess's Rest, win the alternate fight → Blossoming Core", choice: "c-lydusa:goddess", mats: ["Cherished Fracture", "Blossoming Core"], craft: MCCABE,
+      sources: [{ loc: "goddess-rest", how: "Put the Cherished Fracture in Lydusa's chalice at Goddess's Rest, win the alternate fight → Blossoming Core", choice: "c-lydusa:goddess", alsoLocs: ["bloodless-throne"], mats: ["Cherished Fracture", "Blossoming Core"], craft: MCCABE,
         steps: ["Get the Cherished Fracture near the end of the DLC.", "Do NOT use the chalice at the Bloodless Throne.", "Place it in the chalice at Goddess's Rest to start the alternate final fight.", "Craft Mirage at McCabe with the Blossoming Core."] }] },
     { id: "thorn", name: "Thorn", type: "weapon", sub: "Long Gun", dlc: "tfk",
       sources: [{ loc: "ancient-canopy", how: "Leave the Kuri Kuri Egg, return after it hatches → Regurgitated Spiny Sac", choice: "c-kuri:leave", mats: ["Regurgitated Spiny Sac"], craft: MCCABE,
@@ -398,7 +398,7 @@ module.exports = {
 
     // ---------------- mods
     { id: "sandstorm", name: "Sandstorm", type: "mod", dlc: "tfk", sources: [{ loc: "bloodless-throne", how: "Comes with Monolith", comesWith: "monolith", choice: "c-lydusa:throne" }] },
-    { id: "cyclone", name: "Cyclone", type: "mod", dlc: "tfk", sources: [{ loc: "goddess-rest", how: "Comes with Mirage", comesWith: "mirage", choice: "c-lydusa:goddess" }] },
+    { id: "cyclone", name: "Cyclone", type: "mod", dlc: "tfk", sources: [{ loc: "goddess-rest", how: "Comes with Mirage", comesWith: "mirage", choice: "c-lydusa:goddess", alsoLocs: ["bloodless-throne"] }] },
     { id: "deadwood", name: "Deadwood", type: "mod", dlc: "tfk", sources: [{ loc: "ancient-canopy", how: "Comes with Thorn", comesWith: "thorn", choice: "c-kuri:leave" }] },
     { id: "power-stone", name: "Power Stone", type: "mod", dlc: "tfk", sources: [{ loc: "infested-abyss", how: "Comes with the Crystal Staff", comesWith: "crystal-staff" }] },
     { id: "abrasive-rounds", name: "Abrasive Rounds", type: "mod", dlc: "tfk", sources: [{ loc: "earthen-coliseum", how: "The Stonewarden → Pallid Lodestone", mats: ["Pallid Lodestone"], craft: MCCABE }] },

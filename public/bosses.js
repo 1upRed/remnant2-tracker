@@ -35,10 +35,14 @@ function bsWiki(b) {
 // the wiki's numbers: negative is extra damage, 100 is immune
 const bsEls = (els) => els.map(([n, v]) => v < 0 ? `<span class="xt-chip gold">takes ${-v}% more ${n}</span>` : v >= 100 ? `<span class="xt-chip">immune to ${n}</span>` : `<span class="xt-chip">resists ${v}% ${n}</span>`).join("");
 /** "How to fight", folded. At a place it's filled straight away (for the resistances too); in the Bosses tab when you open it. */
+const bsReady = new Map(); // boss id -> { html, els } once the wiki answered, so a redraw doesn't flash "Getting the fight…" again
 function bsFold(b, now = false) {
-  if (now) bsSoon(b.id);
-  return xtFold("bsf-" + b.id, "How to fight", `<div class="wk bs-fight" data-bs-fight="${b.id}"><p class="dim">Getting the fight from the wiki…</p></div>`);
+  const r = bsReady.get(b.id);
+  if (now && !r) bsSoon(b.id);
+  return xtFold("bsf-" + b.id, "How to fight", `<div class="wk bs-fight" data-bs-fight="${b.id}" ${r ? `data-done="1"` : ""}>${r ? r.html : `<p class="dim">Getting the fight from the wiki…</p>`}</div>`);
 }
+/** The weak and strong elements: the wiki's numbers when we have them, else what boss-data.js says. */
+const bsElsNow = (b) => { const r = bsReady.get(b.id); return r && r.els.length ? bsEls(r.els) : bsTags(b); };
 const bsWaiting = new Set();
 function bsSoon(id) { // after the page is drawn
   if (!bsWaiting.size) setTimeout(() => { const ids = [...bsWaiting]; bsWaiting.clear(); ids.forEach(bsFill); });
@@ -56,6 +60,7 @@ async function bsFill(id) {
     rpNote("note", `the wiki didn't answer (${(err && err.message) || err})`);
     html = `<p class="dim">The wiki didn't answer. <a class="lk" data-act="bs-again" data-id="${esc(id)}">Try again</a></p>`;
   }
+  if (w) bsReady.set(id, { html, els: w.els });
   for (const el of spots()) if (el.dataset.done !== "1") { el.innerHTML = html; if (w) el.dataset.done = "1"; }
   if (w && w.els.length) for (const el of document.querySelectorAll(`[data-bs-els="${id}"]`)) el.innerHTML = bsEls(w.els);
 }
@@ -73,7 +78,7 @@ document.addEventListener("click", (e) => {
 function bsHere(run, locId) {
   const bosses = BS.bosses.filter((b) => b.loc === locId && bsShown(b)), abs = BS.aberrations.filter((a) => a.loc === locId && DB.item.has(a.item));
   return bosses.map((b) => { const drops = bsDrops(b); return `<div class="bs-line bs-here"><span class="bs-mark">☠</span><div><b>${esc(b.name)}</b>${bsDone(b) ? ` <span class="pill" title="This character killed it before">✓ beaten</span>` : ""}${b.spot ? ` <span class="muted">Weak spot: ${esc(b.spot.charAt(0).toLowerCase() + b.spot.slice(1))}</span>` : ""}
-    <div class="xt-needs" data-bs-els="${b.id}">${bsTags(b)}</div>
+    <div class="xt-needs" data-bs-els="${b.id}">${bsElsNow(b)}</div>
     ${drops.length ? `<div class="xt-needs"><span class="muted">Still to get:</span> ${drops.map((it) => itemChip(it.id)).join("")}</div>` : ""}
     ${bsFold(b, true)}</div>${bsButton(b)}</div>`; }).join("")
     + abs.map((a) => `<div class="bs-line"><span class="bs-mark">✦</span><div><b>${esc(a.name)}</b> <span class="muted">aberration, drops</span> ${itemChip(a.item)}</div></div>`).join("");
@@ -84,7 +89,7 @@ function bsView() {
     const l = DB.loc.get(b.loc), drops = bsDrops(b);
     return `<div class="xt-row flat"><div class="xt-info"><b>${esc(b.name)}</b>${bsDone(b) ? ` <span class="pill" title="This character killed it before">✓ beaten</span>` : ""} <span class="xt-chip link" data-act="xt-place" data-id="${l.id}">⌖ ${esc(l.name)}</span> ${pillDlc(l)}
       <span>${b.spot ? `Weak spot: ${esc(b.spot.charAt(0).toLowerCase() + b.spot.slice(1))}` : "Weak spot not known yet."}</span>
-      <div class="xt-needs" data-bs-els="${b.id}">${bsTags(b)}</div>
+      <div class="xt-needs" data-bs-els="${b.id}">${bsElsNow(b)}</div>
       ${bsFold(b)}
       ${drops.length ? `<div class="xt-needs">Still to get here: ${drops.map((it) => itemChip(it.id)).join("")}${bsChoice(b) ? ` <span class="xt-chip gold link" data-act="xt-place" data-id="${l.id}" title="What you do here decides what you get">⚠ depends on your choice</span>` : ""}</div>` : ""}</div>${bsButton(b)}</div>`;
   };

@@ -427,7 +427,7 @@ function svNowHtml(run, full) {
   const row = (label, l) => (l.length ? `<div class="sv-diff"><span class="dim">${label} (${l.length})</span><div class="sv-names">${names(l)}</div></div>` : "");
   return `<div class="sv-now-head"><span class="sv-now-badge">${svInWorld() ? "Now in game" : "Last run"}</span>
       <div class="sv-now-main"><b>${where ? esc(where) : "Remnant 2"}</b>
-        <span class="dim">${[svSeen.char.archetypes.join(" / "), mode ? (mode === "campaign" ? "Campaign" : "Adventure") : "", roll ? roll.difficulty : "", `saved ${svAgo(svLast)}`].filter(Boolean).map(esc).join(" · ")}</span>${svInWorld() ? `<span class="sv-tip">Picked something up? Rest at a World Stone to see it here.</span>` : ""}</div>
+        <span class="dim">${[svSeen.char.archetypes.join(" / "), mode ? ({ campaign: "Campaign", adventure: "Adventure", bossrush: "Boss Rush" }[mode] || "") : "", roll ? roll.difficulty : "", `saved ${svAgo(svLast)}`].filter(Boolean).map(esc).join(" · ")}</span>${svInWorld() ? `<span class="sv-tip">Picked something up? Rest at a World Stone to see it here.</span>` : ""}</div>
       ${full ? "" : d.n ? `<a class="sv-mini" href="#/characters">${plural(d.n, "difference")}</a>` : `<span class="sv-same">✓ Same as your game</span>`}
       ${at && at.place === "Ward 13" && svInWorld() ? (/^#\/ward13/.test(location.hash) ? "" : `<a class="btn small" href="#/ward13">Show Ward 13 ›</a>`) : go ? (run && run.id === go.id ? (place && place.storylines.includes(go.storyline) ? `<a class="btn small ghost" href="#/run/${go.id}/${place.id}">Show ${esc(place.name)}</a>` : "") : `<a class="btn small" href="#/run/${go.id}${place && place.storylines.includes(go.storyline) ? "/" + place.id : ""}">${svInWorld() ? "Open this run" : "Open last run"} ›</a>`) : ""}${svFollowBtn()}</div>
     ${!full ? "" : svFeed.length ? `<ul class="sv-feed">${svFeed.slice(0, 3).map((f) => `<li><span class="dim">${new Date(f.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> ${esc(f.text)}</li>`).join("")}</ul>` : ""}
@@ -453,7 +453,7 @@ function svLastHtml(run) {
   const st = (DB.world.get(l.world)?.storylines || []).find((s) => s.id === l.story), wn = worldShort(l.world);
   return `<div class="sv-now-head"><span class="sv-now-badge">Last run</span>${l.key === "m" ? "" : chEmblem(l.key)}
     <div class="sv-now-main"><b>${esc(wn)}${st && st.name !== wn ? " · " + esc(st.name) : ""}</b>
-      <span class="dim">${[l.key === "m" ? "" : chInfo(l.key).name, l.mode ? (l.mode === "adventure" ? "Adventure" : "Campaign") : "", l.difficulty, l.place && l.place !== wn ? l.place : "", l.at ? `saved ${svAgo(l.at)}` : ""].filter(Boolean).map(esc).join(" · ")}</span></div>
+      <span class="dim">${[l.key === "m" ? "" : chInfo(l.key).name, l.mode ? ({ campaign: "Campaign", adventure: "Adventure", bossrush: "Boss Rush" }[l.mode] || "") : "", l.difficulty, l.place && l.place !== wn ? l.place : "", l.at ? `saved ${svAgo(l.at)}` : ""].filter(Boolean).map(esc).join(" · ")}</span></div>
     ${svLastButton()}${svFollowBtn()}</div>`;
 }
 /** Called while the character you play in game is at the top level. */
@@ -726,7 +726,7 @@ function svNowPossible(stuck, carried) {
 /** The place in this run where the game last saw you, or "". */
 function svAtLoc(run) {
   if (!run || !svSeen || !run.campaign || run.campaign !== svNowCampaign()) return "";
-  const mode = svMode(), roll = svSeen.world[mode], at = svHere(roll, mode);
+  const mode = svMode(), roll = svSeen.world[mode], at = roll && svHere(roll, mode);
   if (!at || !(at.world >= 0) || !roll.worlds[at.world]) return "";
   const x = svWorld(roll.worlds[at.world], mode);
   if (x.world !== run.world || x.story !== run.storyline) return "";
@@ -849,8 +849,17 @@ let svSpot = null; // where we last saw you: { key, id, been, newer }
 function svHere(roll, mode) {
   return svSpot && svSpot.newer && svSpot.roll === `${svSeen.link.slot}:${mode}:${roll.rollId}` ? svSpot.newer : roll.at;
 }
+let svInRush = false, svRushKey = ""; // the game was in Boss Rush last time we looked, and what its rounds were
 function svArrive(shown) {
   const mode = svMode(), roll = mode && svSeen.world[mode];
+  const rush = mode === "bossrush", started = rush && !svInRush;
+  svInRush = rush;
+  if (started && shown && svFadeOn() && svFree() && !/^#\/checklist\/bossrush/.test(location.hash)) {
+    svFade({ world: "bossrush", big: true, over: "Now playing", title: "Boss Rush" }, () => { location.hash = "#/checklist/bossrush"; });
+  }
+  const rk = rush ? JSON.stringify(svSeen.world.bossrush || null) : "";
+  if (!started && rk !== svRushKey && shown && /^#\/checklist\/bossrush/.test(location.hash)) svRender(); // a boss beaten: the page moves along
+  svRushKey = rk;
   if (!roll) return;
   const rollKey = `${svSeen.link.slot}:${mode}:${roll.rollId}`;
   const id = roll.at ? `${roll.at.place}/${roll.at.stone || ""}` : "";
@@ -915,7 +924,7 @@ function svGoThere(roll, mode, at, otherWorld) {
   }, () => { P.activeRun = run.id; save(); if (fl) render(); else location.hash = `#/run/${run.id}${fits ? "/" + l.id : ""}`; });
 }
 
-const SV_FADE_COLORS = { ward13: "#5b4b38", losomn: "#7a4a22", yaesha: "#2f5a2c", nerud: "#23506e", labyrinth: "#4a4570", "root-earth": "#6b2320" };
+const SV_FADE_COLORS = { bossrush: "#5a1c1c", ward13: "#5b4b38", losomn: "#7a4a22", yaesha: "#2f5a2c", nerud: "#23506e", labyrinth: "#4a4570", "root-earth": "#6b2320" };
 let svFading = null;
 /** The title card: a band across the middle of the screen, over the page you're taken to. then() changes the page first,
     so nothing big has to be redrawn while the card moves (a full-screen fade stuttered while the game was busy with the graphics card). */

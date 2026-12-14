@@ -410,15 +410,42 @@
     };
   }
 
+  // save_N.sav -> the Boss Rush this character is in: every round in order, which boss, and which are beaten.
+  // A run is a few "Run" quests of three rounds each (boss, boss, world boss), plus Annihilation at the end of the long ones.
+  // Each round is a horde dungeon quest, with the boss fight as its child, and the next round's dungeon as the fight's child.
+  function bossRush(save) {
+    const all = save.objects.flatMap((o) => (o.props.Blob && o.props.Blob.actors) || []);
+    const top = all.find((a) => /^Quest_BossRush_(?!Run)/.test(a.cls) && a.objects[0] && a.objects[0].props.SlotID === 2);
+    if (!top) return null;
+    const id = top.objects[0].props.ID, quests = [];
+    for (const a of all) { const p = a.objects[0] && a.objects[0].props; if (p && p.ID && p.ParentQuestID && a.cls !== "ZoneActor") quests.push({ cls: shortName(a.cls), p }); }
+    const kids = (q) => quests.filter((x) => x.p.ParentQuestID === q);
+    const done = (q) => String(q.p.QuestState || "").endsWith("Complete");
+    const code = (cls) => cls.replace(/^Quest_(Miniboss_|Boss_)?/, "").replace(/(_Dungeon)?_BR$/, "");
+    const rounds = [];
+    for (const run of kids(id).filter((x) => x.cls === "Quest_BossRush_Run").sort((a, b) => a.p.ID - b.p.ID)) {
+      let stage = kids(run.p.ID).find((x) => x.cls.endsWith("_Dungeon_BR"));
+      while (stage) {
+        const fight = kids(stage.p.ID).find((x) => x.cls.endsWith("_BR") && !x.cls.endsWith("_Dungeon_BR"));
+        rounds.push({ code: code((fight || stage).cls), done: fight ? done(fight) : false });
+        stage = fight && kids(fight.p.ID).find((x) => x.cls.endsWith("_Dungeon_BR"));
+      }
+    }
+    const last = kids(id).find((x) => x.cls === "Quest_RootEarth_TowerBoss_BR");
+    if (last) rounds.push({ code: "RootEarth_TowerBoss", done: done(last) });
+    return rounds.length ? { kind: shortName(top.cls), rounds } : null;
+  }
+
   // save_N.sav -> what rolled in this character's campaign and adventure
   function world(save) {
     const containers = new Map();
     for (const o of save.objects) if (o.props.Key && o.props.Blob && o.props.Blob.actors) containers.set(String(o.props.Key).replace(/^pc:/, ""), o.props.Blob);
     return {
       timePlayed: save.objects[0].props.TimePlayed || 0, // seconds
-      active: save.objects[0].props.LastActiveRootSlot === 1 ? "adventure" : "campaign",
+      active: ["campaign", "adventure", "bossrush"][save.objects[0].props.LastActiveRootSlot] || "campaign", // slot 2 is Boss Rush
       campaign: rolled(containers, "campaign"),
       adventure: rolled(containers, "adventure"),
+      bossrush: bossRush(save),
     };
   }
 

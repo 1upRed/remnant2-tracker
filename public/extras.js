@@ -3,7 +3,7 @@
    Achievements tabs of the checklist. Kept small on purpose. The lists are in extras-data.js. */
 const XT = window.EXTRAS;
 const XT_TABS = {
-  checklist: [["", "☑", "Items"], ["archetypes", "♜", "Archetypes"], ["bosses", "☠", "Bosses"], ["achievements", "★", "Achievements"], ["stats", "▤", "Stats"]],
+  checklist: [["", "☑", "Items"], ["archetypes", "♜", "Archetypes"], ["bosses", "☠", "Bosses"], ["bossrush", "⚔", "Boss Rush"], ["achievements", "★", "Achievements"], ["stats", "▤", "Stats"]],
   loadouts: [["", "⛨", "My loadout"], ["builds", "⚭", "Builds"], ["traits", "✚", "Traits"], ["prism", "◈", "Prism"]],
 };
 const XT_PICK = { tome: ["📖", "Tome of Knowledge"], sim: ["◆", "Simulacrum"] };
@@ -147,7 +147,7 @@ const xtHead = (id, title, text) => `${pageTabs("checklist", id)}<div class="pag
 const xtFold = (id, title, html) => `<details class="xt-fold" data-xt="${id}" ${xtOpen.has(id) ? "open" : ""}><summary>${title}</summary>${html}</details>`;
 const xtTick = (act, id, on, title) => `<button class="check ${on ? "on" : ""}" data-act="${act}" data-id="${id}" title="${title}">✓</button>`;
 function viewExtras(tab) {
-  return tab === "bosses" ? bsView() : tab === "achievements" ? xtAchievements() : tab === "stats" ? stView() : xtArchetypes();
+  return tab === "bosses" ? bsView() : tab === "bossrush" ? brView() : tab === "achievements" ? xtAchievements() : tab === "stats" ? stView() : xtArchetypes();
 }
 
 function xtArchetypes() {

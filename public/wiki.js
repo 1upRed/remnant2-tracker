@@ -161,10 +161,10 @@ function wkDoes(cut, type) {
 }
 
 /** Wiki text -> our own html. Everything is escaped first: nothing from the wiki ends up in the page as html. */
-function wkHtml(w, key = "wk") {
+function wkHtml(w, key = "wk", seen = null) { // seen: picture names already shown in this box, so each shows once
   const keep = [], token = (html) => `\u0001${keep.push(html) - 1}\u0002`, pics = [];
   let s = w.replace(/<!--[\s\S]*?-->/g, "").replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<references[^>]*\/?>/gi, "").replace(/__[A-Z]+__/g, "");
-  const file = (name, cap) => { const src = imgSrc("gg:" + name.trim()); if (!/\.(png|jpe?g|webp|gif)$/i.test(name.trim())) return ""; pics.push({ src, cap: cap || "", from: "wiki.gg" }); return ""; };
+  const file = (name, cap) => { const src = imgSrc("gg:" + name.trim()); if (!/\.(png|jpe?g|webp|gif)$/i.test(name.trim())) return ""; const k = name.trim().replace(/ /g, "_").toLowerCase(); if (seen) { if (seen.has(k)) return ""; seen.add(k); } pics.push({ src, cap: cap || "", from: "wiki.gg" }); return ""; };
   s = s.replace(/<gallery[^>]*>([\s\S]*?)<\/gallery>/gi, (all, body) => { for (const line of body.split("\n")) { const m = line.match(/^\s*(?:File:)?([^|]+\.\w+)\s*(?:\|(.*))?$/i); if (m) file(m[1], (m[2] || "").replace(/[[\]']/g, "")); } return ""; });
   s = s.replace(/\[\[(?:File|Image):([^|\]]+)((?:\|(?:[^[\]]|\[\[[^\]]*\]\])*)?)\]\]/gi, (all, name) => file(name, ""));
   s = s.replace(/\{\|[\s\S]*?\n\|\}/g, ""); // tables
@@ -230,7 +230,7 @@ function wkHtml(w, key = "wk") {
 const wkUrl = (title) => `https://remnant2.wiki.gg/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
 // credit as the wiki's license asks: where it's from, the license, and that it was shortened
 const wkCredit = (title) => `<p class="wk-credit">Shortened from <a target="_blank" rel="noopener" href="${esc(wkUrl(title))}">${esc(title)} on remnant2.wiki.gg ↗</a>, by the wiki's editors, under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0 ↗</a></p>`;
-const wkFold = (title, text, key) => { const h = text && wkHtml(text, key); return h ? `<details class="xt-fold"><summary>${title}</summary><div class="wk-text">${h}</div></details>` : ""; };
+const wkFold = (title, text, key, seen = null) => { const h = text && wkHtml(text, key, seen); return h ? `<details class="xt-fold"><summary>${title}</summary><div class="wk-text">${h}</div></details>` : ""; };
 /** What to do about a page: how to get it, or the walkthrough of a place. */
 const wkHow = (cut) => wkPart(cut, "acquisition", "obtaining", "how to obtain", "location", "locations", "walkthrough", "description");
 /** The empty spot in a box. It's filled as soon as the wiki answers. */
@@ -255,15 +255,15 @@ function wkFillItem(it) {
     const cut = wkCut(page.text), does = wkDoes(cut, it.type), el = document.getElementById("wkDoes");
     if (el && el.dataset.id === it.id && does) el.innerHTML = wkHtml(does);
     let html = "";
-    const how = wkHow(cut);
-    if (how) html += `<div class="wk-text">${wkHtml(how, "wk:" + it.id)}</div>`;
+    const how = wkHow(cut), seen = new Set(); // the item and what it's made of often show the same pictures (Mirage and Blossoming Core)
+    if (how) html += `<div class="wk-text">${wkHtml(how, "wk:" + it.id, seen)}</div>`;
     // what it's made of has its own way to get it
     const mats = [...new Set(it.sources.flatMap((s) => s.mats || []).map(wkPlain))].filter((m) => !/^(Scrap|Lumenite Crystal)$/.test(m) && !/ or /.test(m)).slice(0, 4);
     for (const m of mats) {
       const p = await wkPage(m).catch(() => null), h = p && wkHow(wkCut(p.text));
-      if (h) html += `<h3 class="wk-mat">Where to get ${wkA(wkNames().get(m) || { act: "wk", id: m }, m)}</h3><div class="wk-text">${wkHtml(h, "wk:" + m)}</div>`;
+      if (h) html += `<h3 class="wk-mat">Where to get ${wkA(wkNames().get(m) || { act: "wk", id: m }, m)}</h3><div class="wk-text">${wkHtml(h, "wk:" + m, seen)}</div>`;
     }
-    html += wkFold("Good to know", wkPart(cut, "notes"), "wkn:" + it.id);
+    html += wkFold("Good to know", wkPart(cut, "notes"), "wkn:" + it.id, seen);
     return (html ? `<div class="section-title">Full explanation</div>${html}` : "") + wkCredit(page.title);
   });
 }

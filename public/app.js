@@ -117,6 +117,7 @@ async function loadProgress() {
 let saveTimer = null;
 function save() {
   P.savedAt = Date.now();
+  if (typeof stTrack === "function") stTrack(); // the day each new item showed up, for Stats
   try { localStorage.setItem(STORE_KEY, JSON.stringify(P)); } catch { /* ignore */ }
   const st = $("#saveState");
   if (!serverSave) { st.textContent = "Saved in browser"; return; }
@@ -664,6 +665,7 @@ function render() {
   document.querySelectorAll("[data-nav]").forEach((el) => el.classList.toggle("active", el.dataset.nav === (view === "run" || view === "new" || view === "ward13" ? "runs" : view || "runs")));
   huntCache = null;
   document.body.classList.toggle("follow", view === "follow");
+  document.body.dataset.view = view || "runs"; // lets a page use the whole width of a big screen
   renderOverall();
   const el = $("#view");
   // remember where you were, so picking a place or ticking an item doesn't jump back to the top
@@ -809,16 +811,20 @@ function routeRow(run, ctx, l, sel, child = false) {
     <span class="need-count ${n ? "" : "zero"}">${n || "–"}</span></div>`;
 }
 
+/** Where an event is in this run, from the game save: the dungeon or area it spawned in (if that's part of the run). */
+const hostIn = (run, ctx, id) => { const h = ((run.saved && run.saved.host) || {})[id]; return h && h !== id && ctx.active.has(h) ? h : null; };
 function withChildren(run, ctx, l, sel) {
   const kids = [...DB.loc.values()].filter((x) => x.within === l.id && ctx.active.has(x.id));
-  return routeRow(run, ctx, l, sel) + kids.map((k) => routeRow(run, ctx, k, sel, true)).join("");
+  const events = run.locs.filter((id) => hostIn(run, ctx, id) === l.id && !kids.some((k) => k.id === id)).map((id) => DB.loc.get(id)).filter(Boolean);
+  const all = [...kids, ...events];
+  return all.length ? `<div class="route-host">${routeRow(run, ctx, l, sel)}<div class="route-kids">${all.map((k) => routeRow(run, ctx, k, sel, true)).join("")}</div></div>` : routeRow(run, ctx, l, sel);
 }
 
 function routePanel(run, ctx, sel) {
   const story = ctx.story;
   const L = (id) => DB.loc.get(id);
   const zones = story.zones.map((id) => (ctx.active.has(id) ? withChildren(run, ctx, L(id), sel) : svVeilRow(run, id))).join("");
-  const found = run.locs.map(L).filter((l) => l && !l.within);
+  const found = run.locs.map(L).filter((l) => l && !l.within && !hostIn(run, ctx, l.id)); // events inside a dungeon or area are listed under it
   const veiled = svHidden(run).filter((id) => !story.zones.includes(id) && !ctx.active.has(id) && ["boss", "side"].includes(L(id)?.kind));
   const found_html = found.length || veiled.length ? found.map((l) => withChildren(run, ctx, l, sel)).join("") + veiled.map((id) => svVeilRow(run, id)).join("")
     : `<div class="dim" style="padding:6px 10px;font-size:12.5px">${run.saved ? "Nothing yet. Dungeons and events show up here when you reach them." : "Nothing yet. Add dungeons, events and the world event as you find them."}</div>`;
@@ -909,13 +915,13 @@ function locationPanel(run, ctx, locId) {
   const items = visibleItems().filter((it) => it.world === run.world && it.sources.some((s) => s.loc === locId));
   const order = { available: 0, blocked: 1, absent: 2, "not-rolled": 3, locked: 4, elsewhere: 5, owned: 6 };
   const rows = items.map((it) => ({ it, s: statusIn(it, ctx) })).sort((a, b) => order[a.s.st] - order[b.s.st] || a.it.name.localeCompare(b.it.name));
-  const parent = l.within ? DB.loc.get(l.within) : null;
+  const host = !l.within && hostIn(run, ctx, locId), parent = l.within ? DB.loc.get(l.within) : host ? DB.loc.get(host) : null;
   return `
     <div class="loc-head">${locPic(l, "loc-pic")}<div style="flex:1">
       <div class="row"><span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span>${pillInj(l)}${l.biome ? `<span class="pill">${esc(l.biome)}</span>` : ""}${pillDlc(l)}${pillVerify(l)}</div>
       <h2 style="margin-top:8px">${esc(l.name)}</h2>${akaLine(l)}
       ${l.look ? `<p class="look"><b>What you'll see:</b> ${esc(l.look)}</p>` : ""}
-      <p>${l.look && l.blurb && /event\.?$|Injectable event|location\.$/i.test(l.blurb) ? "" : esc(l.blurb || "")}${parent ? ` <span class="dim">Part of ${esc(parent.name)}.</span>` : ""}</p>
+      <p>${l.look && l.blurb && /event\.?$|Injectable event|location\.$/i.test(l.blurb) ? "" : esc(l.blurb || "")}${parent ? ` <span class="dim">${host ? "This run it's inside" : "Part of"} <a class="lk" data-act="go" data-href="#/run/${run.id}/${parent.id}">${esc(parent.name)}</a>.</span>` : ""}</p>
     </div>
     <div class="row">
       ${isActive && !run.saved ? `<button class="btn small" data-act="toggle-done" data-id="${run.id}" data-loc="${l.id}">${(run.done || {})[l.id] ? "Mark not done" : "Mark done"}</button>` : ""}
@@ -992,6 +998,7 @@ function runSummary(run) {
     ${sect("✓ Got in this run", got, (it) => esc(TYPE[it.type].label.replace(/s$/, "")))}
     ${sect("Wasn't there this run", absent, (it) => "Try again in another run")}
     ${sect("Locked by a choice", locked, () => "Needs another run")}
+    ${(() => { const h = xtReroll(run); return h ? `<div class="sum-sect">${h}</div>` : ""; })()}
     ${choices ? `<div class="next-group-title">Choices you made</div><ul class="sum-choices">${choices}</ul>` : ""}
     ${randomLeft ? `<p class="dim">Plus ${plural(randomLeft, "random world drop")} you can still pick up anywhere in this world.</p>` : ""}
     ${notRolled.length ? `<p class="dim">${plural(notRolled.length, "more item")} in ${esc(ctx.story.name)} need places that didn't roll this time. <a href="#/hunt/${run.world}/${ctx.story.id}" data-close>See the Hunt route ›</a></p>` : ""}
@@ -1139,7 +1146,8 @@ function nextPanel(run, ctx) {
     ${locked.length ? `<div class="next-group-title">Locked this run (${locked.length})</div>
       <div class="dim" style="font-size:12px;margin-bottom:4px">Needs another run (reroll or adventure).</div>
       ${locked.map((it) => miniItem(it, "Locked by a choice")).join("")}` : ""}
-    ${absentN ? `<div class="dim" style="font-size:12px;margin-top:10px">${plural(absentN, "item")} marked as not there this run.</div>` : ""}`;
+    ${absentN ? `<div class="dim" style="font-size:12px;margin-top:10px">${plural(absentN, "item")} marked as not there this run.</div>` : ""}
+    ${xtReroll(run)}`;
 }
 
 // ---- checklist

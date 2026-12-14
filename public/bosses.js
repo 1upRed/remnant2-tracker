@@ -13,10 +13,69 @@ const bsButton = (b) => { const l = bsLoad(b.id); return `<button class="btn tin
 const bsDrops = (b) => visibleItems().filter((it) => !owned(it.id) && !builtInWeapon(it) && it.sources.some((s) => s.loc === b.loc));
 const bsChoice = (b) => [...DB.choice.values()].some((c) => c.locs.includes(b.loc) && c.options.filter((o) => o.gives.length).length > 1);
 
+// ---------------------------------------------------------------- how to fight them, from remnant2.wiki.gg (like the item explanations)
+const BS_WIKI = { kelroth: "The Amalgam Duo" }; // where a boss is on the wiki, if it's not simply its name
+const bsWikiHad = new Map(); // boss id -> Promise of { title, els, spot, fight }
+const BS_RES = [["bleed", "bleed_res"], ["fire", "fire_res"], ["shock", "shock_res"], ["acid", "corrosive_res"]];
+function bsWiki(b) {
+  if (bsWikiHad.has(b.id)) return bsWikiHad.get(b.id);
+  const job = (async () => {
+    const page = await wkPage(BS_WIKI[b.id] || b.name);
+    if (!page) return null;
+    const cut = wkCut(page.text), boxes = cut.boxes.filter((x) => x.kind === "creature");
+    const box = boxes.find((x) => svKey(x.p.name || "") === svKey(b.name)) || boxes[0];
+    const els = box ? BS_RES.map(([n, k]) => [n, parseFloat(box.p[k])]).filter(([, v]) => v && !isNaN(v)) : [];
+    const how = wkPart(cut, "strategy", "behavior", "tips"), notes = wkPart(cut, "notes", "notes & trivia");
+    return { title: page.title, els, fight: how && wkHtml(how + (notes ? "\n\n=== Good to know ===\n" + notes : ""), "bs:" + b.id) };
+  })();
+  bsWikiHad.set(b.id, job);
+  job.catch(() => bsWikiHad.delete(b.id)); // try again next time
+  return job;
+}
+// the wiki's numbers: negative is extra damage, 100 is immune
+const bsEls = (els) => els.map(([n, v]) => v < 0 ? `<span class="xt-chip gold">takes ${-v}% more ${n}</span>` : v >= 100 ? `<span class="xt-chip">immune to ${n}</span>` : `<span class="xt-chip">resists ${v}% ${n}</span>`).join("");
+/** "How to fight", folded. At a place it's filled straight away (for the resistances too); in the Bosses tab when you open it. */
+function bsFold(b, now = false) {
+  if (now) bsSoon(b.id);
+  return xtFold("bsf-" + b.id, "How to fight", `<div class="wk bs-fight" data-bs-fight="${b.id}"><p class="dim">Getting the fight from the wiki…</p></div>`);
+}
+const bsWaiting = new Set();
+function bsSoon(id) { // after the page is drawn
+  if (!bsWaiting.size) setTimeout(() => { const ids = [...bsWaiting]; bsWaiting.clear(); ids.forEach(bsFill); });
+  bsWaiting.add(id);
+}
+async function bsFill(id) {
+  const b = bsOf(id), spots = () => [...document.querySelectorAll(`[data-bs-fight="${id}"]`)];
+  if (!b || !spots().length) return;
+  let w = null, html;
+  try {
+    w = await bsWiki(b);
+    html = !w ? `<p class="dim">The wiki has no page for this boss.</p>`
+      : (w.fight ? `<div class="wk-text">${w.fight}</div>` : `<p class="dim">The wiki has no fight guide for this boss yet.</p>`) + wkCredit(w.title);
+  } catch (err) {
+    rpNote("note", `the wiki didn't answer (${(err && err.message) || err})`);
+    html = `<p class="dim">The wiki didn't answer. <a class="lk" data-act="bs-again" data-id="${esc(id)}">Try again</a></p>`;
+  }
+  for (const el of spots()) if (el.dataset.done !== "1") { el.innerHTML = html; if (w) el.dataset.done = "1"; }
+  if (w && w.els.length) for (const el of document.querySelectorAll(`[data-bs-els="${id}"]`)) el.innerHTML = bsEls(w.els);
+}
+// opening "How to fight" in the Bosses tab gets it; "Try again" asks the wiki once more
+document.addEventListener("toggle", (e) => { const k = e.target.dataset && e.target.dataset.xt; if (k && e.target.open && k.startsWith("bsf-")) bsFill(k.slice(4)); }, true);
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act=bs-again]");
+  if (!el) return;
+  e.preventDefault();
+  document.querySelectorAll(`[data-bs-fight="${el.dataset.id}"]`).forEach((x) => { x.innerHTML = `<p class="dim">Getting the fight from the wiki…</p>`; });
+  bsFill(el.dataset.id);
+});
+
 /** The line at a place in your run: who you meet there. */
 function bsHere(run, locId) {
   const bosses = BS.bosses.filter((b) => b.loc === locId && bsShown(b)), abs = BS.aberrations.filter((a) => a.loc === locId && DB.item.has(a.item));
-  return bosses.map((b) => `<div class="bs-line"><span class="bs-mark">☠</span><div><b>${esc(b.name)}</b>${b.spot ? ` <span class="muted">Weak spot: ${esc(b.spot.charAt(0).toLowerCase() + b.spot.slice(1))}</span>` : ""}${bsTags(b) ? `<div class="xt-needs">${bsTags(b)}</div>` : ""}</div>${bsButton(b)}</div>`).join("")
+  return bosses.map((b) => { const drops = bsDrops(b); return `<div class="bs-line bs-here"><span class="bs-mark">☠</span><div><b>${esc(b.name)}</b>${bsDone(b) ? ` <span class="pill" title="This character killed it before">✓ beaten</span>` : ""}${b.spot ? ` <span class="muted">Weak spot: ${esc(b.spot.charAt(0).toLowerCase() + b.spot.slice(1))}</span>` : ""}
+    <div class="xt-needs" data-bs-els="${b.id}">${bsTags(b)}</div>
+    ${drops.length ? `<div class="xt-needs"><span class="muted">Still to get:</span> ${drops.map((it) => itemChip(it.id)).join("")}</div>` : ""}
+    ${bsFold(b, true)}</div>${bsButton(b)}</div>`; }).join("")
     + abs.map((a) => `<div class="bs-line"><span class="bs-mark">✦</span><div><b>${esc(a.name)}</b> <span class="muted">aberration, drops</span> ${itemChip(a.item)}</div></div>`).join("");
 }
 
@@ -25,7 +84,8 @@ function bsView() {
     const l = DB.loc.get(b.loc), drops = bsDrops(b);
     return `<div class="xt-row flat"><div class="xt-info"><b>${esc(b.name)}</b>${bsDone(b) ? ` <span class="pill" title="This character killed it before">✓ beaten</span>` : ""} <span class="xt-chip link" data-act="xt-place" data-id="${l.id}">⌖ ${esc(l.name)}</span> ${pillDlc(l)}
       <span>${b.spot ? `Weak spot: ${esc(b.spot.charAt(0).toLowerCase() + b.spot.slice(1))}` : "Weak spot not known yet."}</span>
-      ${bsTags(b) ? `<div class="xt-needs">${bsTags(b)}</div>` : ""}
+      <div class="xt-needs" data-bs-els="${b.id}">${bsTags(b)}</div>
+      ${bsFold(b)}
       ${drops.length ? `<div class="xt-needs">Still to get here: ${drops.map((it) => itemChip(it.id)).join("")}${bsChoice(b) ? ` <span class="xt-chip gold link" data-act="xt-place" data-id="${l.id}" title="What you do here decides what you get">⚠ depends on your choice</span>` : ""}</div>` : ""}</div>${bsButton(b)}</div>`;
   };
   const ab = (a) => { const l = DB.loc.get(a.loc), it = DB.item.get(a.item); return `<div class="xt-row ${owned(a.item) ? "done" : ""}" data-act="item" data-id="${a.item}">${checkBox(a.item)}<div class="xt-info"><b>${esc(a.name)}</b><span>${esc(it.name)} · ${esc(l.name)}</span></div></div>`; };

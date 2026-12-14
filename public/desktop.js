@@ -7,10 +7,6 @@
     if (!b || !b.test) return;
     document.body.classList.add("test-build");
     document.title = "TEST · " + document.title;
-    const bar = document.createElement("div");
-    bar.className = "test-bar";
-    bar.textContent = `TEST VERSION ${b.version} · ${b.build} · separate progress, your real runs are not touched`;
-    document.body.prepend(bar);
   }).catch(() => { /* older app */ });
   // Checks at start, every hour while the app is open, and when you come back to the window
   // after a while. "Later" hides that version until the next start; a newer one still shows.

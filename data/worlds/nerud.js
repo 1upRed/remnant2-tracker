@@ -627,7 +627,7 @@ for (const l of module.exports.locations)
       "Wait until the drone at the very back walks into the hallway on the right, then run past it to the exit and grab both rings. The left and near-right drones must not be there at that moment; if they are, wait for the next round.",
     ],
     tip: "Each drone has its own timing, so every attempt is a little different (see the patrol map).",
-    images: ["gg:Security Drone Maze patrol paths.jpg", "gg:Security Drone Maze 03.jpg", "gg:Security Drone Maze 04.jpg", "gg:Security Drone Maze 05.jpg"] });
+    images: ["gg:Security Drone Maze patrol paths.jpg", "gg:Security Drone Maze map.jpg", "gg:Security Drone Maze 03.jpg", "gg:Security Drone Maze 04.jpg", "gg:Security Drone Maze 05.jpg"] });
 
   h.puzzle({ id: "p-rigol", loc: "logistics-bridge", title: "House Rigol glyph door", rewards: ["hyper-charger", "brazen-amalgam"],
     steps: [

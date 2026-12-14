@@ -336,6 +336,8 @@
     for (const key of containers.keys()) { const m = /^\/Game\/Zone_(\d+)_/.exec(key); if (m) been.add(+m[1]); }
     const zoneQuests = new Set(zones.map((z) => z.QuestID));
     const isDone = (e) => e.o.props.QuestState === "EQuestState::Complete";
+    // the little notes the game keeps on an event, like Flawless on the stealth event: only plain numbers, they can tell a choice
+    const notes = (e) => { const out = {}; for (const src of [e.o.props, (e.o.components || {}).Variables]) for (const [k, v] of Object.entries(src || {})) if (typeof v === "number" || typeof v === "bigint") out[k] = Number(v); return out; };
     const isTaken = (e) => ((e.o.components.Loot || {}).Spawns || []).some((s) => s && (s.props || s).Destroyed);
 
     const worlds = ids.map((qid, i) => {
@@ -369,11 +371,11 @@
           }
           const name = cleanEvent(e.cls);
           if (byQuest && /^Quest_Story/.test(name)) { w.story = name; w.storyDone = isDone(e); continue; }
-          if (byQuest) place.events.push({ name, done: isDone(e) });
+          if (byQuest) place.events.push({ name, done: isDone(e), notes: notes(e) });
           else if (/^Quest_Event_Trait/.test(name)) place.trait = { taken: isTaken(e) };
           else if (/Simulacrum/.test(name)) place.simulacrum = { taken: isTaken(e) };
           else if (/^Quest_Event_(Ring|Amulet)_/.test(name)) place.drops.push({ name: name.slice(12), taken: isTaken(e) });
-          else place.events.push({ name, done: isDone(e) });
+          else place.events.push({ name, done: isDone(e), notes: notes(e) });
         }
         w.places.push(place);
       }
@@ -402,6 +404,8 @@
       difficulty: ["", "Survivor", "Veteran", "Nightmare", "Apocalypse"][meta.props.Difficulty || 1] || "",
       rollId: meta.props.ID,
       carry: ((meta.components.RemnantPlayerInventory || {}).Items || []).filter((i) => !i.Hidden).map((i) => shortName(i.ItemBP).replace(/^Quest_Item_/, "")), // quest items
+      // how many of each: the game only writes Quantity when there's more than one
+      carryN: Object.fromEntries(((meta.components.RemnantPlayerInventory || {}).Items || []).filter((i) => !i.Hidden).map((i) => [shortName(i.ItemBP).replace(/^Quest_Item_/, ""), ((i.InstanceData && i.InstanceData.props) || {}).Quantity || 1])),
       worlds,
     };
   }

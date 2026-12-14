@@ -9,7 +9,7 @@ No more alt-tabbing to the wikis halfway through a dungeon, and no more finding 
 ## Why you'd want it
 
 - **Never miss what's in your run.** Remnant 2 rolls every world differently, hides items in secret rooms and locks rewards behind choices you can't undo. Run Compass knows what rolled in *your* world and shows what's still left, place by place.
-- **It does the bookkeeping.** Items you pick up get ticked, places get marked done, choices fill themselves in. You just play.
+- **It does the bookkeeping.** Items you pick up get ticked, places get marked done, and many choices fill themselves in. You just play.
 - **The answer is already open.** Puzzle solutions, which option of a choice gives you what, where to find a boss's weak spot, the full wiki explanation of an item: right there, without a browser.
 - **It helps you get stronger with what you have.** Loadouts, archetype builds and a step-by-step prism plan, based on the gear you actually own.
 - **No spoilers you didn't ask for.** Places you haven't been to stay blurred until you get there.
@@ -18,9 +18,9 @@ No more alt-tabbing to the wikis halfway through a dungeon, and no more finding 
 
 - **Reads your game save**: your storyline, the dungeons and events that rolled, which ring or amulet lies where, every item you own and the materials in your bag
 - **Live updates** (Windows app): pick something up or reach a new place, and Run Compass updates when the game saves. It opens the place you're at, with a title card showing its name
-- **Follow me**: one big page for a second screen. It shows where you are, what to get there, choices that matter and puzzle answers, and moves along with you
+- **Full screen**: one big page for a second screen. It shows where you are, what to get there, choices that matter and puzzle answers, and moves along with you
 - **Left-behind alerts**: walk out of a place with something still in it, and it tells you. Pick up the key item you were missing, and it tells you what you can get now
-- **Fills itself in**: places get marked done, and choices fill in when you get a reward that only one option gives
+- **Fills itself in**: places get marked done, and a choice fills in when the save shows what you did (like the Imposter King, the Fae Council and the stealth event) or when you get a reward that only one option gives. Any other choice you can click yourself
 - **Ward 13 page**: walk into the hub and it opens by itself. Everything you can still get there, by who gives it, and what McCabe can make right now from the materials in your bag
 - **All your characters**: each has its own items, runs, loadouts and hunt list, and you can compare who has what
 - **Read only**: your save is never changed, and it never leaves your PC. Run Compass doesn't touch the game itself
@@ -36,7 +36,7 @@ No more alt-tabbing to the wikis halfway through a dungeon, and no more finding 
 
 ## Beyond one run
 
-- **Checklist** of every weapon, armor set, ring, amulet, relic, mod, mutator and trait, plus tabs for **Archetypes** (how to unlock each one), **Bosses** (weak spots, what they drop, which aberrations drop a mutator) and **Achievements**
+- **Checklist** of every weapon, armor set, ring, amulet, relic, mod, mutator and trait, plus tabs for **Archetypes** (how to unlock each one), **Bosses** (weak spots, resistances, how to fight them, what they drop, which aberrations drop a mutator), **Achievements** and **Stats** (how far you are per world and per kind of item, and how your collection grows)
 - **Hunt**: mark items you want and get a route for the storyline that gives you the most of them
 - **Loadouts**: what your character wears, how strong that is for the way you fight, what you own that's better, and a saved loadout per boss
 - **Builds**: which two archetypes work well together for the way you fight, and which of your gear to wear with them
@@ -111,7 +111,7 @@ Open <http://localhost:3000>. Stop it with `Ctrl + C`.
 
 1. Open the **Characters** tab. The app finds your save by itself; in the browser version, click **Choose game save files…**.
 2. Click **Show this character**. Your runs and items are filled in.
-3. Play. With the Windows app open, the rest goes by itself. Got a second screen? Click **Follow me** and put that page next to the game. In the browser version, click **Update from game save** now and then.
+3. Play. With the Windows app open, the rest goes by itself. Got a second screen? Click **Full screen** and put that page next to the game. In the browser version, click **Update from game save** now and then.
 
 In a run, the number next to each place is how many items you still need there. Before a big decision, the **⚠ choice card** shows what each option gives.
 

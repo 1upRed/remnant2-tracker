@@ -1,5 +1,18 @@
 # What's new
 
+## Next version
+
+- Boss cards: wherever you meet a boss (the place box, your run and the Full screen page) you now see its weak spot, how much more or less damage it takes from bleed, fire, shock and acid, what you can still get there, and "How to fight": the wiki's strategy for that boss, shortened, with credit. The Bosses tab has the same for every boss.
+- Stats: a new tab under Checklist. How far you are per world and per kind of item (click a row to see what's missing), bosses beaten, achievements, what's new this week, and a line of how your collection grows with your latest finds. The game save doesn't say when you got something, so Run Compass starts counting from this version: what you have now is the starting point.
+- On a big screen, a run now uses the whole width, and the items of a place sit side by side, so you see them all without scrolling.
+- Before you reroll: at the end of Next steps and in the run Summary, Run Compass lists what the quest items you still carry can get you, in all worlds of your campaign, and where. Items they can't get you anymore are listed with the reason: a choice you made, or the place didn't roll.
+- Events inside a dungeon or area are now listed under it in your run, with a line that shows they belong together, and the event's page says "This run it's inside …". It comes from your game save, so it's always the place where the event actually rolled.
+- The Security Drone Maze (Stealth event) solution now has the map with the detailed route too.
+- More choices fill themselves in, straight from what the game notes in your save: the stealth event (getting caught once means no Burden of the Protector this run) and the Fae Council (whether you presented the dagger). The stealth one shows the moment you get caught, not only after you finish.
+- Quest items you need several of show how many you carry, like "Trinity Mementos 1 / 3", instead of always "(3)".
+- An item box shows each wiki picture once. Mirage showed the same three pictures twice, because its material has them too.
+- Follow me is now called Full screen, and it fills the screen right away. The "Exit full screen" button takes you out again, no need to press Esc.
+
 ## 1.5.1
 
 - Report a problem: in Settings, or Help → Report a problem in the app's menu. It opens a GitHub issue that's already filled in with your version, the last pages you opened and any errors since you opened the app. Nothing from your game save goes with it, and nothing is sent until you send the issue yourself.

@@ -3,7 +3,7 @@
    Achievements tabs of the checklist. Kept small on purpose. The lists are in extras-data.js. */
 const XT = window.EXTRAS;
 const XT_TABS = {
-  checklist: [["", "☑", "Items"], ["archetypes", "♜", "Archetypes"], ["bosses", "☠", "Bosses"], ["achievements", "★", "Achievements"]],
+  checklist: [["", "☑", "Items"], ["archetypes", "♜", "Archetypes"], ["bosses", "☠", "Bosses"], ["achievements", "★", "Achievements"], ["stats", "▤", "Stats"]],
   loadouts: [["", "⛨", "My loadout"], ["builds", "⚭", "Builds"], ["traits", "✚", "Traits"], ["prism", "◈", "Prism"]],
 };
 const XT_PICK = { tome: ["📖", "Tome of Knowledge"], sim: ["◆", "Simulacrum"] };
@@ -59,7 +59,19 @@ function xtGot(run, q) {
   const n = q.game.filter((g) => xtCarry(run).includes(g)).length;
   return n || (run && (run.quest || {})[q.id] ? q.game.length : 0);
 }
-const xtQuestChip = (q, run) => `<span class="xt-chip link ${run && xtGot(run, q) ? "got" : ""}" data-act="xt-quest" data-id="${q.id}" data-run="${run ? run.id : ""}">🗝 ${esc(q.name)}${run && xtGot(run, q) ? " ✓" : ""}</span>`;
+/** Quest items you need more of, like "Trinity Mementos (3)": how many you carry now, out of how many. */
+const xtNeed = (q) => +((/\((\d+)\)$/.exec(q.name) || [])[1] || 0);
+function xtHave(run, q) {
+  if (!run || !xtGot(run, q)) return 0;
+  if (!q.game.some((g) => xtCarry(run).includes(g))) return xtNeed(q); // ticked by hand
+  if (q.game.length > 1) return q.game.filter((g) => xtCarry(run).includes(g)).length; // separate pieces, like the dolls
+  return (campaignOf(run).carryN || {})[q.game[0]] || 1; // one stack, like the coins
+}
+function xtQuestName(q, run) {
+  const need = xtNeed(q), have = need && xtHave(run, q);
+  return need && have && have < need ? `${q.name.replace(/\s*\(\d+\)$/, "")} ${have} / ${need}` : q.name;
+}
+const xtQuestChip = (q, run) => `<span class="xt-chip link ${run && xtGot(run, q) ? "got" : ""}" data-act="xt-quest" data-id="${q.id}" data-run="${run ? run.id : ""}">🗝 ${esc(xtQuestName(q, run))}${run && xtGot(run, q) ? " ✓" : ""}</span>`;
 
 /** The "Also here" line of a place. */
 function xtHere(run, locId) {
@@ -67,6 +79,41 @@ function xtHere(run, locId) {
   const chips = Object.keys(XT_PICK).filter((k) => k in pick).map((k) => `<span class="xt-chip ${pick[k] ? "got" : ""}" title="${pick[k] ? "You picked it up in this run" : "Lies somewhere in this area in this run"}">${XT_PICK[k][0]} ${XT_PICK[k][1]}${pick[k] ? " ✓" : ""}</span>`);
   chips.push(...XT.quest.filter((q) => q.loc === locId).map((q) => xtQuestChip(q, run)));
   return bsHere(run, locId) + (chips.length ? `<div class="xt-line"><span>Also here</span>${chips.join("")}</div>` : "");
+}
+
+/** Before you reroll: what the quest items you carry can still get you, in every world of this campaign,
+    or why not anymore (a choice you made, or the place didn't roll). */
+function xtCanStill(run) {
+  const runs = campaignRuns(run), ctxs = new Map(), ctxOf = (r) => ctxs.get(r) || ctxs.set(r, runCtx(r)).get(r);
+  const out = [];
+  for (const q of XT.quest.filter((x) => xtGot(run, x))) {
+    for (const id of q.gives) {
+      const it = DB.item.get(id);
+      if (!it || !dlcOn(it) || owned(id)) continue;
+      const r = runs.find((x) => x.world === it.world);
+      if (!r) { out.push({ q, it, ok: false, why: `${worldShort(it.world)} isn't in this campaign` }); continue; }
+      const ctx = ctxOf(r), s = statusIn(it, ctx);
+      if (s.st === "available" || s.st === "blocked") {
+        const at = (s.sources || []).map((x) => x.loc).find((l) => ctx.active.has(l));
+        out.push({ q, it, ok: true, run: r, at, why: s.st === "blocked" ? `first get ${s.missing.map((m) => (DB.item.get(m) || { name: m }).name).join(", ")}` : "" });
+      } else if (s.st === "locked") {
+        const src = ctx.relevant(it).find((x) => x.choice && ctx.rejected.has(x.choice)), [cid] = src ? src.choice.split(":") : [];
+        const c = cid && DB.choice.get(cid), o = c && c.options.find((x) => x.id === (r.choices || {})[cid]);
+        out.push({ q, it, ok: false, why: o ? `you chose “${o.label}”` : "a choice you made closed it" });
+      } else out.push({ q, it, ok: false, why: s.st === "absent" ? "it wasn't there this time" : s.st === "elsewhere" ? "its storyline didn't roll" : "the place for it didn't roll" });
+    }
+  }
+  return out;
+}
+function xtReroll(run) {
+  const list = xtCanStill(run);
+  if (!list.length) return "";
+  const yes = list.filter((x) => x.ok), no = list.filter((x) => !x.ok);
+  const sub = (x) => `🗝 ${esc(xtQuestName(x.q, run))} · ${x.ok ? [x.at && esc(DB.loc.get(x.at).name), x.run !== run && esc(worldShort(x.run.world)), x.why && esc(x.why)].filter(Boolean).join(" · ") : esc(x.why)}`;
+  return `<div class="next-group-title">Before you reroll</div>
+    <div class="dim" style="font-size:12px;margin-bottom:4px">${yes.length ? "What you carry can still get you, in all worlds of this campaign." : "What you carry can't get you anything new anymore this campaign."}</div>
+    ${yes.map((x) => miniItem(x.it, sub(x))).join("")}
+    ${no.length ? `<div class="xt-gone">${yes.length ? `<div class="dim" style="font-size:12px;margin:8px 0 4px">Not anymore this campaign</div>` : ""}${no.map((x) => miniItem(x.it, sub(x))).join("")}</div>` : ""}`;
 }
 
 /** Two small lines in Next steps: pickups that are left in this world, and the quest items you carry. */
@@ -84,7 +131,7 @@ function xtQuestModal(id, runId) {
   const got = run ? xtGot(run, q) : 0, fromSave = run && q.game.some((g) => xtCarry(run).includes(g));
   const gives = q.gives.filter((g) => DB.item.has(g) && dlcOn(DB.item.get(g)));
   wkStep("xt-quest", id, q.name, runId || "");
-  openModal(`<div class="row" style="flex-wrap:wrap"><span class="pill kind">Quest item</span><span class="pill">Resets every run</span>${got ? `<span class="pill">${q.game.length > 1 && got < q.game.length ? `You have ${got} of ${q.game.length}` : "You have it"}</span>` : ""}</div>
+  openModal(`<div class="row" style="flex-wrap:wrap"><span class="pill kind">Quest item</span><span class="pill">Resets every run</span>${got ? `<span class="pill">${(() => { const need = xtNeed(q) || q.game.length, have = xtNeed(q) ? xtHave(run, q) : got; return need > 1 && have < need ? `You have ${have} of ${need}` : "You have it"; })()}</span>` : ""}</div>
     <h1 style="margin-top:10px">🗝 ${esc(q.name)}</h1>
     <p class="muted">${lk(q.use, q.id)}</p>
     ${l ? `<p>Found in: <a href="#" data-act="xt-place" data-id="${l.id}">${esc(l.name)}</a></p>` : ""}
@@ -100,7 +147,7 @@ const xtHead = (id, title, text) => `${pageTabs("checklist", id)}<div class="pag
 const xtFold = (id, title, html) => `<details class="xt-fold" data-xt="${id}" ${xtOpen.has(id) ? "open" : ""}><summary>${title}</summary>${html}</details>`;
 const xtTick = (act, id, on, title) => `<button class="check ${on ? "on" : ""}" data-act="${act}" data-id="${id}" title="${title}">✓</button>`;
 function viewExtras(tab) {
-  return tab === "bosses" ? bsView() : tab === "achievements" ? xtAchievements() : xtArchetypes();
+  return tab === "bosses" ? bsView() : tab === "achievements" ? xtAchievements() : tab === "stats" ? stView() : xtArchetypes();
 }
 
 function xtArchetypes() {

@@ -1,5 +1,5 @@
 "use strict";
-/* Follow me: one big page for a second screen. It shows where you are in the game and what to do there, and goes along by itself. */
+/* Full screen: one big page for a second screen. It shows where you are in the game and what to do there, and goes along by itself. */
 const flShown = new Set(); // puzzles that were opened for you once
 function flNow() {
   const live = svSeen && P.char === "s" + svSeen.link.slot ? svNowRun() : null, last = P.lastRun && P.lastRun.key === P.char ? P.lastRun : null;
@@ -16,7 +16,7 @@ function flView() {
   const { run, loc, town } = flNow();
   const bar = `<div class="fl-bar"><span class="sv-now-badge fl-badge ${svInWorld() ? "on" : ""}">${svInWorld() ? "Now in game" : svGame ? "Main menu" : "Last run"}</span>
     ${run ? `<b>${esc(worldShort(run.world))}</b>${storyOf(run).name !== worldShort(run.world) ? `<span>${esc(storyOf(run).name)}</span>` : ""}` : ""}<span class="dim" id="flAgo">${flAgo()}</span>
-    <span class="spacer"></span><button class="btn small ghost" data-act="fl-full">Full screen</button><button class="btn small" data-act="fl-close">Close</button></div>`;
+    <span class="spacer"></span><button class="btn small ghost" data-act="fl-full">${document.fullscreenElement ? "Exit full screen" : "Full screen"}</button><button class="btn small" data-act="fl-close">Close</button></div>`;
   if (!run) return `<div class="fl">${bar}<div class="fl-empty"><h1>No run yet</h1><p>Load a character in Remnant 2, and this page follows you.</p></div></div>`;
 
   const ctx = runCtx(run), L = (id) => DB.loc.get(id), l = loc && L(loc);
@@ -79,11 +79,15 @@ function flClose() {
   if (document.fullscreenElement) document.exitFullscreen();
   location.hash = run ? `#/run/${run.id}${loc ? "/" + loc : ""}` : "#/runs";
 }
+const flFull = (on) => (on ? document.documentElement.requestFullscreen() : document.fullscreenElement ? document.exitFullscreen() : Promise.resolve()).catch(() => {});
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act^=fl-]");
   if (!el) return;
+  e.preventDefault();
   if (el.dataset.act === "fl-close") flClose();
-  else if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen().catch(() => {});
+  else if (el.dataset.act === "fl-go-full") { location.hash = "#/follow"; flFull(true); } // the button on other pages: open the page and fill the screen
+  else flFull(!document.fullscreenElement);
 });
+// the button always says what it does now, also after Esc or F11
+document.addEventListener("fullscreenchange", () => { const b = document.querySelector("[data-act=fl-full]"); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && /^#\/follow/.test(location.hash) && $("#modal").hidden && !svFading && !document.fullscreenElement) flClose(); });

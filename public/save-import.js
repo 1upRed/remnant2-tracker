@@ -88,7 +88,7 @@ function svWorld(w, mode) {
   if (!world) return { unknown: w.story || w.category || w.part };
   const wid = world.world.id, st = world.storylines.find((s) => s.id === story);
   const fits = (id) => { const l = DB.loc.get(id); return l && l.world === wid && l.storylines.includes(story); };
-  const out = { world: wid, story, name: st.name, dlc: st.dlc, visited: w.visited, locs: new Set(), hidden: new Set(), inside: {}, done: new Set(), choices: {}, drops: [], pick: {}, unknown: [], finished: w.storyDone, been: new Set(), busy: new Set(), took: [] };
+  const out = { world: wid, story, name: st.name, dlc: st.dlc, visited: w.visited, locs: new Set(), hidden: new Set(), inside: {}, host: {}, done: new Set(), choices: {}, drops: [], pick: {}, unknown: [], finished: w.storyDone, been: new Set(), busy: new Set(), took: [] };
   out.took = (w.took || []).map((x) => SAVE_MAP.items[x.toLowerCase()]).filter((x) => DB.item.has(x));
   if (wid === "labyrinth" && w.visited) for (const z of st.zones) out.been.add(z);
   for (const p of w.places) {
@@ -99,7 +99,7 @@ function svWorld(w, mode) {
     if (svSurprise() && !p.visited) { // not been here yet: remember it's there, but tell nothing
       if (place && fits(place.id)) out.hidden.add(place.id);
       const ev = p.events.flatMap((e) => (SAVE_MAP.events[e.name] || []).filter(fits));
-      for (const l of ev) out.hidden.add(l);
+      for (const l of ev) { out.hidden.add(l); if (place && fits(place.id) && l !== place.id) out.host[l] = place.id; }
       if (place) out.inside[place.id] = { locs: ev, pick, drops: p.drops.map((d) => ({ item: SAVE_MAP.items[d.name.toLowerCase()], loc: place.id, place: p.name, taken: d.taken })).filter((d) => DB.item.has(d.item)) };
       continue;
     }
@@ -112,11 +112,12 @@ function svWorld(w, mode) {
     else if (wid !== "labyrinth") out.unknown.push(p.name);
     for (const e of p.events) {
       const ids = (SAVE_MAP.events[e.name] || []).filter(fits);
-      ids.forEach((id) => { out.locs.add(id); if (p.visited) out.been.add(id); });
+      ids.forEach((id) => { out.locs.add(id); if (p.visited) out.been.add(id); if (place && fits(place.id) && id !== place.id) out.host[id] = place.id; }); // host: the dungeon or area the event is in
       if (!ids.length && !place && !SAVE_MAP.ignore.includes(e.name)) out.unknown.push(e.name);
       if (!ids.length && place && /^Quest_Injectable/.test(e.name) && !SAVE_MAP.ignore.includes(e.name)) out.unknown.push(e.name);
       if (e.done && place && /^Quest_(Boss|Miniboss|SideD|RootEarth)/.test(e.name)) out.done.add(place.id);
       if (e.done && SAVE_MAP.choices[e.name]) out.choices[SAVE_MAP.choices[e.name][0]] = SAVE_MAP.choices[e.name][1];
+      for (const [ev, when, c, o] of SAVE_MAP.choiceNotes || []) if (ev === e.name && Object.entries(when).every(([k, v]) => (e.notes || {})[k] === v)) out.choices[c] = o;
       if (e.done && e.name === "Quest_RootEarth_TowerBoss") out.finished = true;
     }
     for (const d of p.drops) {
@@ -235,7 +236,7 @@ function svApplyMode(mode, live = false) {
     const x = worlds[0], wn = worldShort(x.world);
     P.campaigns[cid] = { name: `Run ${Object.keys(P.campaigns).length + 1} · ${x.name === wn ? wn : `${wn} · ${x.name}`}`, created: now };
   }
-  P.campaigns[cid] = { ...P.campaigns[cid], save: key, kind: mode, carry: SV.worlds.get(SV.slot)[mode].carry, difficulty: SV.worlds.get(SV.slot)[mode].difficulty, unseen: svWorlds(mode).filter((x) => !x.visited && !svOpenedWorld(mode, x)).map((x) => x.story) };
+  P.campaigns[cid] = { ...P.campaigns[cid], save: key, kind: mode, carry: SV.worlds.get(SV.slot)[mode].carry, carryN: SV.worlds.get(SV.slot)[mode].carryN, difficulty: SV.worlds.get(SV.slot)[mode].difficulty, unseen: svWorlds(mode).filter((x) => !x.visited && !svOpenedWorld(mode, x)).map((x) => x.story) };
   let places = 0, current = null;
   const found = []; // places that were a surprise until now
   if (svSurprise()) for (const x of svWorlds(mode)) if (!x.visited && !svOpenedWorld(mode, x)) // added by an older version, or before surprises were switched on
@@ -259,7 +260,7 @@ function svApplyMode(mode, live = false) {
     if (was.hidden) for (const l of was.hidden) if (!x.hidden.has(l)) { found.push(l); svFresh.set(run.id + l, Date.now()); }
     for (const l of x.locs) if (!run.locs.includes(l) && !old(prev.locs, l)) { run.locs.push(l); places++; }
     const beaten = x.finished || (x.world === "labyrinth" && worlds.slice(i + 1).some((y) => y.visited)); // the Labyrinth is behind you once you've reached a world after it
-    run.saved = { slot: SV.slot, mode, at: now, been: [...x.been], drops: x.drops, pick: x.pick, locs: [...x.locs], done: prev.done || [], finished: beaten, hidden, seen: was.seen || [], inside: x.inside };
+    run.saved = { slot: SV.slot, mode, at: now, been: [...x.been], drops: x.drops, pick: x.pick, locs: [...x.locs], done: prev.done || [], finished: beaten, hidden, seen: was.seen || [], inside: x.inside, host: x.host };
     for (const l of run.saved.seen) if (x.inside[l]) { run.saved.drops = [...run.saved.drops, ...x.inside[l].drops]; run.saved.pick = { ...run.saved.pick, [l]: x.inside[l].pick }; } // clicked open by hand
     if (beaten && !prev.finished) run.finished = true;
     for (const [c, o] of Object.entries({ ...svGuess(run, x), ...x.choices })) if (!run.choices[c] && !(run.notAuto || {})[c]) { // what you filled in yourself wins
@@ -445,7 +446,7 @@ function svLastRun() {
 }
 const svIsLast = (rs, key = P.char) => { const l = !svInWorld() && svLastRun(); return !!l && l.key === key && rs.some((r) => r.id === l.run); };
 const svLastButton = () => { const l = svLastRun(); return l ? `<button class="btn small" data-act="ch-use" data-id="${l.key}" data-run="${l.run}">Open last run ›</button>` : ""; };
-const svFollowBtn = () => `<a class="btn small primary" href="#/follow" title="One big page that goes along with you. Nice on a second screen">Follow me</a>`;
+const svFollowBtn = () => `<a class="btn small primary" href="#/follow" data-act="fl-go-full" title="One big page that goes along with you. Nice on a second screen">Full screen</a>`;
 function svLastHtml(run) {
   const l = !run && svLastRun();
   if (!l) return "";

@@ -21,7 +21,32 @@ function updateFrom(release, current) {
   return { version: release.tag_name.replace(/^v/, ""), notes: String(release.body || "").trim().slice(0, 4000), url };
 }
 
+// When GitHub's API says no (it allows 60 questions an hour per internet connection), the update check
+// falls back to the normal website: github.com/<repo>/releases/latest sends you on to the newest release,
+// so the version is in the address it ends up at. These turn what the website gives into the same shape as the API's answer.
+/** ".../releases/tag/v1.6.0" -> "v1.6.0", or "" */
+function tagFromUrl(url) {
+  const m = /\/releases\/tag\/(v?\d+\.\d+\.\d+)\/?$/.exec(String(url || ""));
+  return m ? m[1] : "";
+}
+/** The part of CHANGELOG.md for one version (same as scripts/release-notes.js) */
+function notesFor(changelog, version) {
+  const part = String(changelog || "").replace(/\r/g, "").split(/^## /m).find((p) => p.split("\n")[0].trim() === version);
+  return part ? part.split("\n").slice(1).join("\n").trim() : "";
+}
+/** A release like the API gives it, from the website: the tag, the notes, and whether the installer is attached */
+function releaseFromSite(tag, changelog, hasExe) {
+  if (!tag) return null;
+  const home = `https://github.com/${REPO}/releases/`;
+  return {
+    tag_name: tag, draft: false, prerelease: false, // .../releases/latest only ever goes to a published, normal release
+    body: notesFor(changelog, tag.replace(/^v/, "")),
+    html_url: `${home}latest`,
+    assets: hasExe ? [{ name: "RunCompass-Setup.exe", browser_download_url: `${home}download/${tag}/RunCompass-Setup.exe` }] : [],
+  };
+}
+
 // same check the server does before it saves
 const isProgress = (p) => !!p && typeof p === "object" && !!p.owned && typeof p.owned === "object" && Array.isArray(p.runs);
 
-module.exports = { REPO, isNewer, updateFrom, isProgress };
+module.exports = { REPO, isNewer, updateFrom, isProgress, tagFromUrl, notesFor, releaseFromSite };

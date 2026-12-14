@@ -4,7 +4,7 @@ const { execFile, execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { REPO, updateFrom, isProgress } = require("./lib");
+const { REPO, updateFrom, isProgress, tagFromUrl, releaseFromSite } = require("./lib");
 
 const SMOKE = process.argv.includes("--smoke-test"); // used by the GitHub build to check the app starts
 const PKG = require("../package.json");
@@ -95,11 +95,23 @@ async function checkUpdate() {
       headers: { Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(8000),
     });
-    update = r.ok ? updateFrom(await r.json(), VERSION) : null;
+    update = updateFrom(r.ok ? await r.json() : await releaseFromWebsite(), VERSION);
   } catch {
     update = null; // offline
   }
   return update && { version: update.version, notes: update.notes };
+}
+/** The API said no (usually: its 60-an-hour limit for your connection is used up). Ask the normal GitHub website instead. */
+async function releaseFromWebsite() {
+  const get = (url, method = "GET") => net.fetch(url, { method, signal: AbortSignal.timeout(8000) });
+  const page = await get(`https://github.com/${REPO}/releases/latest`); // GitHub sends this on to .../releases/tag/vX.Y.Z
+  const tag = page.ok ? tagFromUrl(page.url) : "";
+  if (!tag) return null;
+  const [log, exe] = await Promise.all([
+    get(`https://raw.githubusercontent.com/${REPO}/${tag}/CHANGELOG.md`).then((x) => (x.ok ? x.text() : "")).catch(() => ""),
+    get(`https://github.com/${REPO}/releases/download/${tag}/RunCompass-Setup.exe`, "HEAD").then((x) => x.ok).catch(() => false),
+  ]);
+  return releaseFromSite(tag, log, exe);
 }
 ipcMain.handle("check-update", checkUpdate);
 ipcMain.handle("download-update", () => { if (update) shell.openExternal(update.url); });

@@ -2,13 +2,14 @@
 
 ## 1.6.0
 
+One bigger update, as I decided not to release 1.5.2 and 1.5.3 until I got the rest finished.
+
 - Boss Rush: a new tab under Checklist, laid out like the game's Boss Rush screen. Start a Boss Rush and it opens by itself, with every boss of your run in order, straight from your game save: where to hit each one and how to fight it. It moves along as you beat them.
 - Boss Rush also shows what it can still give you: the rings, amulets, weapons and mods you don't have yet that can drop at the end of a run. Item boxes say so too.
 - Run Compass no longer mixes up Boss Rush with your campaign when it reads your save.
-- Wide screens: every page now uses the whole width, and Traits, Settings and Hunt split into two columns, so there's less to scroll.
+- Wide screens: every page now uses the whole width. Traits, Settings and Hunt split into two columns, and the items of a place in your run sit side by side, so there's less to scroll.
 - Boss cards: wherever you meet a boss (the place box, your run and the Full screen page) you now see its weak spot, how much more or less damage it takes from bleed, fire, shock and acid, what you can still get there, and "How to fight": the wiki's strategy for that boss, shortened, with credit. The Bosses tab has the same for every boss.
 - Stats: a new tab under Checklist. How far you are per world and per kind of item (click a row to see what's missing), bosses beaten, achievements, what's new this week, and a line of how your collection grows with your latest finds. The game save doesn't say when you got something, so Run Compass starts counting from this version: what you have now is the starting point.
-- On a big screen, a run now uses the whole width, and the items of a place sit side by side, so you see them all without scrolling.
 - Before you reroll: at the end of Next steps and in the run Summary, Run Compass lists what the quest items you still carry can get you, in all worlds of your campaign, and where. Items they can't get you anymore are listed with the reason: a choice you made, or the place didn't roll.
 - Events inside a dungeon or area are now listed under it in your run, with a line that shows they belong together, and the event's page says "This run it's inside …". It comes from your game save, so it's always the place where the event actually rolled.
 - The Security Drone Maze (Stealth event) solution now has the map with the detailed route too.

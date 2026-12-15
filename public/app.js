@@ -1237,6 +1237,7 @@ function nextPanel(run, ctx) {
         ? `${esc(DB.loc.get(src.loc).name)} · you have the ${(src.needs || []).filter(owned).map((n) => esc(DB.item.get(n).name)).join(" and the ")}, and in this run ${via.map((v) => { const h = eventHost(v.src, ctx); return `the ${esc(DB.loc.get(v.src.loc).name.replace(/^The /, ""))}${h && DB.loc.get(h) ? ` in ${esc(DB.loc.get(h).name)}` : ""} gives the ${esc(v.it.name)}`; }).join(", and ")}`
         : `${esc(DB.loc.get(src.loc).name)} · with ${rareNeeds(src)}`)).join("")}</div>` : "";
   return `<div class="row"><h2 style="margin:0">Next steps</h2></div>
+    ${owned("anguish") ? "" : xtDran(run)}
     ${rem ? `<div class="next-group-title remind-title">🔔 Come back for</div>${rem}` : ""}
     ${rareHtml}
     ${xtRun(run)}

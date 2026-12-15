@@ -1435,3 +1435,12 @@ details.elsewhere > .btn { margin: 0 10px 8px; }
 .pb-following > span:first-child { color: var(--muted); }
 .pb-warn { margin: 0 0 12px; padding: 9px 12px; border: 1px solid rgba(239, 154, 108, .5); border-radius: 10px; background: rgba(239, 154, 108, .08); font-size: 13px; line-height: 1.5; }
 .pb-warn .btn { margin-left: 6px; }
+/* the Dranception checklist (Occult Vessel for Anguish), and the gold box when a campaign has every stop */
+.dran { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); font-size: 13px; }
+.dran.ok { border-color: var(--gold); background: var(--gold-soft); box-shadow: 0 0 18px rgba(224, 166, 60, .18); }
+.dran ol { margin: 6px 0; padding-left: 0; list-style: none; display: grid; gap: 3px; }
+.dran li > span { display: inline-block; width: 16px; color: var(--muted); }
+.dran li.yes > span, .dran li.always > span { color: #8fd694; }
+.dran li.no > span, .dran li.never > span { color: #ef8a7a; }
+.dran li small { color: var(--dim); }
+.dran p { margin: 4px 0 0; font-size: 12px; }

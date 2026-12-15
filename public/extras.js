@@ -100,10 +100,36 @@ function xtHere(run, locId) {
 /** Does this way of getting an item use the quest item? ("Memory Core 2" and "Memory Core II" are the same thing) */
 const xtNorm = (x) => wkPlain(String(x)).toLowerCase().replace(/\bii\b/g, "2");
 const xtUses = (src, q) => (src.mats || []).some((m) => xtNorm(m).includes(xtNorm(q.name)));
+// The Dranception: talk to a Dran in six places, in this order, without dying, for the Occult Vessel (Anguish). wiki.gg + Fextralife
+const XT_DRAN = [["ethereal-manor", "Ethereal Manor, escape with a Liquid Escape"], ["red-throne", "The Red Throne"], ["fractured-ingress", "Fractured Ingress"],
+  ["talratha-refuge", "Tal Ratha's Refuge, through the Eon Vault"], ["ashen-wasteland", "Ashen Wasteland, past the trainyard"], ["tormented-asylum", "Tormented Asylum: Dran's Dream"]];
+/** Is each Dran place in this campaign? st: yes, always (Labyrinth and Root Earth are in every campaign), hidden, no, later, never */
+function xtDranCheck(run) {
+  const runs = campaignRuns(run), adventure = campaignOf(run).kind === "adventure";
+  return XT_DRAN.map(([id, label]) => {
+    const L = DB.loc.get(id), r = runs.find((x) => x.world === L.world), fixed = ["labyrinth", "root-earth"].includes(L.world);
+    const st = !r ? (adventure ? (fixed ? "never" : "no") : fixed ? "always" : "later") : activeLocs(r).has(id) ? "yes" : r.saved && (r.saved.hidden || []).includes(id) ? "hidden" : "no";
+    return { id, label, world: L.world, st };
+  });
+}
+/** full: the whole checklist (item box). Otherwise only when everything is there: the "this is the run" box in Next steps. */
+function xtDran(run, full = false) {
+  const rules = `<p class="dim">From the Ethereal Manor on you mustn't die, or you start over (forced deaths count, and paying the Red Prince too, say players). Dran's Dream only works in your Campaign; the Losomn, Yaesha and N'Erud stops can also be done in Adventure rerolls.</p>`;
+  if (!run) return full ? `<div class="dran"><b>Occult Vessel: the six Dran</b><ol>${XT_DRAN.map(([, l]) => `<li>${esc(l)}</li>`).join("")}</ol>${rules}</div>` : "";
+  const c = xtDranCheck(run), ok = c.every((x) => ["yes", "always"].includes(x.st));
+  if (!full && !ok) return "";
+  const say = { yes: "✓", always: "✓", hidden: "◌", no: "✗", later: "…", never: "✗" };
+  const why = { yes: "in this campaign", always: "in every campaign", hidden: "in this campaign, not found yet", no: "didn't roll this time", later: "world not reached yet", never: "only in a Campaign" };
+  return `<div class="dran ${ok ? "ok" : ""}"><b>${ok ? "🔮 This campaign has everything for the Occult Vessel" : "Occult Vessel in this campaign"}</b>
+    <ol>${c.map((x) => `<li class="${x.st}"><span>${say[x.st]}</span> <a class="lk" data-act="place" data-id="${x.id}">${esc(x.label)}</a> <small>${esc(worldShort(x.world))} · ${why[x.st]}</small></li>`).join("")}</ol>
+    ${ok && !full ? `<p class="dim">Talk to the Dran in this order to get Anguish. <a class="lk" data-act="item" data-id="anguish">All steps</a></p>` : ""}${rules}</div>`;
+}
+
 /** For a way to get an item that uses a quest item (Dria's Anklet, a key, ...): do you carry it, and if not,
     where to get it and whether that place is in this campaign. */
 function xtNeedLine(src, run, it) {
   if (!src || (it && owned(it.id))) return "";
+  if (it && it.id === "anguish") return xtDran(run, true);
   return XT.quest.filter((q) => !q.dream && xtUses(src, q)).map((q) => {
     const name = esc(wkPlain(q.name)), L = q.loc && DB.loc.get(q.loc);
     if (run && xtGot(run, q)) return `<div class="xt-need got">🗝 You carry ${name} ✓</div>`;

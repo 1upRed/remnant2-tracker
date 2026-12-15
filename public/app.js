@@ -602,7 +602,8 @@ function statusIn(it, ctx) {
     return { st: "not-rolled", sources: live, short, why };
   }
   const A = ctx.run.absent || {};
-  const gone = (x) => A[it.id] || (x.chanceKey && A["k:" + x.chanceKey]);
+  const shut = (ctx.run.saved && ctx.run.saved.closed) || {}; // the save says you can't get in anymore this run (a Bone Harvester's lair)
+  const gone = (x) => A[it.id] || (x.chanceKey && A["k:" + x.chanceKey]) || shut[x.loc];
   if (here.every(gone)) return { st: "absent", sources: here };
   here = here.filter((x) => !gone(x));
   const ready = here.filter((s) => (s.needs || []).every(owned));
@@ -889,7 +890,7 @@ function viewRun(run, selLoc) {
   P.activeRun = run.id;
   const ctx = runCtx(run);
   const story = ctx.story;
-  const sel = selLoc && DB.loc.has(selLoc) ? selLoc : story.start;
+  const picked = selLoc && DB.loc.has(selLoc) ? selLoc : story.start, sel = hostIn(run, ctx, picked) || picked; // an event is shown on its place's page
   return `
     <div class="run-head">
       <a href="#/runs" class="muted">← Runs</a>
@@ -909,12 +910,13 @@ function viewRun(run, selLoc) {
     </div>`;
 }
 
-function routeRow(run, ctx, l, sel, child = false) {
+/** inner: an event inside a place this run. It's listed for the overview, its info is on the place's page. */
+function routeRow(run, ctx, l, sel, child = false, inner = false) {
   const n = neededAt(l.id, ctx).length;
   const warn = !!l.warning || openChoices(ctx).some((c) => c.locs.includes(l.id) && choiceNeeds(c, ctx).some((x) => x.need.length));
   const done = (run.done || {})[l.id];
-  return `<div class="route-item ${sel === l.id ? "sel" : ""} ${done ? "done" : ""} ${child ? "child" : ""} ${svLift(run, l.id)}" data-act="go" data-href="#/run/${run.id}/${l.id}">
-    <span class="dot" data-act="toggle-done" data-id="${run.id}" data-loc="${l.id}" title="Mark done"></span>
+  return `<div class="route-item ${sel === l.id ? "sel" : ""} ${done ? "done" : ""} ${child ? "child" : ""} ${inner ? "inner" : ""} ${svLift(run, l.id)}" ${inner ? `title="Shown on the page of the place it's in"` : `data-act="go" data-href="#/run/${run.id}/${l.id}"`}>
+    <span class="dot" ${inner ? "" : `data-act="toggle-done" data-id="${run.id}" data-loc="${l.id}" title="Mark done"`}></span>
     <span class="name">${esc(l.name)}<small>${esc(KIND_LABEL[l.kind] || l.kind)}</small></span>
     ${warn ? `<span class="warn" title="A choice here locks rewards">⚠</span>` : ""}
     ${DB.puzzles.some((z) => z.loc === l.id && (z.rewards || []).some((r) => !owned(r))) ? `<span class="puz" title="Puzzle here">🧩</span>` : ""}
@@ -923,11 +925,13 @@ function routeRow(run, ctx, l, sel, child = false) {
 
 /** Where an event is in this run, from the game save: the dungeon or area it spawned in (if that's part of the run). */
 const hostIn = (run, ctx, id) => { const h = ((run.saved && run.saved.host) || {})[id]; return h && h !== id && ctx.active.has(h) ? h : null; };
+/** The events the save says rolled inside this place this run. */
+const eventsIn = (run, ctx, id) => run.locs.filter((x) => hostIn(run, ctx, x) === id && DB.loc.has(x) && DB.loc.get(x).within !== id);
 function withChildren(run, ctx, l, sel) {
   const kids = [...DB.loc.values()].filter((x) => x.within === l.id && ctx.active.has(x.id));
   const events = run.locs.filter((id) => hostIn(run, ctx, id) === l.id && !kids.some((k) => k.id === id)).map((id) => DB.loc.get(id)).filter(Boolean);
   const all = [...kids, ...events];
-  return all.length ? `<div class="route-host">${routeRow(run, ctx, l, sel)}<div class="route-kids">${all.map((k) => routeRow(run, ctx, k, sel, true)).join("")}</div></div>` : routeRow(run, ctx, l, sel);
+  return all.length ? `<div class="route-host">${routeRow(run, ctx, l, sel)}<div class="route-kids">${all.map((k) => routeRow(run, ctx, k, sel, true, events.includes(k))).join("")}</div></div>` : routeRow(run, ctx, l, sel);
 }
 
 function routePanel(run, ctx, sel) {
@@ -1017,7 +1021,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowLeft") stepLightbox(-1); else if (e.key === "ArrowRight") stepLightbox(1);
 }, true);
 
-function locationPanel(run, ctx, locId) {
+function locationPanel(run, ctx, locId, inner = false) {
   const l = DB.loc.get(locId);
   const isActive = ctx.active.has(locId);
   const inRunLocs = run.locs.includes(locId);
@@ -1026,6 +1030,15 @@ function locationPanel(run, ctx, locId) {
   const order = { available: 0, blocked: 1, absent: 2, "not-rolled": 3, locked: 4, elsewhere: 5, owned: 6 };
   const rows = items.map((it) => ({ it, s: statusIn(it, ctx) })).sort((a, b) => order[a.s.st] - order[b.s.st] || a.it.name.localeCompare(b.it.name));
   const host = !l.within && hostIn(run, ctx, locId), parent = l.within ? DB.loc.get(l.within) : host ? DB.loc.get(host) : null;
+  const rest = `${choices.map((c) => choiceCard(run, ctx, c)).join("")}
+    ${puzzlesAt(locId).map((z) => puzzleCard(z)).join("")}
+    ${xtHere(run, locId)}
+    ${svDropsHtml(run, locId)}`;
+  if (inner) return `<div class="inner-head">${locPic(l, "inner-pic")}<div><div class="row"><span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span>${pillInj(l)}${pillDlc(l)}</div>
+      <h3>${esc(l.name)}</h3>${akaLine(l)}<p class="dim">${esc(l.blurb || "")}</p></div></div>
+    ${l.warning ? `<div class="choice"><h3>Careful: can't be undone</h3><p>${esc(l.warning)}</p></div>` : ""}${rest}
+    ${rows.length ? `<div class="section-title">Items in ${esc(l.name)}</div><div class="item-list">${rows.map(({ it, s }) => itemRow(it, s, locId, run)).join("")}</div>` : ""}`;
+  const inside = eventsIn(run, ctx, locId);
   return `
     <div class="loc-head">${locPic(l, "loc-pic")}<div style="flex:1">
       <div class="row"><span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span>${pillInj(l)}${l.biome ? `<span class="pill">${esc(l.biome)}</span>` : ""}${pillDlc(l)}${pillVerify(l)}</div>
@@ -1040,13 +1053,12 @@ function locationPanel(run, ctx, locId) {
     </div></div>
     ${l.warning ? `<div class="choice"><h3>Careful: can't be undone</h3><p>${esc(l.warning)}</p></div>` : ""}
     ${!isActive ? `<div class="verify-note">${run.saved ? "You haven't found this place in this run." : "This place isn't in your run yet. If it shows up, click “I found this”."}</div>` : ""}
-    ${choices.map((c) => choiceCard(run, ctx, c)).join("")}
-    ${puzzlesAt(locId).map((z) => puzzleCard(z)).join("")}
-    ${xtHere(run, locId)}
-    ${svDropsHtml(run, locId)}
+    ${inside.length ? `<p class="inner-note">${inside.length === 1 ? "An event rolled" : `${inside.length} events rolled`} here this run: ${inside.map((id) => `<a class="lk" data-act="inner-jump" data-id="${id}">${esc(DB.loc.get(id).name)}</a>`).join(", ")}. Everything about ${inside.length === 1 ? "it" : "them"} is further down this page.</p>` : ""}
+    ${rest}
     ${l.kind === "ward13" && !WD_SKIP.has(l.id) ? `<a class="btn small" href="#/ward13" style="margin:4px 0 10px">Open the Ward 13 page ›</a>` : ""}
     <div class="section-title">Items here</div>
-    <div class="item-list">${rows.length ? rows.map(({ it, s }) => itemRow(it, s, locId, run)).join("") : `<div class="empty">No tracked items here.</div>`}</div>`;
+    <div class="item-list">${rows.length ? rows.map(({ it, s }) => itemRow(it, s, locId, run)).join("") : `<div class="empty">No tracked items here.</div>`}</div>
+    ${inside.map((id) => `<section class="inner-event" id="inner-${id}">${locationPanel(run, ctx, id, true)}</section>`).join("")}`;
 }
 
 // ---- not-guaranteed items, reminders, run summary
@@ -1138,7 +1150,7 @@ function itemRow(it, s, locId, run) {
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>
       <span class="dim" style="font-size:12px">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}${pillVerify(it)}${sure ? "" : pillChance(it, src)}</div>
       <div class="how">${svWhere(run, it, locId) || esc(src.how)}</div>${s.why ? `<div class="dim" style="font-size:12px">${esc(s.why)}.</div>` : ""}${needs}${xtNeedLine(src, run, it)}
-      ${run && ["available", "blocked", "absent"].includes(s.st) ? `<div class="row-acts">
+      ${run && ["available", "blocked", "absent"].includes(s.st) && !((run.saved || {}).closed || {})[locId] ? `<div class="row-acts">
         ${run.saved && !(run.remind || {})[it.id] ? "" : `<button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>`}
         ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
       </div>` : ""}</div>
@@ -1922,6 +1934,7 @@ document.addEventListener("click", (e) => {
   const run = id && getRun(id);
   switch (act) {
     case "go": location.hash = el.dataset.href; break;
+    case "inner-jump": { const t = document.getElementById("inner-" + el.dataset.id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); break; }
     case "lightbox": e.preventDefault(); e.stopPropagation(); openLightbox(el.dataset.gal, +el.dataset.i || 0); break;
     case "item": hideSearch(); itemModal(id); break;
     case "sr-item": hideSearch(); itemModal(id); break;

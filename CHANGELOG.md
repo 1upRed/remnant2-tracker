@@ -2,6 +2,7 @@
 
 ## 1.6.1
 
+- Events that rolled inside a dungeon or area are now on that place's page: when the game takes you to The Great Sewers, its Locked Safe and Bone Harvester's Lair are right there below it, with their choices, puzzles and items. In the sidebar they're still listed under it, for the overview. The Full screen page counts them as "right here" too.
 - Bone Harvester's Lair: now two places, the streets one (Mysterious Stone for the Alchemist) and the sewers one (Drakestone Pearl, Academic set), with the wiki's tips on getting grabbed. When your save shows both grates were already tried, the items there say the lair is closed this run. The Abyssal Hook is under the well at the Forlorn Coast, not in a lair.
 - Anguish: the full Dranception route (Ethereal Manor, Ward 13, Red Throne, Fractured Ingress, Tal Ratha's Refuge, Ashen Wasteland, Tormented Asylum) with a checklist of which stops your campaign has. When it has all of them, Anguish lights up, in Next steps and in the checklist: this is the run for the Occult Vessel.
 - The Ethereal Manor can now show up in the Nightweaver and Imposter King storylines too, like in the game.

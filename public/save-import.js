@@ -743,7 +743,12 @@ function svBeen(run, id) {
   for (let l = DB.loc.get(id); l; l = DB.loc.get(l.within)) if (been.includes(l.id)) return true;
   return false;
 }
-const svInside = (id, outer) => { for (let l = DB.loc.get(id); l; l = DB.loc.get(l.within)) if (l.id === outer) return true; return false; };
+/** Is a place in (or the same as) another one? Also counts an event the save says rolled inside it, in the run you're looking at. */
+const svInside = (id, outer) => {
+  const host = (((getRun(P.activeRun) || {}).saved || {}).host) || {};
+  for (let l = DB.loc.get(id), n = 0; l && n < 8; l = DB.loc.get(l.within || host[l.id]), n++) if (l.id === outer) return true;
+  return false;
+};
 /** Items you can get right now in a place and what's inside it. */
 function svLeftAt(run, place) {
   const ctx = runCtx(run);

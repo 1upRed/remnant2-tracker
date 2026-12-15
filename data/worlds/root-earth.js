@@ -129,3 +129,17 @@ module.exports = {
   };
   for (const it of W.items) if (HOW[it.id]) { it.sources[0].how = HOW[it.id]; delete it.verify; }
 })();
+
+// The Invader comes from Bane in the Twilight Vale here; the Dreamcatcher you need for the dream is from Losomn.
+// (It used to be listed in Losomn at the Nightweaver's Web, so it never showed up in a Root Earth run.)
+(() => {
+  const W = module.exports;
+  W.items.push({ id: "invader", name: "Invader", type: "archetype", dlc: "base", img: "Invader.png",
+    sources: [{ loc: "twilight-vale", how: "Beat Bane in the Twilight Vale → Wooden Shiv, then Wallace makes the Serrated Root Blade engram", needs: ["dreamcatcher"],
+      mats: ["Walker's Dream", "Wooden Shiv"], craft: "Wallace, Ward 13 (Serrated Root Blade engram)",
+      steps: ["Get the Dreamcatcher in Losomn first (Nightweaver Stone Doll → the Nightweaver's Web). It stays with you.",
+        "Corrupted Harbor: after the horde event in the cargo ship, find the dead Root Walker with blue mist over its head and hit it with the Dreamcatcher → Walker's Dream.",
+        "Use the Walker's Dream to enter the Twilight Vale. Campaign only, Root Earth can't be rerolled.",
+        "Beat Bane → Wooden Shiv. Bring it to Wallace in Ward 13."] }] });
+  W.items.push({ id: "untouchable", name: "Untouchable", type: "trait", dlc: "base", sources: [{ loc: "twilight-vale", how: "Invader archetype trait: active while you play Invader, usable with any build once Invader reaches level 10", needs: ["invader"] }] });
+})();

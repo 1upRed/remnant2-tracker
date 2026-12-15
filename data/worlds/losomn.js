@@ -482,9 +482,6 @@ module.exports = {
     { id: "alchemist", name: "Alchemist", type: "archetype", dlc: "base", img: "Alchemist.png",
       sources: [{ loc: "monster-drain", how: "Let the Manticora drag you in and kill it → Mysterious Stone", mats: ["Mysterious Stone", "10 Lumenite Crystal", "1000 Scrap"], craft: "Wallace, Ward 13 (Philosopher's Stone engram)",
         steps: ["In the Dran streets, stand in front of a broken-open sewer grate until the Manticora grabs you. Don't fight it off.", "Kill it in its lair → Mysterious Stone.", "Take it to Wallace for the Philosopher's Stone engram."] }] },
-    { id: "invader", name: "Invader", type: "archetype", dlc: "base", img: "Invader.png",
-      sources: [{ loc: "nightweavers-web", how: "Needs the Dreamcatcher here, then Bane in Root Earth → Wooden Shiv", needs: ["dreamcatcher"], mats: ["Walker's Dream", "Wooden Shiv"], craft: "Wallace, Ward 13 (Serrated Root Blade engram)",
-        steps: ["Get the Dreamcatcher in Losomn (this world).", "The rest happens in Root Earth: use the Dreamcatcher on the pod for the Walker's Dream, then beat Bane → Wooden Shiv.", "Take it to Wallace."] }] },
     { id: "ritualist", name: "Ritualist", type: "archetype", dlc: "tak", img: "Ritualist.png",
       sources: [{ loc: "forlorn-coast", how: "Find the Ragged Poppet on the Forlorn Coast", mats: ["Ragged Poppet"], craft: "Wallace, Ward 13 (Cursed Effigy engram)" }] },
   ],
@@ -564,7 +561,7 @@ module.exports = {
   const X = module.exports;
   const arch = (id) => X.items.find((i) => i.id === id);
   X.items.push({ id: "potency", name: "Potency", type: "trait", dlc: "base", sources: [{ loc: arch("alchemist").sources[0].loc, how: "Alchemist archetype trait: active while you play Alchemist, usable with any build once Alchemist reaches level 10", needs: ["alchemist"] }] });
-  X.items.push({ id: "untouchable", name: "Untouchable", type: "trait", dlc: "base", sources: [{ loc: arch("invader").sources[0].loc, how: "Invader archetype trait: active while you play Invader, usable with any build once Invader reaches level 10", needs: ["invader"] }] });
+  // Invader and its trait Untouchable: in root-earth.js (Bane in the Twilight Vale). The Dreamcatcher from here is what you need first.
   X.items.push({ id: "affliction", name: "Affliction", type: "trait", dlc: "tak", sources: [{ loc: arch("ritualist").sources[0].loc, how: "Ritualist archetype trait: active while you play Ritualist, usable with any build once Ritualist reaches level 10", needs: ["ritualist"] }] });
 })();
 

@@ -1353,6 +1353,10 @@ function itemModal(id) {
     <div class="section-title">How to get it</div>
     ${sources}
     ${typeof brItemNote === "function" ? brItemNote(id) : ""}
+    ${(() => { // what this one opens up, also in other worlds: the Dreamcatcher → the Invader in Root Earth
+      const used = DB.items.filter((x) => dlcOn(x) && x.id !== id && x.sources.some((s) => (s.needs || []).includes(id)) && !consumedBy(id).some((c) => c.id === x.id));
+      return used.length ? `<div class="kv needed-for">You need it for: ${used.map((x) => itemChip(x.id) + (x.world !== it.world ? ` <span class="dim">(${esc(worldShort(x.world))})</span>` : "")).join(" ")}</div>` : "";
+    })()}
     ${consumedBy(id).length ? `<div class="lockbox consume"><b>⚠ Can be used up:</b> trading this in for ${consumedBy(id).map((x) => itemChip(x.id)).join(" ")} takes it away. Get that one last, or get a spare of this first.</div>` : ""}
     ${wkSpot("item:" + id)}
     ${it.verify ? `<div class="verify-note">Some details here weren't clear on the wikis. Check them in-game and fix them in <code>data/worlds/${esc(it.world)}.js</code>.</div>` : ""}

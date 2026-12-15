@@ -30,7 +30,8 @@ function wdAll() {
   const out = [];
   for (const it of DB.items) {
     if (builtInWeapon(it) || it.sources.every((s) => /unlocked from the start/.test(s.how))) continue;
-    const src = it.sources.find((s) => (DB.loc.get(s.loc)?.kind === "ward13" && !WD_SKIP.has(s.loc)) || /McCabe/.test(s.craft || ""));
+    // bought or found in Ward 13, or made there by someone (McCabe, Wallace's engrams, ...) from something you bring
+    const src = it.sources.find((s) => (DB.loc.get(s.loc)?.kind === "ward13" && !WD_SKIP.has(s.loc)) || /McCabe|Ward 13/.test(s.craft || ""));
     if (!src || /^(Starting|Tutorial|Story unlock|Level the)|archetype trait/.test(src.how)) continue; // nothing to go and get
     out.push({ it, src, npc: wdNpc(src) });
   }

@@ -1581,3 +1581,5 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .inner-head h3 { margin: 6px 0 2px; font-size: 18px; }
 .inner-head p { margin: 2px 0 0; font-size: 13px; }
 .inner-pic { width: 150px; height: 90px; flex: none; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+/* "First get" when this campaign can't give it to you */
+.need-no { color: #ef9a6c; }

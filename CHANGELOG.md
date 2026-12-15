@@ -2,6 +2,7 @@
 
 ## 1.6.1
 
+- Needs something first: says whether your campaign can give you that item and where, or that it can't (like the Red Doe Sigil, which only comes from The Eternal Empress) and that you can get it in another run and come back.
 - The Ward 13 page now also lists what Wallace and the others make there from something you bring, like the Alchemist from the Mysterious Stone, the Ritualist and the Engineer.
 - Events that rolled inside a dungeon or area are now on that place's page: when the game takes you to The Great Sewers, its Locked Safe and Bone Harvester's Lair are right there below it, with their choices, puzzles and items. In the sidebar they're still listed under it, for the overview. The Full screen page counts them as "right here" too.
 - Bone Harvester's Lair: now two places, the streets one (Mysterious Stone for the Alchemist) and the sewers one (Drakestone Pearl, Academic set), with the wiki's tips on getting grabbed. When your save shows both grates were already tried, the items there say the lair is closed this run. The Abyssal Hook is under the well at the Forlorn Coast, not in a lair.

@@ -1215,6 +1215,19 @@ document.addEventListener("toggle", (e) => { const d = e.target; if (d.matches?.
 
 /** A link out for a way to get an item, like the live Genesis code on the wiki. Only to remnant2.wiki.gg or GitHub. */
 const srcLink = (s) => s.link && /^https:\/\/(remnant2\.wiki\.gg|github\.com)\//.test(s.link[1]) ? `<a class="btn small src-link" href="${esc(s.link[1])}" target="_blank" rel="noopener">${esc(s.link[0])} ↗</a>` : "";
+/** An item you need first: its name, and whether this campaign can give it to you (and where), or why not. */
+function needWhere(run, id) {
+  const it = DB.item.get(id), name = esc((it || { name: id }).name);
+  if (!it || owned(id)) return name;
+  const r = campaignRuns(run).find((x) => x.world === it.world);
+  const stories = [...new Set(it.sources.flatMap((s) => (DB.loc.get(s.loc) || { storylines: [] }).storylines))].map((sid) => (DB.world.get(it.world) || { storylines: [] }).storylines.find((x) => x.id === sid)).filter(Boolean).map((x) => x.name);
+  const elsewhere = `${stories.length ? `it comes from ${esc(stories.join(" or "))}` : "get it in another run"}, then come back`;
+  if (!r) return `${name} <span class="need-no">(${esc(worldShort(it.world))} isn't in this campaign: ${elsewhere})</span>`;
+  const ctx = runCtx(r), s = statusIn(it, ctx);
+  if (s.st === "available" || s.st === "blocked") { const at = (s.sources || []).map((x) => x.loc).find((l) => ctx.active.has(l)); return `${name}${at ? ` <span class="dim">at ${esc(DB.loc.get(at).name)}${r !== run ? `, ${esc(worldShort(r.world))}` : ""}</span>` : ""}`; }
+  if (s.st === "locked") return `${name} <span class="need-no">(a choice this run closed it: ${elsewhere})</span>`;
+  return `${name} <span class="need-no">(not in this campaign: ${elsewhere})</span>`;
+}
 function miniItem(it, sub) {
   return `<div class="mini-item" data-act="item" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="sub">${sub}</div></div></div>`;
 }
@@ -1278,7 +1291,7 @@ function nextPanel(run, ctx) {
 
   // 3. blocked
   const blocked = its.filter((it) => st.get(it.id).st === "blocked")
-    .map((it) => miniItem(it, `First get: ${st.get(it.id).missing.map((m) => esc(DB.item.get(m)?.name || m)).join(", ")}`)).join("");
+    .map((it) => miniItem(it, `First get: ${st.get(it.id).missing.map((m) => needWhere(run, m)).join("; ")}`)).join("");
 
   // 4. hope to roll: pool locations that would give needed items. A run from your game save already knows what rolled
   const pool = run.saved ? [] : poolFor(run, ctx).filter((x) => x.n > 0 && !ctx.active.has(x.l.id)).sort((a, b) => b.n - a.n).slice(0, 8);

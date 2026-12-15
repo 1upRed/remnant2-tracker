@@ -1407,3 +1407,5 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
 .pill.rare { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); font-weight: 600; }
 .xt-chip.rare { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); font-weight: 600; }
 .kv.rare-kv { color: var(--gold); }
+/* a dream you can't catch yet: you don't have the Dreamcatcher */
+.xt-chip.dim { opacity: .55; }

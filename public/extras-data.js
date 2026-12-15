@@ -3,6 +3,10 @@
 window.EXTRAS = {
   // quest items. game: their names in the save, loc: where you find them (null: no fixed place), gives: what they can get you
   quest: [
+    // dreams: caught with the Dreamcatcher from someone sleeping. They're consumables in your inventory, so they stay after a reroll
+    {"id":"Dream_Nimue","game":["Consumable_NimuesDream"],"dream":true,"name":"Nimue's Dream","loc":"nimues-retreat","use":"Hit Nimue with the Dreamcatcher while she sleeps. Is she awake? Travel away and back until she sleeps. Use the dream to reach Retreat's Horizon and find Anamy's Echo at the far end.","gives":["crescent-moon"]},
+    {"id":"Dream_Huntress","game":["Consumable_HuntersDream"],"dream":true,"name":"Huntress's Dream","loc":"briellas-garden","use":"Don't kill the Huntress when you first meet her. Find her sleeping in Briella's Garden and hit her with the Dreamcatcher. Use the dream to fight her in Briella's Reverie for the Sacred Hunt Feather.","gives":["familiar"]},
+    {"id":"Dream_RootWalker","game":["Consumable_RootWalkerDream"],"dream":true,"name":"Walker's Dream","loc":"corrupted-harbor","use":"Near Venom's arena in the Corrupted Harbor lies a dead Root Walker with blue mist over its head. Hit it with the Dreamcatcher. Use the dream to reach the Twilight Vale and beat Bane for the Wooden Shiv.","gives":["invader","supercharger"]},
     {"id":"CrimsonKingCoin","game":["CrimsonKingCoin"],"name":"Crimson King Coins (3)","loc":"gilded-chambers","use":"Kill the teleporting Fae for three of them, then pay the Red Prince. Spark can use one too.","gives":["blood-draw","crimson-guard-set","ring-of-ashes"]},
     {"id":"Rookery_WoodenBox","game":["Rookery_WoodenBox"],"name":"Wooden Box","loc":"rookery","use":"Open it in your inventory.","gives":["effigy-pendant"]},
     {"id":"SilverGold_PlainRibbon","game":["SilverGold_PlainRibbon"],"name":"Plain Ribbon","loc":"statues-event","use":"Offer it to one of the two statues.","gives":["golden-ribbon","silver-ribbon"]},

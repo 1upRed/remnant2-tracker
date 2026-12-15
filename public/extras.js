@@ -54,8 +54,15 @@ function xtRewardBox(id) {
 // ---------------------------------------------------------------- in a run
 const xtCarry = (run) => (run && campaignOf(run).carry) || [];
 const xtQuest = (id) => XT.quest.find((q) => q.id === id);
+/** A dream in the inventory of the character you're looking at (from the profile, so it stays after a reroll) */
+function xtDreamHave(q) {
+  if (typeof SV === "undefined" || !SV.profile || !P.char || P.char === "m") return false;
+  const c = (SV.profile.characters || []).find((x) => x.slot === chSlot(P.char));
+  return !!c && q.game.some((g) => (c.owned || []).includes(g));
+}
 /** How many pieces of a quest item you have in this run, from the save or ticked by hand. */
 function xtGot(run, q) {
+  if (q.dream) return xtDreamHave(q) || (run && (run.quest || {})[q.id]) ? 1 : 0;
   const n = q.game.filter((g) => xtCarry(run).includes(g)).length;
   return n || (run && (run.quest || {})[q.id] ? q.game.length : 0);
 }
@@ -77,8 +84,9 @@ function xtRareFor(q, run) {
   return rareHere(run, runCtx(run)).filter((x) => ((x.src.alsoLocs || []).includes(q.loc) && xtUses(x.src, q)) || x.via.some((v) => xtUses(v.src, q))).map((x) => x.it.name);
 }
 const xtQuestChip = (q, run) => {
-  const rare = xtRareFor(q, run);
-  return `<span class="xt-chip link ${run && xtGot(run, q) ? "got" : ""} ${rare.length ? "rare" : ""}" data-act="xt-quest" data-id="${q.id}" data-run="${run ? run.id : ""}" ${rare.length ? `title="Needed for ${esc(rare.join(", "))}, a rare chance this run"` : ""}>${rare.length ? "★" : "🗝"} ${esc(xtQuestName(q, run))}${run && xtGot(run, q) ? " ✓" : ""}</span>`;
+  const rare = xtRareFor(q, run), noCatcher = q.dream && !owned("dreamcatcher");
+  const title = rare.length ? `Needed for ${rare.join(", ")}, a rare chance this run` : noCatcher ? "A dream to catch here, once you have the Dreamcatcher" : q.dream ? "A dream to catch here with the Dreamcatcher" : "";
+  return `<span class="xt-chip link ${run && xtGot(run, q) ? "got" : ""} ${rare.length ? "rare" : ""} ${noCatcher ? "dim" : ""}" data-act="xt-quest" data-id="${q.id}" data-run="${run ? run.id : ""}" ${title ? `title="${esc(title)}"` : ""}>${rare.length ? "★" : q.dream ? "☾" : "🗝"} ${esc(xtQuestName(q, run))}${run && xtGot(run, q) ? " ✓" : ""}</span>`;
 };
 
 /** The "Also here" line of a place. */
@@ -97,7 +105,7 @@ const xtUses = (src, q) => (src.mats || []).some((m) => xtNorm(m).includes(xtNor
 function xtCanStill(run) {
   const runs = campaignRuns(run), ctxs = new Map(), ctxOf = (r) => ctxs.get(r) || ctxs.set(r, runCtx(r)).get(r);
   const out = [];
-  for (const q of XT.quest.filter((x) => xtGot(run, x))) {
+  for (const q of XT.quest.filter((x) => !x.dream && xtGot(run, x))) {
     for (const id of q.gives) {
       const it = DB.item.get(id);
       if (!it || !dlcOn(it) || owned(id)) continue;
@@ -144,7 +152,8 @@ function xtRun(run) {
     const what = k === "tome" ? (at.length === 1 ? "Tome of Knowledge" : "Tomes of Knowledge") : XT_PICK[k][1];
     return `<div class="xt-line"><span>${XT_PICK[k][0]} ${what} still in</span>${at.map((loc) => `<span class="xt-chip link" data-act="go" data-href="#/run/${run.id}/${loc}" title="Open ${esc(DB.loc.get(loc).name)}">${esc(DB.loc.get(loc).name)}</span>`).join("")}</div>`;
   }).join("");
-  const carry = XT.quest.filter((q) => xtGot(run, q)).map((q) => xtQuestChip(q, run).replace(" got", "").replace(" ✓", ""));
+  // a dream stays in your inventory for good: only show it in a run of the world it's used in
+  const carry = XT.quest.filter((q) => xtGot(run, q) && (!q.dream || (DB.loc.get(q.loc) || {}).world === run.world)).map((q) => xtQuestChip(q, run).replace(" got", "").replace(" ✓", ""));
   for (const g of xtCarry(run)) if (!XT.quest.some((q) => q.game.includes(g))) carry.push(`<span class="xt-chip">🗝 ${esc(xtWords(g.split("_").pop()))}</span>`); // one that isn't in the list
   return `${left}
     ${carry.length ? `<div class="xt-line"><span>You carry</span>${carry.join("")}</div>` : ""}`;
@@ -152,16 +161,16 @@ function xtRun(run) {
 
 function xtQuestModal(id, runId) {
   const q = xtQuest(id), run = runId && getRun(runId), l = q.loc && DB.loc.get(q.loc);
-  const got = run ? xtGot(run, q) : 0, fromSave = run && q.game.some((g) => xtCarry(run).includes(g));
+  const got = run ? xtGot(run, q) : q.dream && xtDreamHave(q) ? 1 : 0, fromSave = q.dream ? xtDreamHave(q) : run && q.game.some((g) => xtCarry(run).includes(g));
   const all = q.gives.filter((g) => DB.item.has(g) && dlcOn(DB.item.get(g)));
   // in a run: what it can get you there, and apart from that what it does in another storyline (quest items reset every run)
   const away = (g) => { const it = DB.item.get(g), r = run && campaignRuns(run).find((x) => x.world === it.world); return !!r && statusIn(it, runCtx(r)).st === "elsewhere"; };
   const gives = all.filter((g) => !away(g)), other = all.filter(away);
   wkStep("xt-quest", id, q.name, runId || "");
-  openModal(`<div class="row" style="flex-wrap:wrap"><span class="pill kind">Quest item</span><span class="pill">Resets every run</span>${got ? `<span class="pill">${(() => { const need = xtNeed(q) || q.game.length, have = xtNeed(q) ? xtHave(run, q) : got; return need > 1 && have < need ? `You have ${have} of ${need}` : "You have it"; })()}</span>` : ""}</div>
-    <h1 style="margin-top:10px">🗝 ${esc(q.name)}</h1>
+  openModal(`<div class="row" style="flex-wrap:wrap">${q.dream ? `<span class="pill kind">Dream</span><span class="pill">Caught with the Dreamcatcher</span><span class="pill">Stays after a reroll</span>${owned("dreamcatcher") ? "" : `<span class="pill blocked">You need the Dreamcatcher first</span>`}` : `<span class="pill kind">Quest item</span><span class="pill">Resets every run</span>`}${got ? `<span class="pill">${(() => { const need = xtNeed(q) || q.game.length, have = xtNeed(q) ? xtHave(run, q) : got; return need > 1 && have < need ? `You have ${have} of ${need}` : "You have it"; })()}</span>` : ""}</div>
+    <h1 style="margin-top:10px">${q.dream ? "☾" : "🗝"} ${esc(q.name)}</h1>
     <p class="muted">${lk(q.use, q.id)}</p>
-    ${l ? `<p>Found in: <a href="#" data-act="xt-place" data-id="${l.id}">${esc(l.name)}</a></p>` : ""}
+    ${l ? `<p>${q.dream ? "Caught in" : "Found in"}: <a href="#" data-act="xt-place" data-id="${l.id}">${esc(l.name)}</a></p>` : ""}
     ${gives.length ? `<div class="section-title">Can get you</div><div class="gives">${gives.map((g) => itemChip(g)).join(" ")}</div>` : ""}
     ${other.length ? `<p class="dim">In another storyline it's also used for ${other.map((g) => itemChip(g)).join(" ")}. Quest items reset every run, so not with this one.</p>` : ""}
     <div class="modal-actions">${rpWrong(wkPlain(q.name), q.use || "")}<span class="spacer"></span>${run && !fromSave ? `<button class="btn small" data-act="xt-have" data-id="${q.id}" data-run="${run.id}">${got ? "I don't have it" : "I have it"}</button>` : ""}</div>${wkSpot("quest:" + id)}`);

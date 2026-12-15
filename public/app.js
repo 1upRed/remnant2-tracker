@@ -1088,7 +1088,7 @@ function itemRow(it, s, locId, run) {
     ${checkBox(it.id)}${thumb(it)}
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>
       <span class="dim" style="font-size:12px">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}${pillVerify(it)}${sure ? "" : pillChance(it, src)}</div>
-      <div class="how">${svWhere(run, it, locId) || esc(src.how)}</div>${s.why ? `<div class="dim" style="font-size:12px">${esc(s.why)}.</div>` : ""}${needs}
+      <div class="how">${svWhere(run, it, locId) || esc(src.how)}</div>${s.why ? `<div class="dim" style="font-size:12px">${esc(s.why)}.</div>` : ""}${needs}${xtNeedLine(src, run, it)}
       ${run && ["available", "blocked", "absent"].includes(s.st) ? `<div class="row-acts">
         ${run.saved && !(run.remind || {})[it.id] ? "" : `<button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>`}
         ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
@@ -1354,7 +1354,7 @@ function itemModal(id) {
         <span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span><b><a class="lk" data-act="place" data-id="${l.id}">${esc(l.name)}</a></b>${parent ? `<span class="dim">in <a class="lk" data-act="place" data-id="${parent.id}">${esc(parent.name)}</a></span>` : ""}${pillDlc(l)}</div>
       <div class="how">${lk(s.how, id)}</div>
       ${s.steps ? `<ol>${s.steps.map((x) => `<li>${lk(x, id)}</li>`).join("")}</ol>` : ""}
-      ${srcLink(s)}
+      ${srcLink(s)}${xtNeedLine(s, run, it)}
       ${(s.needs || []).length ? `<div class="kv">You need first: ${s.needs.map((n) => itemChip(n)).join("")}</div>` : ""}
       ${run && run.world === it.world && rareSrc(s, storyOf(run)) ? `<div class="kv rare-kv">★ Rare: needs ${rareNeeds(s)} in the same run. Both dungeons are random, so most runs don't have them together.</div>` : ""}
       ${(s.alsoLocs || []).length ? `<div class="kv">Also needs these in the same run: ${s.alsoLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}

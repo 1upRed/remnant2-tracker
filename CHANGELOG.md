@@ -1,5 +1,8 @@
 # What's new
 
+## 1.6.1
+
+- Items you get with a quest item (like the Ring of Retribution with Dria's Anklet) now say whether you carry it, and if not, where to get it and whether that place is in this run.
 ## 1.6.0
 
 One bigger update, as I decided not to release 1.5.2 and 1.5.3 until I got the rest finished.

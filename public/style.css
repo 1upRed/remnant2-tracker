@@ -1426,3 +1426,7 @@ details.elsewhere[open] > summary::before { transform: rotate(90deg); }
 details.elsewhere > summary > span:first-child { flex: 1; }
 details.elsewhere .elsewhere-list { padding: 0 8px 4px; }
 details.elsewhere > .btn { margin: 0 10px 8px; }
+/* the quest item a way to get an item needs: do you carry it, and where to get it */
+.xt-need { margin-top: 3px; color: var(--muted); font-size: 12.5px; }
+.xt-need.got { color: #8fd694; }
+.xt-need b { color: var(--text); font-weight: 600; }

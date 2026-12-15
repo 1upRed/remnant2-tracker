@@ -100,6 +100,25 @@ function xtHere(run, locId) {
 /** Does this way of getting an item use the quest item? ("Memory Core 2" and "Memory Core II" are the same thing) */
 const xtNorm = (x) => wkPlain(String(x)).toLowerCase().replace(/\bii\b/g, "2");
 const xtUses = (src, q) => (src.mats || []).some((m) => xtNorm(m).includes(xtNorm(q.name)));
+/** For a way to get an item that uses a quest item (Dria's Anklet, a key, ...): do you carry it, and if not,
+    where to get it and whether that place is in this campaign. */
+function xtNeedLine(src, run, it) {
+  if (!src || (it && owned(it.id))) return "";
+  return XT.quest.filter((q) => !q.dream && xtUses(src, q)).map((q) => {
+    const name = esc(wkPlain(q.name)), L = q.loc && DB.loc.get(q.loc);
+    if (run && xtGot(run, q)) return `<div class="xt-need got">🗝 You carry ${name} ✓</div>`;
+    if (!L) return `<div class="xt-need">🗝 First get ${name}</div>`;
+    let where = "";
+    if (run) {
+      const r = campaignRuns(run).find((x) => x.world === L.world), other = r && r !== run ? ` (${esc(worldShort(L.world))})` : "";
+      where = !r ? ` · ${esc(worldShort(L.world))} isn't in this campaign`
+        : activeLocs(r).has(L.id) ? ` · <b>in this run</b>${other}`
+        : r.saved && (r.saved.hidden || []).includes(L.id) ? ` · in this run${other}, you haven't been there yet`
+        : " · didn't roll this run";
+    }
+    return `<div class="xt-need">🗝 First get ${name} at <a class="lk" data-act="place" data-id="${L.id}">${esc(L.name)}</a>${where}</div>`;
+  }).join("");
+}
 /** Before you reroll: what the quest items you carry can still get you, in every world of this campaign,
     or why not anymore (a choice you made, or the place didn't roll). */
 function xtCanStill(run) {

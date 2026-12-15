@@ -228,13 +228,22 @@ function pbFeed(g, p, feed) {
 }
 /** The upgrades worth taking now, best first. */
 const pbWanted = (g, p) => PR.pool(p.S).map((x) => ({ id: x.id, w: PR.worth(p.S, x.id, g.segs) })).filter((x) => x.w > 5).sort((a, b) => b.w - a.w).map((x) => x.id);
+/** Which prism this follows. When that isn't the one in your relic, say so: the advice and the look ahead are for this one only. */
+function pbFollowing(p) {
+  const list = pbPrisms(), w = loSaved(), worn = w && list.find((x) => x.id === w.prism);
+  const which = `<select data-pb="use" class="world-sel">${list.map((x) => `<option value="${x.id}" ${p.id === x.id ? "selected" : ""}>${esc(x.name)}${worn === x ? " (in your relic)" : ""}</option>`).join("")}<option value="new" ${p.id === "new" ? "selected" : ""}>A new prism (practice)</option></select>`;
+  const warn = worn && worn.id !== p.id ? `<div class="pb-warn">⚠ This follows <b>${esc(p.name)}</b>, but your relic has <b>${esc(worn.name)}</b> (level ${worn.level} in your save). What's shown here is for the other prism. <button class="btn tiny primary" data-act="pb-use-worn" data-id="${worn.id}">Follow ${esc(worn.name)}</button></div>` : "";
+  const behind = p.id !== "new" && worn === list.find((x) => x.id === p.id) && !(p.hist || []).length ? `<span class="dim">Level ${worn.level} in your save. Leveled up since then? Click those upgrades below in the order you took them, or wait until the game saves.</span>` : "";
+  return `<div class="pb-following"><span>Following</span>${which}${behind}</div>${warn}`;
+}
 function pbLevel(g, p, maxed) {
   const n = p.hist.length, name = (x) => (x[5] ? pbName(x[5]) : "level up");
   return `<div class="pb-bar"><h2>Level it up</h2><span class="spacer"></span>
       <button class="btn small ghost" data-act="pb-none" ${maxed || pbWanted(g, p).length === PR.pool(p.S).length ? `disabled title="Can't happen now: everything the game can show is in your plan"` : ""}>None of these showed up</button>
       <select class="world-sel" data-pb="back" title="Go back more than one step" ${n ? "" : "disabled"}><option value="">Go back to…</option>${p.hist.map((x, i) => `<option value="${i}">${i ? `${i}. after ${esc(name(p.hist[i - 1]))}` : "The start"}</option>`).reverse().join("")}</select>
       <button class="btn small" data-act="pb-undo" ${n ? `title="Undo ${esc(name(p.hist[n - 1]))}"` : "disabled"}>↶ Undo</button></div>
-    <p class="pb-say">${maxed ? `<b>Everything is at 10.</b> <button class="btn tiny primary" data-act="pb-step" data-id="4">Next: choose the legendary</button>` : `Put it in your relic and play. When it levels up you see three upgrades. <b>Take the one with the lowest number</b>, and click it here too.`}</p>
+    <p class="pb-say">${maxed ? `<b>Everything is at 10.</b> <button class="btn tiny primary" data-act="pb-step" data-id="4">Next: choose the legendary</button>` : `Put it in your relic and play. When it levels up the game shows three upgrades. <b>Of those three, take the one with the lowest number in front of it</b> (1 matters most), and click it here too. The hexagon shows how far each one is.`}</p>
+    ${pbFollowing(p)}
     ${pbBoard(g, p)}
     ${pbOddsLine(g, p)}
     ${pbPeek(g, p)}`;
@@ -273,14 +282,15 @@ function pbRoute(g, p) {
   if (pbUi.routes[key] === undefined) { setTimeout(() => { if (pbUi.routes[key] === undefined) { pbUi.routes[key] = PR.route(p.S, p.fed, p.seed, g.segs, g.leg); if (/prism$/.test(location.hash)) render(); } }, 60); return undefined; }
   return pbUi.routes[key];
 }
-const pbPeekOn = (p) => !!P.settings.prismPeek && p.seed !== undefined;
+// only a prism from your save has the game's own random numbers; "A new prism" would just be a guess
+const pbPeekOn = (p) => !!P.settings.prismPeek && p.id !== "new" && p.seed !== undefined;
 function pbPeekNext(g, p) { const r = pbPeekOn(p) ? pbUi.routes[pbKey(g, p)] : null; return r ? r.steps[0] : null; }
 /** The upcoming rolls, worked out from the save. */
 function pbPeek(g, p) {
   const on = !!P.settings.prismPeek, c = P.prismCheck;
   const box = `<label class="pb-peek"><input type="checkbox" data-pb="peek" ${on ? "checked" : ""} /> <span><b>Look ahead</b> <small>Run Compass works out which upgrades are coming. It spoils the surprise, and it's still a test${c ? `: right ${c.ok} of ${c.ok + c.miss} times so far` : ""}.</small></span></label>`;
   if (!on) return box;
-  if (p.seed === undefined) return box + `<p class="dim pb-note">This only works with a prism from your game save.</p>`;
+  if (p.id === "new" || p.seed === undefined) return box + `<p class="dim pb-note">This only works with a prism from your game save.</p>`;
   const r = pbRoute(g, p), now = PR.roll(p.S, p.fed, p.seed >>> 0).offers.map((id) => esc(pbName(id))).join(", ");
   if (r === undefined) return box + `<p class="dim pb-note">Looking ahead…</p>`;
   if (!r) return box + `<p class="dim pb-note">Next you'd see: ${now}. No certain way found, so follow the list.</p>`;
@@ -338,6 +348,7 @@ document.addEventListener("click", (e) => {
   else if (act === "pb-edit") { pbUi.edit = !pbUi.edit; render(); }
   else if (act === "pb-suggest") { pbSuggest(g); pbUi.edit = false; done(); }
   else if (act === "pb-rescue") { g.segs = pbRescue(g, pbPrism().S) || g.segs; g.edited = true; done(); }
+  else if (act === "pb-use-worn") { P.prismUse = { ...P.prismUse, [P.char]: id }; save(); render(); toast(`Following ${(pbPrisms().find((x) => x.id === id) || { name: id }).name}`); }
   else if (act === "pb-fresh") { P.prismUse = { ...P.prismUse, [P.char]: "new" }; pbUi.step = 2; done(); toast("These are the steps for an empty prism"); }
   else if (act === "pb-add") pbModal("seg");
   else if (act === "pb-leg") pbModal("leg");

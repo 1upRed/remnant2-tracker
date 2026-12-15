@@ -1430,3 +1430,8 @@ details.elsewhere > .btn { margin: 0 10px 8px; }
 .xt-need { margin-top: 3px; color: var(--muted); font-size: 12.5px; }
 .xt-need.got { color: #8fd694; }
 .xt-need b { color: var(--text); font-weight: 600; }
+/* Prism: which prism the level ups follow */
+.pb-following { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 10px; font-size: 13px; }
+.pb-following > span:first-child { color: var(--muted); }
+.pb-warn { margin: 0 0 12px; padding: 9px 12px; border: 1px solid rgba(239, 154, 108, .5); border-radius: 10px; background: rgba(239, 154, 108, .08); font-size: 13px; line-height: 1.5; }
+.pb-warn .btn { margin-left: 6px; }

@@ -353,3 +353,12 @@ module.exports = {
     "gg:Colosseum_of_Ruin_02.jpg|The glowing ball above the altar: shoot it to start",
   ];
 })();
+(() => {
+  const p = module.exports.puzzles.find((z) => z.id === "p-backrooms");
+  p.images = [
+    "gg:Ford Cosplay Boy.jpg|Wearing everything on the list: you glow like an Aberration",
+    "gg:2560x1440 Location Fractured Ingress 23.jpg|The right view in the shifting portal",
+    "gg:The Backrooms Door Open.jpg|The corrupted portal to the Backrooms",
+    "gg:Backrooms Map.png|Map of the Backrooms",
+  ];
+})();

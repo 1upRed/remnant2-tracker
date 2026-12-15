@@ -753,3 +753,218 @@ for (const l of module.exports.locations)
     "gg:Island_Jump_03.jpg|The chest with the Talisman of the Sun",
   ];
 })();
+
+// Puzzle pictures in the order of the steps, each with what it shows. Checked against remnant2.wiki.gg and Fextralife (Dec 2026).
+(() => {
+  const X = module.exports;
+  const set = (id, steps, pics) => { const p = X.puzzles.find((z) => z.id === id); if (steps) p.steps = steps; p.images = pics.map(([f, c]) => `gg:${f}|${c}`); };
+  set("p-imperial", null, [
+    ["Imperial_Gardens_01.jpg", "Map with the side paths"],
+    ["Imperial_Gardens_rune_stone_01.jpg", "Rune stone 1"],
+    ["Imperial_Gardens_rune_stone_02.jpg", "Rune stone 2"],
+    ["Imperial_Gardens_rune_stone_03.jpg", "Rune stone 3"],
+    ["Imperial_Gardens_rune_stone_04.jpg", "Rune stone 4, next to the plinth"],
+    ["Imperial Gardens Plinth Symbols.png", "The four symbols"],
+    ["Imperial_Gardens_06.jpg", "Entered on the plinth (any order)"],
+    ["Imperial_Gardens_07.jpg", "Crossbow"],
+    ["Imperial_Gardens_Blood_Moon_door.jpg", "The Blood Moon door near the entrance"],
+    ["Imperial_Gardens_02.jpg", "Full Moon Circlet below it"],
+  ]);
+  set("p-omens", [
+    "Read the book in the side room: three stories, the Calamity, the Blood Moon and the Hope. Each god has its own symbol on the machine.",
+    "The three levers turn parts of the machine: the middle one the big triangle and two circles, the left one two more rings, the right one the god symbols (see the picture).",
+    "For each story: turn the shadow triangle the same way as the triangle above that story's door (as you see it facing the door), and let the circles mark the gods named in the story. A bell rings when it's right.",
+    "The Calamity → the middle door opens: Faith Seed (Astral Burst mod).",
+    "The Blood Moon → its room opens. The hatch in its floor only opens during a Blood Moon → Ring of Omens and Blood Moon Essence.",
+    "The Hope (the triangle is above the middle lever) → Sagittarius rises from the middle. The solution pictures show each one seen from the middle lever.",
+  ], [
+    ["Cathedral_of_Omens_02.jpg", "Where the book is"],
+    ["Cathedral_of_Omens_01.jpg", "The machine"],
+    ["Cathedral_of_Omens_03.jpg", "Which parts each lever turns"],
+    ["T_COS_Book_Illustration_Sun.png", "Symbol: the Sun"],
+    ["T_COS_Book_Illustration_Moon.png", "Symbol: the Moon"],
+    ["T_COS_Book_Illustration_Life.png", "Symbol: Life"],
+    ["T_COS_Book_Illustration_Death.png", "Symbol: Death"],
+    ["T_COS_Book_Illustration_Ravager.png", "Symbol: the Ravager"],
+    ["T_COS_Book_Illustration_Doe.png", "Symbol: the Doe"],
+    ["Cathedral_of_Omens_04.jpg", "Calamity: the triangle above its door"],
+    ["Cathedral_of_Omens_05.jpg", "Calamity: solution"],
+    ["Cathedral_of_Omens_06.jpg", "Faith Seed"],
+    ["Cathedral_of_Omens_07.jpg", "Blood Moon: the triangle above its door"],
+    ["Cathedral_of_Omens_08.jpg", "Blood Moon: solution"],
+    ["Cathedral_of_Omens_09.jpg", "The Blood Moon room with the hatch"],
+    ["Cathedral_of_Omens_10.jpg", "Ring of Omens below the hatch"],
+    ["Cathedral_of_Omens_12.jpg", "Hope: the triangle above the middle lever"],
+    ["Cathedral_of_Omens_13.jpg", "Hope: solution"],
+    ["Cathedral_of_Omens_14.jpg", "Sagittarius"],
+  ]);
+  set("p-lament", [
+    "Arrow-trap corridor: stay crouched and don't step on rubble. The lever at the end turns the traps off and opens the next door.",
+    "Read the book next to the Pan skeleton in the lower burial room: it shows symbol A, B or C. The mummies whose shroud has that symbol have the runes for the plinth upstairs (the pictures show the answer for each symbol).",
+    "Behind the plinth door: Blood Tinged Ring, and Wither can jump out of a coffin → Overdrive + Kolket's Razor.",
+    "Red Widow set: break the urns by the checkpoint and drop through the hole. Follow the water channel to the Supply Room Key, open the Supply Room, crawl through the hole in its wall and get through the saw-blade hallway (crouch) → Tethys' coffin.",
+    "Only if you want it: inspect Kolket's Razor and turn it into Kolket's Key. You then can't feed the razor to the Nightweaver's Web (Nightweaver's Grudge) in this run.",
+    "Floating pillars: an invisible floor follows one symbol all the way down. Shoot the ground: where the bullets hit, there's floor.",
+    "The door at the end (Kolket's Key) → Ring of Diversion. Inside that room, an illusory wall next to the entrance leads onto the hanging boat → Lodestone Crown.",
+  ], [
+    ["The Lament map.jpg", "Map"],
+    ["Lament Arrow Trap 02.jpg", "The lever at the end of the arrow traps"],
+    ["Lament Consort's Puzzle 03.jpg", "A mummy with its rune and shroud"],
+    ["Lament Consort's Puzzle 01.jpg", "The skeleton and the book"],
+    ["Lament Consort's Puzzle 02.jpg", "The book: its first page has the symbol"],
+    ["Lament Consort's Puzzle 04.jpg", "The plinth upstairs"],
+    ["T Lament BookSymbol A.png", "Symbol A"],
+    ["Lament Consort's Puzzle 07.jpg", "Answer for symbol A"],
+    ["T Lament BookSymbol B.png", "Symbol B"],
+    ["Lament Consort's Puzzle 05.jpg", "Answer for symbol B"],
+    ["T Lament BookSymbol C.png", "Symbol C"],
+    ["Lament Consort's Puzzle 06.jpg", "Answer for symbol C"],
+    ["Lament Blood Tinged Ring location.jpg", "Blood Tinged Ring"],
+    ["Lament Wither spawn.jpg", "A coffin Wither can come out of"],
+    ["Lament Red Widow Set 02.jpg", "The hole under the urns"],
+    ["Lament Red Widow Set 03.jpg", "The water channel"],
+    ["Lament Red Widow Set 04.jpg", "Where the Supply Room Key is"],
+    ["Lament Red Widow Set 05.jpg", "The Supply Room door"],
+    ["Lament Red Widow Set 06.jpg", "The hole in the Supply Room wall"],
+    ["Lament Red Widow Set 07.jpg", "The saw-blade hallway"],
+    ["Lament Red Widow Set 08.jpg", "Red Widow set in Tethys' coffin"],
+    ["Lament Lodestone Crown 01.jpg", "The floating pillars"],
+    ["Lament Lodestone Crown 02.jpg", "Shots show the invisible floor"],
+    ["Lament Lodestone Crown 03.jpg", "Keep following the same symbol"],
+    ["Lament Lodestone Crown 04.jpg", "The illusory wall to the boat"],
+    ["Lament Lodestone Crown 05.jpg", "Lodestone Crown"],
+  ]);
+  set("p-endaira", [
+    "In the room with Endaira's Endless Loop, step on the hidden pressure plate next to it: the maze opens.",
+    "The maze has 16 rooms in a square, each with a pressure plate that opens some doors for a moment. Arrows fire when you enter a room: run through the middle or roll through the door.",
+    "Follow the route in the 'best route' picture: Fester and a chest, the Krell Axe, then along the outside rooms to the Tempest Conduit. After the ladder, an illusory wall on the left hides the Pulsing Heart.",
+    "Captain's Insignia (co-op): one player holds the first pressure plate in the Endless Loop room so the other can open the door across from the checkpoint from inside. Then one holds the plate in the saw-blade hallway while the other runs through along the wall.",
+  ], [
+    ["Endaira's_End_ 02.jpg", "The room with Endaira's Endless Loop"],
+    ["Endaira's_End_ 03.jpg", "The hidden pressure plate"],
+    ["Endaira's_End_ 04.jpg", "Which way each room can go"],
+    ["Endaira's_End_ 05.jpg", "The best route for all the loot"],
+    ["Endaira's_End_ 07.jpg", "Krell Axe"],
+    ["Endaira's_End_ 08.jpg", "Tempest Conduit"],
+    ["Endaira's_End_ 09.jpg", "The illusory wall"],
+    ["Endaira's_End_ 10.jpg", "Pulsing Heart"],
+    ["Endaira's_End_ 12.jpg", "Co-op: the door held open from inside"],
+    ["Endaira's_End_ 14.jpg", "Captain's Insignia"],
+  ]);
+  set("p-wind", null, [
+    ["Wind Hollow hidden room location.jpg", "Where the hidden room is"],
+    ["Wind Hollow hints.jpg", "The way into the hidden room"],
+    ["Wind Hollow hidden room.jpg", "The little library with the book"],
+    ["T_SongBook_Notes_Empress.png", "The notes for the Wind Hollow Circlet (solo)"],
+    ["T SongBook Notes Boat.png", "The notes for the Band Band (co-op)"],
+  ]);
+  set("p-tower", null, [
+    ["Tower outside view.jpg", "The tower"],
+    ["Tower Secret Door.jpg", "The illusory wall between the stairs"],
+    ["Tower Dial.jpg", "The dial"],
+    ["Tower Solution.jpg", "From outside, with the elevator up: the symbols"],
+    ["Tower solutions.jpg", "The known answers"],
+    ["Tower Rewards.jpg", "Blooming Heart behind the dial door"],
+  ]);
+  set("p-chimney", [
+    "Pull the lever (or shoot one of the root knots): the crystal starts going down. There are lightning fields above and below it: stay between them, touching one kills you.",
+    "Root knots block the way halfway and at the bottom: shoot the cores. Break the shock crystals on the railing first, and don't roll towards the railing.",
+    "Survive the enemies until the crystal reaches the bottom, then take the Heart Seed (Soulbinder).",
+    "Downward Spiral: a root knot halfway down holds it. Shoot it and it falls into a hallway, on a wall you only see from some angles. Easier after the event.",
+  ], [
+    ["The_Chimney_01.jpg", "The machine with the crystal"],
+    ["The_Chimney_04.jpg", "A root knot blocking the way"],
+    ["The_Chimney_08.jpg", "The root knot holding the Downward Spiral"],
+    ["The_Chimney_11.jpg", "The hallway where it falls"],
+    ["The_Chimney_10.jpg", "The Heart Seed at the bottom"],
+  ]);
+  set("p-moon", null, [
+    ["The Moon's Path 02.jpg", "The floor of moon tiles"],
+    ["Moon room hint.png", "Follow the moon cycle"],
+    ["The Moon's Path solution.jpg", "The routes"],
+    ["The Moon's Path 03.jpg", "Fell in? The ladder back up"],
+    ["The Moon's Path 05.jpg", "Moon Stone in the room below"],
+    ["The Moon's Path 04.jpg", "Mark of the Destroyer at the exit"],
+  ]);
+  set("p-pillar", null, [
+    ["Pillar_Hall_01.jpg", "The Pan statue with the crystals"],
+    ["Pillar_Hall_03.jpg", "Drop down to the platform below"],
+    ["Pillar_Hall_04.jpg", "The pillars"],
+    ["Pillar_Hall_13.jpg", "Map: which plate lowers which pillar"],
+    ["Pillar_Hall_08.jpg", "Yellow: ride the pillar up and jump through the wall"],
+    ["Pillar_Hall_09.jpg", "Ring of Spirits"],
+    ["Pillar_Hall_05.jpg", "Red plate (co-op)"],
+    ["Pillar_Hall_06.jpg", "The pillar the second player rides"],
+    ["Pillar_Hall_07.jpg", "Pan War Band"],
+    ["Pillar_Hall_10.jpg", "The way out"],
+  ]);
+  set("p-library", null, [
+    ["Library_01.jpg", "The hallway with the niches"],
+    ["Library_02.jpg", "The hole next to the statue"],
+    ["Library_04.jpg", "Burden of the Follower on the bookshelf"],
+    ["Library_05.jpg", "The hidden door by the chest"],
+    ["Library_07.jpg", "Atrophy"],
+    ["Library_08.jpg", "The plate that opens the way out"],
+  ]);
+  set("p-hidden-chamber", null, [
+    ["Hidden Chamber 01.jpg", "The indoor waterfall"],
+    ["Hidden Chamber 02.jpg", "Climb up through the fake wall"],
+    ["Hidden Chamber 03.jpg", "The flooded room with the two elites"],
+    ["Hidden Chamber 04.jpg", "The chest with the Archer's Crest"],
+  ]);
+  set("p-goddess", null, [
+    ["Goddess's_Rest_01.jpg", "The temple with the five fire bowls"],
+    ["Goddess's_Rest_04.jpg", "Button 1, before the temple"],
+    ["Goddess's_Rest_07.jpg", "The side area with buttons 2 and 3"],
+    ["Goddess's_Rest_08.jpg", "Back, and the elevator down"],
+    ["Goddess's_Rest_09.jpg", "The lower level"],
+    ["Goddess's_Rest_10.jpg", "The corridor to the river"],
+    ["Goddess's_Rest_12.jpg", "The small cave"],
+    ["Goddess's_Rest_13.jpg", "The illusory wall in the cave"],
+    ["Goddess's_Rest_14.jpg", "The bedroom: Bloodless Heart"],
+    ["Goddess's_Rest_16.jpg", "Button 4, along the river"],
+    ["Goddess's_Rest_17.jpg", "The elevator in the corridor"],
+    ["Goddess's_Rest_18.jpg", "Button 5, at the exit"],
+    ["Goddess's_Rest_03.jpg", "All bowls lit: the altar door opens"],
+    ["Goddess's_Rest_19.jpg", "The bowl"],
+  ]);
+  const prov = X.puzzles.find((z) => z.id === "p-proving");
+  if (!prov.rewards.includes("floodlit-diamond")) prov.rewards.push("floodlit-diamond");
+  set("p-proving", [
+    "First trial: arrow traps on jumping platforms. Each pressure plate turns off the arrows of the section before it; the last one turns them all off.",
+    "Pull the lever at the end to drain the water. Before you go on, climb down into the drained room → Battle Set (guarded by Living Stone enemies).",
+    "Second trial (arrows and moving pillars): hold the pressure plate at the back to lower a pillar, then jump on as it rises and through the illusory wall before it hits the ceiling → Floodlit Diamond. The trap map shows which plates fire which arrows.",
+    "Third trial, first saw blades: stand on the plate in the middle (crouch between the blades): a secret door opens on the right → The Fractured (Gladiator).",
+    "Last saw-blade trial: start it from the plate on the left, but don't take the obvious exit. Run into the corridor on the right instead: a hidden door is open for the same time → Dark Sea Armada Crest.",
+  ], [
+    ["Proving_Grounds_01.jpg", "First trial: the arrow-trap jumps"],
+    ["Proving_Grounds_03.jpg", "The room after draining it"],
+    ["Proving_Grounds_04.jpg", "Battle Set"],
+    ["Proving Grounds 22.jpg", "Second trial: which plate fires which arrows"],
+    ["Proving Grounds 23.jpg", "A route that sets off fewer traps"],
+    ["Proving_Grounds_06.jpg", "The way to the plate"],
+    ["Proving_Grounds_21.jpg", "Plate, pillar and illusory wall"],
+    ["Proving_Grounds_08.jpg", "The illusory wall"],
+    ["Proving_Grounds_09.jpg", "Floodlit Diamond"],
+    ["Proving_Grounds_11.jpg", "Third trial: the safe spot on the middle plate"],
+    ["Proving_Grounds_12.jpg", "The secret door to The Fractured"],
+    ["Proving_Grounds_17.jpg", "Last trial: the corridor with the hidden door"],
+    ["Proving_Grounds_18.jpg", "From the plate to the hidden door"],
+    ["Proving_Grounds_19.jpg", "Dark Sea Armada Crest"],
+  ]);
+  set("p-red-throne", [
+    "Get the Seal of the Empress: accept the Empress's task, beat the Corruptor, and answer her respectfully when you come back.",
+    "Wear it and go into the library on the left side of the courtyard.",
+    "A secret door opens → Ford's Scattergun in the room below.",
+  ], [
+    ["Red Throne 04.jpg", "The library"],
+    ["Red Throne 05.jpg", "The secret door, open with the seal worn"],
+    ["Red Throne 06.jpg", "Ford's Scattergun"],
+  ]);
+  set("p-doe", null, [
+    ["Shrine of the Doe 02.jpg", "The Red Doe statue"],
+    ["Shrine of the Doe 03.jpg", "Token of Favor on its pedestal"],
+    ["Shrine of the Doe 04.jpg", "With the Red Doe Sigil worn: the hidden way down"],
+    ["Shrine of the Doe 05.jpg", "Cervine Keepsake"],
+  ]);
+})();

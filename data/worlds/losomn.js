@@ -815,3 +815,92 @@ for (const l of module.exports.locations) if (l.id === "traitors-pit") for (cons
 (() => { const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(module.exports);
   h.aka("beatific-palace", "Palace Courtyard");
   h.set("beatific-palace", { blurb: "Starting zone of the Imposter King storyline: you arrive in the Palace Courtyard, in front of a locked gate with a big mural missing its faces. Magic Quill for the Fae doorways." }); })();
+
+// Puzzle pictures in the order of the steps, each with what it shows. Checked against remnant2.wiki.gg and Fextralife (Dec 2026).
+(() => {
+  const X = module.exports;
+  const set = (id, steps, pics) => { const p = X.puzzles.find((z) => z.id === id); if (steps) p.steps = steps; p.images = pics.map(([f, c]) => `gg:${f}|${c}`); };
+  set("p-clock", null, [
+    ["Hewdas Clock 04.jpg", "Top of the tower: the clockwork with a piece missing"],
+    ["Lemark District 03.jpg", "The big clock in the Lemark District cellar"],
+    ["Lemark_District_solution.jpg", "Where the hands go (7:12)"],
+    ["Lemark District 04.jpg", "The Clockwork Pinion"],
+    ["Hewdas Clock 05.jpg", "Back in the tower: the Broken Timepiece"],
+  ]);
+  set("p-mirror", null, [
+    ["Reflection_01.jpg", "The hall full of vases"],
+    ["Reflection_02.jpg", "The golden vase, only visible in the reflection"],
+    ["Reflection_03.jpg", "Shaed Stone from the invisible vase on your side"],
+  ]);
+  set("p-council", [
+    "You need the Magic Quill (Jester, Beatific Palace) to open the marked doors.",
+    "Talk to the three councilors; they ask you for evidence.",
+    "Go through the mirror at the end of the hall into the Council Tribunal (the dark mirrored version).",
+    "Put each High Councilor's Key at the foot of a seat so it matches its reflection: the big door behind the seats opens to the throne room.",
+    "Climb up the left side of the King's throne to the ledge behind it: Assassin's Seal. The Assassin Dagger is stuck in the King's neck. Guards attack when you turn to leave.",
+    "Inspect the dagger: the colour of its jewel matches the guilty councilor. Accuse them.",
+    "Wrong accusation = fight with the Council (Fae Protector Signet).",
+  ], [
+    ["Council_Chamber_01.jpg", "The three councilors"],
+    ["Council_Chamber_02.jpg", "The mirror at the end of the hall"],
+    ["Council_Chamber_03.jpg", "A key at the foot of a seat"],
+    ["Council_Chamber_04.jpg", "The way into the throne room"],
+    ["Council_Chamber_05.jpg", "Climb the throne: the seal is on the ledge behind it"],
+    ["Council_Chamber_06.jpg", "The dagger in the King's neck"],
+  ]);
+  set("p-flames", null, [
+    ["Black_and_White_02.jpg", "The hall with the torches on both walls"],
+    ["Black_and_White_03.jpg", "The door that opens when all torches match"],
+    ["Black_and_White_04.jpg", "All blue: Black Pawn Stamp"],
+    ["Black_and_White_05.jpg", "All white: White Pawn Stamp"],
+  ]);
+  set("p-statues", null, [
+    ["Silver and Gold_02.jpg", "The Plain Ribbon, elsewhere in the dungeon"],
+    ["Silver and Gold_03.jpg", "The statue of the two Fae"],
+    ["Silver and Gold_04.jpg", "The ribbon tied around their hands"],
+    ["Silver and Gold_06.jpg", "After leaving and coming back in a Shaed palace: Silver Ribbon"],
+    ["Silver and Gold_07.jpg", "In a Golden Halls palace: Golden Ribbon"],
+  ]);
+  set("p-postulant", [
+    "It's three-in-a-row with moving pieces: get your three white pieces in a line (straight or diagonal). Black pieces close off the room they stand on.",
+    "Each loss gives a stack of Cursed (the Hex Ward ring prevents it).",
+    "A winning line opens the door behind the Postulant → Royal Hunting Bow.",
+    "Side rooms only open while a white piece stands on the spot with the same number (see the map). Fae Royal set: a white piece on spot 9 (top right), and no black piece on 8 so you can still get out.",
+    "Game Master's Pride needs a second player who waits in room 1. Put a white piece on spot 1: the first gate opens and they go through. Then move that piece off spot 1: the second gate opens.",
+  ], [
+    ["Postulant's_Parlor_02.jpg", "The board with numbered spots"],
+    ["Postulant's_Parlor_03.jpg", "Map: each room has the number of a spot"],
+    ["Postulant's_Parlor_07.jpg", "Royal Hunting Bow behind the Postulant"],
+    ["Postulant Fae Royal.png", "A board that opens the Fae Royal room"],
+    ["Postulant's_Parlor_04.jpg", "The Fae Royal set"],
+    ["Postulant GMP.png", "The board for Game Master's Pride (co-op)"],
+    ["Postulant's_Parlor_05.jpg", "The two gates in room 1"],
+  ]);
+  set("p-dran-safe", null, [
+    ["Dran Safe entrance.jpg", "The way in: a hole in a brick wall"],
+    ["Dran Safe hint 1.jpg", "Numbers on the walls: look for the glowing digit"],
+    ["Dran Safe 01.jpg", "The safe"],
+    ["Dran Safe 02.jpg", "Rusted Heirloom"],
+  ]);
+  set("p-ethereal", null, [
+    ["Ethereal Manor inside.jpg", "Inside the manor"],
+    ["Ethereal Manor dran real world.jpg", "The Dreaming Dran upstairs"],
+    ["Ethereal Manor tormented dran.jpg", "In the dream: a Dran in a chair means the wrong room"],
+    ["Ethereal Manor Consecrated Throne.jpg", "Die in the dream: the Consecrated Throne"],
+  ]);
+  set("p-bells", [
+    "Shoot each bell once: it summons a wave of enemies. Kill them all to count that bell.",
+    "Bell 1: Drowned Wen, next to the first small checkpoint after you're back on the coast, just before the bridge of boats.",
+    "Bell 2: Mournful Promenade, in the courtyard right before the Palace of the One True King (big guy with an axe and lots of hogs).",
+    "Bell 3: by the checkpoint between the Islet Tower's higher bridge and the Palace, near the Palace's lower exit. Follow the path up into the ruins at the end.",
+    "All three done → Dark Pact trait.",
+  ], [
+    ["Forlorn Coast 07.jpg", "Bell 1, downhill from Drowned Wen"],
+    ["Dark_Pact_Bell_1.png", "Map: bell 1"],
+    ["Forlorn Coast 13.jpg", "Bell 2, just before the Palace"],
+    ["Dark_Pact_Bell_2.png", "Map: bell 2"],
+    ["Forlorn Coast 14.jpg", "The Palace's lower exit"],
+    ["Forlorn Coast 15.jpg", "Bell 3, round the corner from that exit"],
+    ["Dark_Pact_Bell_3.png", "Map: bell 3"],
+  ]);
+})();

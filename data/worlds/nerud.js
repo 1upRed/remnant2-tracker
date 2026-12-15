@@ -646,3 +646,103 @@ for (const l of module.exports.locations)
     ],
     images: ["gg:Dormant_N'Erudian_Facility_01.jpg", "gg:Dormant_N'Erudian_Facility_03.jpg", "gg:Dormant_N'Erudian_Facility_04.jpg", "gg:Dormant_N'Erudian_Facility_05.jpg", "gg:Dormant_N'Erudian_Facility_06.jpg"] });
 })();
+
+// Puzzle pictures in the order of the steps, each with what it shows. Checked against remnant2.wiki.gg and Fextralife (Dec 2026).
+(() => {
+  const X = module.exports;
+  const set = (id, steps, pics) => { const p = X.puzzles.find((z) => z.id === id); if (steps) p.steps = steps; p.images = pics.map(([f, c]) => `gg:${f}|${c}`); };
+  set("p-stellar", [
+    "Take the Stellar-Powered Cell out of the door at the checkpoint and follow the path on the right to the first locked door. Put the cell in there.",
+    "In the next hallway, ride the short elevator up: the second cell is there. Take it.",
+    "Back down, use it on the other door in the hallway: an elevator up to the Samoflange.",
+    "Take that cell out again. Step on the small elevator's plate and step off so it goes up without you: jump into the hole under it.",
+    "The secret passage takes you down to the hall with the big statue (E.D. Alpha → Refunder; Stone of Continuance). Put the cell in the slot at the back of the statue: a door opens → Shielded Heart.",
+  ], [
+    ["Tower_of_the_Unseen_01.jpg", "The cell in the door at the checkpoint"],
+    ["Tower_of_the_Unseen_03.jpg", "The first door to open"],
+    ["Tower_of_the_Unseen_04.jpg", "The short elevator up"],
+    ["Tower_of_the_Unseen_05.jpg", "The second cell, one floor up"],
+    ["Tower_of_the_Unseen_07.jpg", "The door and elevator to the Samoflange"],
+    ["Tower_of_the_Unseen_08.jpg", "Samoflange"],
+    ["Tower_of_the_Unseen_09.jpg", "Take the cell out again"],
+    ["Tower_of_the_Unseen_10.jpg", "Send the small elevator up and drop into the hole"],
+    ["Tower_of_the_Unseen_11.jpg", "The secret passage down"],
+    ["Tower_of_the_Unseen_12.jpg", "The last slot for the cell"],
+    ["Tower_of_the_Unseen_14.jpg", "Shielded Heart"],
+  ]);
+  set("p-lythla", [
+    "At the second big rotating tower, stay inside it while it turns: a hidden passage opens at the back.",
+    "Take the House Lythla Glyph. Break the vessels next to it: a vent behind them leads to the Metal Driver ring.",
+    "Beat the last horde at the end, then use the glyph on the locked door behind the big gate → Rupture Cannon.",
+  ], [
+    ["Vault_of_the_Formless_05.jpg", "Map with the hidden passage"],
+    ["Vault_of_the_Formless_06.jpg", "The passage inside the rotating tower"],
+    ["Vault_of_the_Formless_07.jpg", "The glyph, with the vessels to break"],
+    ["Vault_of_the_Formless_08.jpg", "The vent behind the vessels (Metal Driver)"],
+    ["Vault_of_the_Formless_03.jpg", "The locked door"],
+    ["Vault_of_the_Formless_04.jpg", "Rupture Cannon"],
+  ]);
+  set("p-navigation", [
+    "Get the Navigator Helm: Extraction Hub, kill the Navigator Zombie in the underground area.",
+    "Find the crashed ship at Titan's Reach and enter through the big hole in its side.",
+    "Wear the Navigator Helm and walk under the scanner → the door opens: Plasma Cutter.",
+    "Hardcore Metal Band (and an audio log): at the front of the cockpit, by the pilot seat.",
+  ], [
+    ["Titan's_Reach_01.jpg", "The hole in the ship's side"],
+    ["Titan's_Reach_02.jpg", "The door with the scanner"],
+    ["Titan's_Reach_03.jpg", "Plasma Cutter"],
+    ["Titan's_Reach_04.jpg", "The pilot seat"],
+    ["Titan's_Reach_05.jpg", "Hardcore Metal Band"],
+  ]);
+  set("p-store-room", null, [
+    ["Aerary Glyph.png", "The Aerary Glyph (next to a corpse)"],
+    ["Store Room Aerary Glyph door.jpg", "The door with the red lights"],
+    ["Store Room inside.jpg", "Inside the Store Room"],
+    ["The Progeny.jpg", "The Progeny"],
+    ["Store Room top view.jpg", "The top of the room, where the Ring of Crisis is"],
+  ]);
+  set("p-power-hub", [
+    "Doors open when you hit their broken cable with SHOCK damage (Enigma, Overflow, Krell Axe, …). Without it: shoot the barrels to get Overloaded yourself and walk up to a cable (not for the last one, it's too high).",
+    "Shock the cable at the entrance: the main room opens.",
+    "Shock the cable on the right side of the main room: the room at the back opens. An Amalgam guards a chest and the next cable on the left there.",
+    "That cable opens the door on the left of the main room → second room with the Combat Shield Generator.",
+    "Shock the cable hanging from the ceiling on the right in that room: the last door opens → Short Circuit on a corpse.",
+  ], [
+    ["Power_Hub_02.jpg", "The cable at the entrance"],
+    ["Power_Hub_04.jpg", "The cable on the right of the main room"],
+    ["Power_Hub_06.jpg", "The cable in the room at the back"],
+    ["Power_Hub_08.jpg", "Combat Shield Generator, and the ceiling cable"],
+    ["Power_Hub_09.jpg", "The last room: Short Circuit"],
+  ]);
+  set("p-drone-maze", [
+    "Use the control panel and take the elevator down.",
+    "Reach the safe spot in the middle without the drone on the left seeing you.",
+    "Wait until the drone at the very back walks into the hallway on the right, then run past it to the exit and grab both rings (Bypass Primer and Burden of the Protector). The left and near-right drones must not be there at that moment; if they are, wait for the next round.",
+  ], [
+    ["Security Drone Maze 03.jpg", "The control panel"],
+    ["Security Drone Maze patrol paths.jpg", "Where each drone walks, and how long it takes"],
+    ["Security Drone Maze map.jpg", "The way through"],
+    ["Security Drone Maze 04.jpg", "Bypass Primer"],
+    ["Security Drone Maze 05.jpg", "Burden of the Protector"],
+  ]);
+  set("p-rigol", null, [
+    ["Logistics_Bridge_03.jpg", "Don't take this drop"],
+    ["Logistics_Bridge_04.jpg", "Drop onto the catwalk instead"],
+    ["Logistics_Bridge_05.jpg", "Jump across to the next platform"],
+    ["Logistics_Bridge_06.jpg", "Brazen Amalgam"],
+    ["Void Amalgamate.jpg", "Void Amalgamate"],
+    ["Logistics_Bridge_08.jpg", "The House Rigol glyph door"],
+  ]);
+  set("p-dormant", [
+    "In the back is a bridge with a gap in its railing: drop onto the catwalk below, follow the secret corridor and take the elevator up to the control room. The control panel and the Biome-Control Glyph are there.",
+    "Go back to the entrance and use the glyph on the locked door next to the checkpoint → Toxic Release Valve and Memory Core II.",
+    "Memory Core II goes into the AI core at the Ascension Spire.",
+  ], [
+    ["Dormant_N'Erudian_Facility_01.jpg", "Map"],
+    ["Dormant_N'Erudian_Facility_02.jpg", "Map from the side"],
+    ["Dormant_N'Erudian_Facility_03.jpg", "The gap in the railing to drop through"],
+    ["Dormant_N'Erudian_Facility_04.jpg", "Control room: panel and glyph"],
+    ["Dormant_N'Erudian_Facility_05.jpg", "The locked door at the entrance"],
+    ["Dormant_N'Erudian_Facility_06.jpg", "Memory Core II and Toxic Release Valve"],
+  ]);
+})();

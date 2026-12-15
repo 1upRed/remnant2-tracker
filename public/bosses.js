@@ -87,11 +87,11 @@ function bsHere(run, locId) {
 function bsView() {
   const row = (b) => {
     const l = DB.loc.get(b.loc), drops = bsDrops(b);
-    return `<div class="xt-row flat"><div class="xt-info"><b>${esc(b.name)}</b>${bsDone(b) ? ` <span class="pill" title="This character killed it before">✓ beaten</span>` : ""} <span class="xt-chip link" data-act="xt-place" data-id="${l.id}">⌖ ${esc(l.name)}</span> ${pillDlc(l)}
+    return `<div class="xt-row flat bs-row"><div class="xt-info"><div class="bs-head"><b>${esc(b.name)}</b>${bsDone(b) ? ` <span class="pill" title="This character killed it before">✓ beaten</span>` : ""} <span class="xt-chip link" data-act="xt-place" data-id="${l.id}">⌖ ${esc(l.name)}</span> ${pillDlc(l)}</div>
       <span>${b.spot ? `Weak spot: ${esc(b.spot.charAt(0).toLowerCase() + b.spot.slice(1))}` : "Weak spot not known yet."}</span>
       <div class="xt-needs" data-bs-els="${b.id}">${bsElsNow(b)}</div>
       ${bsFold(b)}
-      ${drops.length ? `<div class="xt-needs">Still to get here: ${drops.map((it) => itemChip(it.id)).join("")}${bsChoice(b) ? ` <span class="xt-chip gold link" data-act="xt-place" data-id="${l.id}" title="What you do here decides what you get">⚠ depends on your choice</span>` : ""}</div>` : ""}</div>${bsButton(b)}</div>`;
+      ${drops.length ? `<div class="xt-needs">Still to get here: ${drops.map((it) => itemChip(it.id)).join("")}${bsChoice(b) ? ` <span class="xt-chip gold link" data-act="xt-place" data-id="${l.id}" title="What you do here decides what you get">⚠ depends on your choice</span>` : ""}</div>` : `<div class="xt-needs"></div>`}</div>${bsButton(b)}</div>`;
   };
   const ab = (a) => { const l = DB.loc.get(a.loc), it = DB.item.get(a.item); return `<div class="xt-row ${owned(a.item) ? "done" : ""}" data-act="item" data-id="${a.item}">${checkBox(a.item)}<div class="xt-info"><b>${esc(a.name)}</b><span>${esc(it.name)} · ${esc(l.name)}</span></div></div>`; };
   const blocks = DB.worlds.map((w) => {

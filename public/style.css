@@ -1426,6 +1426,131 @@ details.elsewhere[open] > summary::before { transform: rotate(90deg); }
 details.elsewhere > summary > span:first-child { flex: 1; }
 details.elsewhere .elsewhere-list { padding: 0 8px 4px; }
 details.elsewhere > .btn { margin: 0 10px 8px; }
+
+/* ---------- world colours ----------
+   Each world keeps one colour everywhere it shows up: world cards, the campaign trail and the run's world tag.
+   Only used as small marks (a dot, a top edge, a bar) so they never compete with the status colours. */
+[data-world="losomn"] { --w: #a586d8; }
+[data-world="nerud"] { --w: #3fb5c6; }
+[data-world="yaesha"] { --w: #79b56b; }
+[data-world="labyrinth"] { --w: #6b98e2; }
+[data-world="root-earth"] { --w: #cf5a6e; }
+
+.world-cards { grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); }
+.world-card {
+  border-top: 2px solid var(--w, var(--line2));
+  background: radial-gradient(380px 150px at 100% 0%, color-mix(in srgb, var(--w, transparent) 13%, transparent), transparent 72%), var(--panel);
+}
+.world-card:hover { border-color: color-mix(in srgb, var(--w, var(--line2)) 45%, var(--line)); border-top-color: var(--w, var(--line2)); }
+.world-card .meta { margin-top: auto; padding-top: 4px; }
+.world-card .bar > i { background: var(--w, var(--gold)); }
+
+.camp-step[data-world]::before, .pill.world-pill::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--w); margin-right: 7px; vertical-align: 1px; flex: none;
+}
+.camp-step.cur[data-world] { border-color: var(--w); background: color-mix(in srgb, var(--w) 12%, transparent); }
+.pill.world-pill { color: var(--text); border-color: color-mix(in srgb, var(--w) 55%, transparent); }
+
+/* ---------- keyboard focus ---------- */
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+[role="button"][data-act]:focus-visible { outline-offset: -1px; }
+
+/* ---------- less motion when the system asks for it ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .card:hover { transform: none; }
+}
+
+/* ---------- zoom control in the top bar ---------- */
+.topbar { padding-right: calc(24px + var(--zoom-room, 0px)); }
+.zoom-fixed.in-bar { transform-origin: top right; box-shadow: none; background: transparent; }
+
+
+/* ---------- card grids: a handful of cards sits in the middle, a full grid keeps using the whole width ----------
+   With three cards or fewer (a storyline pick, your runs) the cards keep a sensible width and the leftover
+   space goes evenly to both sides. More cards fill the width as before. */
+.cards:not(:has(> :nth-child(4))) { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 460px)); justify-content: center; }
+
+/* ---------- cards that line up ----------
+   Cards next to each other share their rows (subgrid), so the same part of every card starts at the same height:
+   a longer title or an extra line of text in one card moves that row down in all cards of that row together. */
+.story-card { display: grid; grid-row: span 8; grid-template-rows: subgrid; row-gap: 8px; align-content: start; }
+.story-card .count { align-self: end; }
+.story-card .aka:empty, .story-card .story-areas:empty { display: block; }
+.cards > .run-card h3 { margin: 0; align-self: start; }
+.cards > .world-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 8px; }
+.cards > .world-card .meta { align-self: end; padding-top: 4px; }
+.hunt-grid > .hunt-plan { display: grid; grid-row: span 5; grid-template-rows: subgrid; align-content: start; }
+.hunt-grid > .hunt-plan > .btn { justify-self: start; align-self: end; }
+.bd-grid > .bd { display: grid; grid-row: span var(--parts, 7); grid-template-rows: subgrid; }
+.bd-grid > .bd > .lo-do { align-self: end; }
+.bd-combos:empty { display: block; }
+.bs-grid > .bs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-row: span 5; grid-template-rows: subgrid; column-gap: 10px; row-gap: 4px; align-items: start; }
+.bs-row > .xt-info { display: contents; }
+.bs-row > .xt-info > * { grid-column: 1; min-width: 0; }
+.bs-row > .btn { grid-column: 2; grid-row: 1 / -1; align-self: center; }
+.bs-row > .xt-info > span { display: block; color: var(--muted); font-size: 12.5px; }
+
+/* characters: the line under the name always takes two lines, so the item count and bar sit at the same height */
+.ch-title { min-width: 0; }
+.ch-title h2 { line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+/* the name may take two lines (long run names), the line under it up to two: the block always has room for
+   both, so the item count below starts at the same height on every card */
+.ch-title { min-height: 70px; display: flex; flex-direction: column; justify-content: center; }
+.ch-title .dim { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* ---------- Your fights: on a wide screen the switches go in two columns, so the whole card fits ----------
+   Left: "What you do" and "The enemy". Right: "Your health" and "What you have". Both start at the same height. */
+body.wide .lo-grid { grid-template-columns: 450px minmax(0, 5fr) minmax(0, 6fr); }
+body.wide .lo-fights { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4px; padding: 0 6px; align-items: start; }
+body.wide .lo-fights .lo-need { width: 100%; margin: 0 0 3px; padding: 4px 8px; }
+body.wide .lo-fights .section-title { margin: 12px 10px 5px; }
+
+/* ---------- runs and characters: the same card ----------
+   Both pages use one card: emblem, name, a two-line subtitle and the status at the top, then the item count with
+   its bar, then a box with the details, and the actions at the bottom. Same width, centred, as many as you have. */
+.run-cards, .ch-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+/* the same width and the same height for both: five fit next to each other on a 1920 screen. The height is
+   what the fullest card on either page needs (set by app.js), so nothing scrolls inside a card and a card on
+   the Runs page is exactly as big as one on the Characters page. */
+.run-cards > .ch-card, .ch-grid > .ch-card { flex: 0 0 360px; max-width: 100%; min-height: var(--card-h, 360px); }
+/* out of sight: the cards of the other page, drawn only to measure the shared height (app.js syncCardHeight) */
+.card-probe { position: absolute; left: -10000px; top: 0; width: 1900px; visibility: hidden; pointer-events: none; }
+.ch-card .ch-run { flex: none; }
+.run-card { cursor: pointer; }
+.run-card:hover { border-color: var(--line2); border-left-color: var(--ch); }
+.run-card.shown:hover { border-color: var(--ch); }
+.run-card .ch-run { cursor: default; }
+.run-card .ch-run .pill { font-size: 11px; }
+a.ch-world { color: var(--text); text-decoration: none; }
+a.ch-world:hover { color: var(--gold); }
+a.ch-world small { color: var(--dim); margin-left: 4px; }
+.ch-world.cur { font-weight: 600; }
+/* the world colours from the top of this file, also on the character cards */
+.ch-world.w-losomn { border-color: #a586d8; } .ch-world.w-nerud { border-color: #3fb5c6; } .ch-world.w-yaesha { border-color: #79b56b; }
+.ch-world.w-labyrinth { border-color: #6b98e2; } .ch-world.w-root-earth { border-color: #cf5a6e; }
+.ch-world.done { color: var(--muted); }
+
+/* ---------- tick boxes: the tick is drawn, not a ✓ character, so it sits exactly in the middle ---------- */
+.check { font-size: 0; line-height: 0; padding: 0; }
+.check::after {
+  content: ""; width: 5px; height: 10px;
+  border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translate(-0.5px, -2.75px) rotate(45deg); /* the turned tick sits low, this moves it to the middle */
+}
+
+/* runs page: drag a card to move it */
+.run-cards > .run-card { cursor: grab; touch-action: none; }
+.run-cards > .run-card.dragging { position: relative; z-index: 10; cursor: grabbing; box-shadow: 0 18px 40px rgba(0, 0, 0, .55); border-color: var(--ch); }
+body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: none; }
+.runs-tip { margin: 10px 0 0; font-size: 13px; text-align: center; }
+.run-cards { position: relative; }
+
+/* run cards: one world per line, in the order you played them */
+.run-card .ch-worlds { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 5px; }
+.run-card .ch-world { margin-right: 0; }
 /* the quest item a way to get an item needs: do you carry it, and where to get it */
 .xt-need { margin-top: 3px; color: var(--muted); font-size: 12.5px; }
 .xt-need.got { color: #8fd694; }

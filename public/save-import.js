@@ -432,14 +432,14 @@ function svNowHtml(run, full) {
   return `<div class="sv-now-head"><span class="sv-now-badge">${svInWorld() ? "Now in game" : "Last run"}</span>
       <div class="sv-now-main"><b>${where ? esc(where) : "Remnant 2"}</b>
         <span class="dim">${[svSeen.char.archetypes.join(" / "), mode ? ({ campaign: "Campaign", adventure: "Adventure", bossrush: "Boss Rush" }[mode] || "") : "", roll ? roll.difficulty : "", `saved ${svAgo(svLast)}`].filter(Boolean).map(esc).join(" · ")}</span>${svInWorld() ? `<span class="sv-tip">Picked something up? Rest at a World Stone to see it here.</span>` : ""}</div>
-      ${full ? "" : d.n ? `<a class="sv-mini" href="#/characters">${plural(d.n, "difference")}</a>` : `<span class="sv-same">✓ Same as your game</span>`}
+      ${d.n ? (full ? "" : `<a class="sv-mini" href="#/characters">${plural(d.n, "difference")}</a>`) : `<span class="sv-same">✓ Same as your game</span>`}
       ${at && at.place === "Ward 13" && svInWorld() ? (/^#\/ward13/.test(location.hash) ? "" : `<a class="btn small" href="#/ward13">Show Ward 13 ›</a>`) : go ? (run && run.id === go.id ? (place && place.storylines.includes(go.storyline) ? `<a class="btn small ghost" href="#/run/${go.id}/${place.id}">Show ${esc(place.name)}</a>` : "") : `<a class="btn small" href="#/run/${go.id}${place && place.storylines.includes(go.storyline) ? "/" + place.id : ""}">${svInWorld() ? "Open this run" : "Open last run"} ›</a>`) : ""}${svFollowBtn()}</div>
     ${!full ? "" : svFeed.length ? `<ul class="sv-feed">${svFeed.slice(0, 3).map((f) => `<li><span class="dim">${new Date(f.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> ${esc(f.text)}</li>`).join("")}</ul>` : ""}
     ${!full ? "" : d.n ? `<details class="sv-diffs" ${svDiffOpen ? "open" : ""}><summary>${plural(d.n, "difference")} between Run Compass and your game</summary>
         ${row("In your game, not ticked here", d.add)}${row("Ticked here, not in your game", d.extra)}${row("In your game, not in your run here", d.places)}
         <p class="dim sv-small">Ticked here but not in your game? Another character may have it, or it got used up. Nothing is unticked by itself.</p>
         <button class="btn small" data-act="sv-open">Fix these…</button></details>`
-      : `<div class="sv-same">✓ Same as your game</div>`}`;
+      : ""}`;
 }
 /** The run you played last, for when you're not in game: { key, run, ... } or null. */
 function svLastRun() {

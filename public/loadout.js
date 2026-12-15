@@ -233,7 +233,7 @@ function loSide(parts, prism, rate) {
     return `<button class="lo-need ${on ? "on" : ""}" data-act="lo-need" data-id="${k}" ${locked ? "disabled" : ""}><i>${LO_ICON[k]}</i><span>${LO.needs[k]}${why ? `<small>${esc(why)}</small>` : ""}</span>${d && !none ? `<em>${d > 0 ? "+" : ""}${d}%</em>` : ""}<u></u></button>`;
   };
   return `<header><h2>Your fights</h2><b>${needs.size} on</b></header><p>Some items only work at certain moments. Turn on what fits how you play.</p>
-    ${LO_GROUPS.map(([title, list]) => `<div class="section-title">${title}</div>${list.map(row).join("")}`).join("")}`;
+    <div class="lo-fights">${[LO_GROUPS.slice(0, 2), LO_GROUPS.slice(2)].map((half) => `<div class="lo-half">${half.map(([title, list]) => `<div class="lo-group"><div class="section-title">${title}</div>${list.map(row).join("")}</div>`).join("")}</div>`).join("")}</div>`;
 }
 function loSlot(slot, label, parts, prism, rate) {
   const it = parts[slot] && DB.item.get(parts[slot]), arch = LO_ARCH.includes(slot);
@@ -334,9 +334,9 @@ function loBuild(x, i, now, prism) {
   const fits = gear.filter((id) => (LO.items[id] || []).some((e) => e.need && gives[e.need]));
   const groups = [...new Set(fits.map((id) => LO.items[id].find((y) => y.need && gives[y.need]).need))];
   const combo = groups.map((n) => `<p class="bd-combo">⚭ <b>${fits.filter((id) => LO.items[id].find((y) => y.need && gives[y.need]).need === n).map((id) => esc(DB.item.get(id).name)).join(" and ")}</b> ${LO_GIVES[n] ? `because your ${esc(DB.item.get(gives[n]).name)} ${LO_GIVES[n]}` : `thanks to your ${esc(DB.item.get(gives[n]).name)}`}.</p>`).join("");
-  return `<section class="panel bd ${i ? "" : "best"}"><header><h2>${esc(DB.item.get(x.a0).name)} + ${esc(DB.item.get(x.a1).name)}</h2>${i ? "" : `<span class="pill rec-pill">best for this</span>`}<span class="spacer"></span><b class="bd-rate">${loPct(x.rate)}</b></header>
+  return `<section class="panel bd ${i ? "" : "best"}" style="--parts:${prism ? 9 : 7}"><header><h2>${esc(DB.item.get(x.a0).name)} + ${esc(DB.item.get(x.a1).name)}</h2>${i ? "" : `<span class="pill rec-pill">best for this</span>`}<span class="spacer"></span><b class="bd-rate">${loPct(x.rate)}</b></header>
     ${who(x.a0, true)}${who(x.a1, false)}
-    ${combo}
+    <div class="bd-combos">${combo}</div>
     <div class="section-title">Wear</div><div class="xt-needs">${gear.map((id) => `<span class="bd-gear" data-act="item" data-id="${id}" title="${esc(DB.item.get(id).name)}">${thumb(DB.item.get(id))}${esc(DB.item.get(id).name)}</span>`).join("")}</div>
     ${prism ? `<div class="section-title">Prism</div><div>${esc(loPrismText(ideal))}</div>` : ""}
     <div class="row lo-do"><button class="btn small ${i ? "" : "primary"}" data-act="lo-build" data-id="${x.a0}:${x.a1}">Make this a loadout</button><span class="${x.rate > now * 1.005 ? "pb-good" : "dim"}">${loPct(now)} → ${loPct(x.rate)} ${loWord()}</span></div></section>`;

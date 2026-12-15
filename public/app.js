@@ -64,12 +64,31 @@ function applyZoom() {
   const w = window.innerWidth / zoom;
   document.body.classList.toggle("narrow", w < 1150);
   document.body.classList.toggle("mobile", w < 760);
+  document.body.classList.toggle("wide", w >= 1350);
   document.documentElement.style.setProperty("--vh", window.innerHeight / zoom + "px");
-  const box = document.getElementById("zoomBox");
-  // cancel the page zoom so the control keeps the same size and the same spot on screen
-  if (box) { box.style.transform = `scale(${1 / zoom})`; box.style.right = box.style.bottom = `${16 / zoom}px`; }
+  placeZoomBox();
   const v = document.getElementById("zoomVal");
   if (v) v.textContent = Math.round(zoom * 100) + "%";
+}
+// The zoom control sits at the right end of the top bar, where it covers nothing.
+// It cancels the page zoom, so it keeps the same size and the same spot on screen while you click + or −.
+// On the "Follow me" page the top bar is hidden, so it goes back to the bottom-right corner.
+function placeZoomBox() {
+  const box = document.getElementById("zoomBox");
+  if (!box) return;
+  box.style.transform = `scale(${1 / zoom})`;
+  const bar = document.querySelector(".topbar");
+  const inBar = bar && !document.body.classList.contains("follow");
+  box.classList.toggle("in-bar", !!inBar);
+  box.style.right = `${(inBar ? 24 : 16) / zoom}px`;
+  if (inBar) {
+    box.style.bottom = "auto";
+    box.style.top = `${Math.max(0, bar.offsetHeight * zoom - box.offsetHeight) / 2 / zoom}px`;
+    document.documentElement.style.setProperty("--zoom-room", `${(box.offsetWidth + 20) / zoom}px`);
+  } else {
+    box.style.top = "auto";
+    box.style.bottom = `${16 / zoom}px`;
+  }
 }
 applyZoom();
 window.addEventListener("resize", applyZoom);
@@ -756,6 +775,8 @@ function render() {
   } else window.scrollTo(0, 0);
   lastPageKey = pageKey;
   lastPageSel = b;
+  placeZoomBox();
+  syncCardHeight();
 }
 let lastPageKey = null, lastPageSel = null;
 
@@ -764,10 +785,19 @@ let lastPageKey = null, lastPageSel = null;
 const campaignOf = (r) => (P.campaigns || {})[r.campaign] || {};
 const campaignName = (r) => campaignOf(r).name || r.name;
 function viewRuns() {
+  const { list, cards } = runCards();
+  return runsPage(list, cards);
+}
+/** The run cards, one per campaign, in your order: { list, cards (html) }. Also used to size the character cards. */
+function runCards() {
   const groups = new Map();
   for (const r of P.runs) { const k = r.campaign || r.id; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  // newest first, unless you dragged the cards into your own order (P.runOrder); new runs go in front
+  const keyOf = (rs) => rs[0].campaign || rs[0].id;
+  const order = new Map((P.runOrder || []).map((k, i) => [k, i]));
   const list = [...groups.values()].map((rs) => rs.sort((a, b) => a.created - b.created))
-    .sort((a, b) => Math.max(...b.map((r) => r.created)) - Math.max(...a.map((r) => r.created)));
+    .sort((a, b) => Math.max(...b.map((r) => r.created)) - Math.max(...a.map((r) => r.created)))
+    .sort((a, b) => (order.has(keyOf(a)) ? order.get(keyOf(a)) : -1) - (order.has(keyOf(b)) ? order.get(keyOf(b)) : -1));
   const cards = list.map((rs) => {
     const first = rs[0];
     const now = rs.find((r) => !r.finished) || rs[rs.length - 1];
@@ -779,36 +809,53 @@ function viewRuns() {
       open += openChoices(ctx).length; rem += remindsOf(r).length;
     }
     const active = rs.some((r) => r.id === P.activeRun);
-    const steps = rs.map((r) => `<a class="camp-step ${r.finished ? "done" : ""} ${r === now && !done ? "cur" : ""}" href="#/run/${r.id}" data-act="go" data-href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>`).join(`<span class="camp-arrow">→</span>`);
-    return `<div class="card run-card ${active ? "active" : ""}" data-act="go" data-href="#/run/${now.id}">
-      <div class="row run-top">${campaignOf(first).kind ? `<span class="ch-kind ${campaignOf(first).kind}">${campaignOf(first).kind === "adventure" ? "Adventure" : "Campaign"}</span>` : ""}
-        ${done ? `<span class="pill owned">✓ Finished</span>` : svIsNow(rs) ? `<span class="pill sv-nowpill">In game</span>` : svIsLast(rs) ? `<span class="pill sv-lastpill">Last run</span>` : rs.length > 1 || first.campaign ? `<span class="pill">Now in ${esc(worldShort(now.world))}</span>` : ""}
-        <span class="spacer"></span><button class="btn small ghost danger" data-act="del-campaign" data-id="${first.id}" title="Delete this run">Delete</button></div>
-      <h3>${esc(campaignName(first))}</h3>
-      <div class="meta">Started ${new Date(first.created).toLocaleDateString()} · ${plural(rs.length, "world")}</div>
-      <div class="run-worlds">${steps}</div>
-      <div class="row"><span class="pill need">${plural(avail, "item")} to grab</span>${rem ? `<span class="pill remind">🔔 ${rem} to come back for</span>` : ""}${open ? `<span class="pill locked">${plural(open, "choice")} ahead</span>` : ""}</div>
-    </div>`;
+    // Built like a character card (characters.js), so both pages look the same:
+    // emblem + name + two-line subtitle + status, item count with bar, a box with the details, then actions.
+    const worldIds = [...new Set(rs.map((r) => r.world))];
+    const its = visibleItems().filter((it) => worldIds.includes(it.world)), got = its.filter((it) => owned(it.id)).length;
+    const kind = campaignOf(first).kind;
+    // same pills as the run rows on a character card; where you are now shows in the emblem and the bold world
+    const status = done ? `<span class="pill owned">✓ Finished</span>` : svIsNow(rs) ? `<span class="pill sv-nowpill">In game</span>`
+      : svIsLast(rs) ? `<span class="pill sv-lastpill">Last run</span>` : "";
+    const worlds = rs.map((r) => `<a class="ch-world w-${r.world} ${r.finished ? "done" : ""} ${r === now && !done ? "cur" : ""}" href="#/run/${r.id}" data-act="go" data-href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>`).join("");
+    return `<article class="ch-card run-card ${active ? "shown" : ""}" data-key="${esc(keyOf(rs))}" data-world="${now.world}" style="--ch:var(--w)" data-act="go" data-href="#/run/${now.id}">
+      <header><span class="ch-emblem lg"><span class="ch-letter">${esc(worldShort(now.world).replace(/^The /, "").slice(0, 1))}</span></span>
+        <div class="ch-title"><h2>${esc(campaignName(first))}</h2>
+          <div class="dim">${kind ? (kind === "adventure" ? "Adventure" : "Campaign") + " · " : ""}Started ${new Date(first.created).toLocaleDateString()} · ${plural(rs.length, "world")}</div></div></header>
+      <div class="ch-items"><b>${got}</b> <span class="dim">/ ${its.length} items in ${worldIds.length > 1 ? "these worlds" : "this world"}</span>${bar(got, its.length)}</div>
+      <div class="ch-runs"><div class="ch-run">${status}<span class="pill need">${plural(avail, "item")} to grab</span>${rem ? `<span class="pill remind">🔔 ${rem} to come back for</span>` : ""}${open ? `<span class="pill locked">${plural(open, "choice")} ahead</span>` : ""}
+        <span class="ch-worlds">${worlds}</span></div></div>
+      <footer><button class="btn ch-btn" data-act="go" data-href="#/run/${now.id}">Open this run</button>
+        <span class="spacer"></span>
+        <details class="ch-more" data-act="menu"><summary aria-label="More">⋯</summary><div class="ch-menu">
+          <button class="btn small ghost danger" data-act="del-campaign" data-id="${first.id}">Delete this run</button></div></details></footer>
+    </article>`;
   }).join("");
+  return { list, cards };
+}
+function runsPage(list, cards) {
   return `
     <div class="page-head"><div><h1>${P.char === "m" ? "Your runs" : `${chEmblem(P.char)} ${esc(chInfo(P.char).name)}`}</h1>${list.length ? "" : `<p>One run = one whole campaign: your first world, the Labyrinth, two more worlds and Root Earth. An Adventure mode reroll is a run with one world.</p>`}</div>
       <span class="spacer"></span><div class="row" style="gap:8px">${list.length ? "" : svButton()}<a class="btn ${svKnown() ? "ghost" : "primary"}" href="#/new"${svKnown() ? ` title="Your own runs show up by themselves. Use this for a run in somebody else's game"` : ""}>+ New run</a></div></div>
     ${svNow()}
-    ${list.length ? `<div class="cards">${cards}</div><p class="dim runs-foot">Looking for your game save or progress.json? They're in <a href="#/settings">Settings</a>.</p>`
+    ${list.length ? `<div class="run-cards">${cards}</div>${list.length > 1 ? `<p class="dim runs-tip">Drag a card to put your runs in your own order.</p>` : ""}<p class="dim runs-foot">Looking for your game save or progress.json? They're in <a href="#/settings">Settings</a>.</p>`
       : `${progressHelp()}<div class="section-title">Or start a run by hand: pick the world you landed in</div>${worldCards()}`}`;
 }
 
+// In campaign order: the three worlds you can start in, then the Labyrinth and Root Earth.
+const WORLD_ORDER = ["losomn", "nerud", "yaesha", "labyrinth", "root-earth"];
+const worldRank = (id) => { const i = WORLD_ORDER.indexOf(id); return i < 0 ? WORLD_ORDER.length : i; };
 function worldCards() {
-  const live = DB.worlds.map((w) => {
+  const live = [...DB.worlds].sort((a, b) => worldRank(a.world.id) - worldRank(b.world.id)).map((w) => {
     const its = visibleItems().filter((i) => i.world === w.world.id);
     const n = its.filter((i) => owned(i.id)).length;
-    return `<div class="card" data-act="go" data-href="#/new/${w.world.id}">
+    return `<div class="card world-card" data-world="${w.world.id}" data-act="go" data-href="#/new/${w.world.id}">
       <h2>${esc(w.world.name)}</h2><p class="muted" style="margin:0">${esc(w.world.blurb)}</p>
       <div class="meta">${n} / ${its.length} items collected</div>${bar(n, its.length)}</div>`;
   }).join("");
   const planned = PLANNED_WORLDS.filter((p) => !DB.world.has(p.id))
     .map((p) => `<div class="card disabled"><h2>${p.name}</h2><div class="meta">Coming soon. Add data/worlds/${p.id}.js</div></div>`).join("");
-  return `<div class="cards">${live}${planned}</div>`;
+  return `<div class="cards world-cards">${live}${planned}</div>`;
 }
 
 // ---- new run: pick storyline
@@ -823,7 +870,7 @@ function viewNewRun(worldId) {
     const its = visibleItems().filter((it) => it.world === worldId);
     const sure = its.filter((it) => ["available", "blocked"].includes(statusIn(it, ctx).st)).length;
     const maybe = its.filter((it) => statusIn(it, ctx).st === "not-rolled").length;
-    const sg = storySigns(worldId, s);
+    const sg = storySigns(worldId, s, true);
     return `<div class="card story-card" data-act="new-run" data-world="${worldId}" data-story="${s.id}" data-find="${esc(sg.text)}" data-name="${esc(s.name)}">
       <div class="row"><h2>${esc(s.name)}</h2><span class="spacer"></span>${pillDlc(s)}</div>
       <p>${esc(s.blurb)}</p>${sg.html}
@@ -847,7 +894,7 @@ function viewRun(run, selLoc) {
     <div class="run-head">
       <a href="#/runs" class="muted">← Runs</a>
       <label class="run-name-wrap" title="Click to rename this run (all its worlds)"><input class="run-name" value="${esc(campaignName(run))}" size="${campaignName(run).length + 1}" data-act="rename" data-id="${run.id}" spellcheck="false" /><span class="run-edit" aria-hidden="true">✎</span></label>
-      <span class="pill">${esc(DB.world.get(run.world).world.name)}</span><span class="pill">${esc(story.name)}</span>${DLC_LABEL[story.dlc] !== story.name ? pillDlc(story) : ""}
+      <span class="pill world-pill" data-world="${run.world}">${esc(DB.world.get(run.world).world.name)}</span><span class="pill">${esc(story.name)}</span>${DLC_LABEL[story.dlc] !== story.name ? pillDlc(story) : ""}
       <span class="spacer"></span>
       <button class="btn ghost" data-act="run-summary" data-id="${run.id}">Summary</button>
       ${run.saved && svFollowing() ? "" : svButton(run.saved ? "Update from game save" : "Read game save")}
@@ -1725,7 +1772,7 @@ const STORY_SIGNS = {
   "labyrinth-run": ["Floating platforms and portals between worlds", "Clementine and the Keeper (a giant eye)", "Ends with the Labyrinth Sentinel"],
   "root-campaign": ["Ruined Earth overrun by the Root", "Ashen Wasteland → Corrupted Harbor → Blackened Citadel", "Ends with Annihilation"],
 };
-function storySigns(worldId, story) {
+function storySigns(worldId, story, sameParts = false) {
   const w = DB.world.get(worldId);
   const L = (id) => w.locations.find((l) => l.id === id)?.name || "";
   const signs = STORY_SIGNS[story.id] || [];
@@ -1736,9 +1783,10 @@ function storySigns(worldId, story) {
   const stones = [...new Set(fixed.flatMap((l) => l.stones || []))];
   const aka = story.aka || [];
   const text = norm([story.name, ...aka, story.worldBoss, ...signs, ...areas, ...stones, ...fixed.map((l) => l.name)].join(" "));
-  const html = `${aka.length ? `<div class="aka">Also called: ${aka.map(esc).join(" · ")}</div>` : ""}<ul class="story-signs">${signs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+  // sameParts: every part is there, even when empty, so storyline cards next to each other line up
+  const html = `${aka.length ? `<div class="aka">Also called: ${aka.map(esc).join(" · ")}</div>` : sameParts ? `<div class="aka"></div>` : ""}<ul class="story-signs">${signs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <div class="story-areas"><span class="dim">Areas:</span> ${areas.map((a) => `<span class="chip">${esc(a)}</span>`).join(" ")}</div>
-    ${stones.length ? `<div class="story-areas"><span class="dim">World stones:</span> ${stones.map((a) => `<span class="chip stone">◈ ${esc(a)}</span>`).join(" ")}</div>` : ""}`;
+    ${stones.length ? `<div class="story-areas"><span class="dim">World stones:</span> ${stones.map((a) => `<span class="chip stone">◈ ${esc(a)}</span>`).join(" ")}</div>` : sameParts ? `<div class="story-areas"></div>` : ""}`;
   return { html, text };
 }
 const storyFinder = (scope) => `<div class="story-finder"><input type="search" data-act="story-find" data-scope="${scope}" placeholder="Not sure which storyline? Type a place, boss or character you've seen (e.g. Sentinel's Keep)…" autocomplete="off" />
@@ -1753,9 +1801,9 @@ const runLabel = (r) => { const st = storyOf(r)?.name || ""; const wn = worldSho
 function campaignBar(run, ward = false) {
   const list = campaignRuns(run);
   const last = list.length > 1 ? list[list.length - 1] : null;
-  const steps = list.map((r) => `<span class="camp-step-wrap"><a class="camp-step ${r.id === run.id && !ward ? "cur" : ""} ${r.finished ? "done" : ""}" href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>${r === last && !r.saved ? `<button class="camp-x" data-act="camp-remove" data-id="${r.id}" title="Picked the wrong world? Remove this step">×</button>` : ""}</span>`).join(`<span class="camp-arrow">→</span>`);
+  const steps = list.map((r) => `<span class="camp-step-wrap"><a class="camp-step ${r.id === run.id && !ward ? "cur" : ""} ${r.finished ? "done" : ""}" data-world="${r.world}" href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>${r === last && !r.saved ? `<button class="camp-x" data-act="camp-remove" data-id="${r.id}" title="Picked the wrong world? Remove this step">×</button>` : ""}</span>`).join(`<span class="camp-arrow">→</span>`);
   const rootDone = list.some((r) => r.world === "root-earth" && r.finished);
-  return `<div class="camp-bar"><span class="camp-title">Campaign</span><a class="camp-step ward ${ward ? "cur" : ""}" href="#/ward13">Ward 13</a><span class="camp-arrow">→</span>${steps}${svVeilSteps(run)}
+  return `<div class="camp-bar"><span class="camp-title">Campaign</span><a class="camp-step ward ${ward ? "cur" : ""}" data-world="labyrinth" href="#/ward13">Ward 13</a><span class="camp-arrow">→</span>${steps}${svVeilSteps(run)}
     ${rootDone ? `<span class="pill">Campaign finished</span>` : run.saved ? "" : `<span class="camp-arrow">→</span><button class="btn small primary" data-act="camp-next" data-id="${run.id}">Next: where did you go? ›</button>`}
     <span class="spacer"></span>${run.saved ? "" : run.finished ? `<button class="btn small ghost" data-act="camp-unfinish" data-id="${run.id}">Not finished yet</button>` : `<button class="btn small ghost" data-act="camp-finish" data-id="${run.id}">✓ I finished this world</button>`}</div>`;
 }
@@ -2071,3 +2119,114 @@ document.addEventListener("input", (e) => { if (e.target.dataset?.act === "renam
     $("#view").innerHTML = `<div class="empty">Couldn't load the data: ${esc(err.message)}</div>`;
   }
 })();
+
+// Keyboard: clickable cards and rows (divs with data-act) can be reached with Tab and opened with Enter or Space.
+const KEYABLE = "[data-act]:not(button):not(a):not(input):not(select):not(textarea):not(label):not(option):not(details):not([tabindex])";
+const makeKeyable = (root) => root.querySelectorAll?.(KEYABLE).forEach((el) => { el.tabIndex = 0; el.setAttribute("role", "button"); });
+new MutationObserver((muts) => { for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.matches(KEYABLE)) makeKeyable(n.parentNode); makeKeyable(n); } }); })
+  .observe(document.body, { childList: true, subtree: true });
+makeKeyable(document.body);
+document.addEventListener("keydown", (e) => {
+  if ((e.key !== "Enter" && e.key !== " ") || e.target.getAttribute("role") !== "button" || !e.target.matches("[data-act]")) return;
+  if (e.target.matches("button, a, input, select, textarea")) return;
+  e.preventDefault(); e.target.click();
+});
+
+
+// ---- runs page: drag a card to another spot. The other cards slide out of the way and the card snaps into place.
+// The order is saved in progress.json as runOrder (campaign ids). A short click still opens the run.
+(() => {
+  let drag = null, justDragged = false, frame = 0, lastMove = null;
+  const cardsIn = (box) => [...box.querySelectorAll(":scope > .run-card")];
+  // slide a card from where it was on screen to its new spot (also from the middle of an earlier slide)
+  const slideFrom = (c, r) => {
+    const n = c.getBoundingClientRect(), dx = (r.left - n.left) / zoom, dy = (r.top - n.top) / zoom;
+    if (c._slide) c._slide.cancel();
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    c._slide = c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+  };
+  const follow = (e) => { // keep the dragged card under the pointer, wherever it now sits in the layout
+    const c = drag.card; c.style.transform = "";
+    const r = c.getBoundingClientRect();
+    c.style.transform = `translate(${(e.clientX - drag.dx - r.left) / zoom}px, ${(e.clientY - drag.dy - r.top) / zoom}px)`;
+  };
+  const step = () => {
+    frame = 0;
+    const e = lastMove; if (!drag || !e) return;
+    // near the top or bottom of the window the page scrolls along, so you can drag to a card out of sight
+    const edge = 70, v = e.clientY < edge ? -(edge - e.clientY) : e.clientY > innerHeight - edge ? e.clientY - (innerHeight - edge) : 0;
+    if (v) { window.scrollBy(0, v / 3); frame = requestAnimationFrame(step); }
+    // the spot under the pointer, from where the cards sit in the layout (not where they are mid-slide), so a
+    // card that is still sliding out of the way never swaps straight back
+    const b = drag.box.getBoundingClientRect(), px = (e.clientX - b.left) / zoom, py = (e.clientY - b.top) / zoom;
+    const list = cardsIn(drag.box), from = list.indexOf(drag.card);
+    const over = list.find((c) => c !== drag.card && px > c.offsetLeft && px < c.offsetLeft + c.offsetWidth && py > c.offsetTop && py < c.offsetTop + c.offsetHeight);
+    if (over) {
+      const to = list.indexOf(over), before = new Map(list.filter((c) => c !== drag.card).map((c) => [c, c.getBoundingClientRect()]));
+      if (to > from) over.after(drag.card); else over.before(drag.card);
+      for (const [c, r] of before) slideFrom(c, r);
+    }
+    follow(e);
+  };
+  document.addEventListener("pointerdown", (e) => {
+    const card = e.button === 0 && e.target.closest(".run-cards > .run-card");
+    if (!card || drag || e.target.closest("button, a, summary, details, input")) return;
+    if (card._snap) card._snap.cancel();
+    e.preventDefault(); // no text selection, and the page doesn't jump to show the whole card
+    const r = card.getBoundingClientRect();
+    drag = { card, box: card.parentElement, id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, on: false };
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.on) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      drag.on = true; drag.card.classList.add("dragging"); document.body.classList.add("drag-runs");
+      try { drag.card.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+    }
+    e.preventDefault();
+    lastMove = e;
+    if (!frame) frame = requestAnimationFrame(step); // at most one update per screen refresh
+  });
+  const drop = (e) => {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    if (frame) { cancelAnimationFrame(frame); step(); } // the last move still counts
+    const { card, box, on } = drag; drag = null; lastMove = null;
+    if (!on) return;
+    justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+    document.body.classList.remove("drag-runs");
+    // snap into its spot: from where you let go to where it belongs
+    const t = card.style.transform; card.style.transform = "";
+    card._snap = card.animate([{ transform: t || "none" }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+    card._snap.onfinish = card._snap.oncancel = () => card.classList.remove("dragging");
+    const keys = cardsIn(box).map((c) => c.dataset.key);
+    P.runOrder = [...keys, ...(P.runOrder || []).filter((k) => !keys.includes(k))];
+    save();
+  };
+  document.addEventListener("pointerup", drop);
+  document.addEventListener("pointercancel", drop);
+  // the click that ends a drag doesn't open the run
+  document.addEventListener("click", (e) => { if (justDragged && e.target.closest(".run-card")) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();
+
+// ---- runs and characters: every card on both pages gets the same height, the height the fullest card needs
+// (on either page), so the two pages look the same and nothing has to scroll inside a card.
+function syncCardHeight() {
+  const view = document.body.dataset.view;
+  if (view !== "runs" && view !== "characters") return;
+  const root = document.documentElement;
+  root.style.setProperty("--card-h", "0px");
+  const shown = [...document.querySelectorAll(".run-cards > .ch-card, .ch-grid > .ch-card")];
+  // the cards of the other page, drawn out of sight just to measure them
+  let other = "";
+  try {
+    if (view === "runs" && typeof chCard === "function") other = chKeys().filter((k) => k !== "m" || chHasProgress(chData("m") || {})).map(chCard).join("");
+    else if (view === "characters") other = runCards().cards;
+  } catch { other = ""; }
+  const probe = document.createElement("div");
+  probe.className = view === "runs" ? "ch-grid card-probe" : "run-cards card-probe";
+  probe.innerHTML = other;
+  document.body.append(probe);
+  const h = Math.max(0, ...[...shown, ...probe.querySelectorAll(".ch-card")].map((c) => c.offsetHeight));
+  probe.remove();
+  root.style.setProperty("--card-h", h + "px");
+}

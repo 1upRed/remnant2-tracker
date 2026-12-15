@@ -121,7 +121,8 @@ module.exports = {
     { id: "executioner-event", name: "The Executioner Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "Aberration: The Executioner. Has a secret path." },
     { id: "grime-crawler-event", name: "Grime Crawler Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "A giant Grime Crawler." },
     { id: "man-in-sewers", name: "The Man in the Sewers", kind: "event", storylines: ["asylum", "imposter"], blurb: "Sewer event with a ghostly man." },
-    { id: "monster-drain", name: "Monster in the Drain (Bone Harvester's Lair)", kind: "event", storylines: ["asylum", "imposter"], blurb: "Stand in front of a broken sewer grate in the Dran streets until the Manticora drags you into its lair." },
+    { id: "monster-drain", name: "Bone Harvester's Lair (streets)", kind: "event", storylines: ["asylum", "imposter"], blurb: "In the streets of Morrow Parish or Ironborough. Walk up to the large sewer grates: at two of them an albino Bone Harvester grabs you and drags you into its lair. Let it: don't dodge or walk away, and don't wear the Bloodless Heart. Touching a World Stone or entering another area first makes it miss. Miss both grates and the lair stays closed this run. In co-op, everyone has to die when one of you is grabbed." },
+    { id: "harvester-lair-sewer", name: "Bone Harvester's Lair (sewers)", kind: "event", storylines: ["asylum", "imposter"], blurb: "In The Great Sewers or Tiller's Rest. Walk up to the large sewer grates: at two of them an albino Bone Harvester grabs you and drags you into its lair. Let it: don't dodge or walk away, and don't wear the Bloodless Heart. Touching a World Stone or entering another area first makes it miss. Miss both grates and the lair stays closed this run. In co-op, everyone has to die when one of you is grabbed." },
     { id: "flooding-sewers", name: "Flooding Sewers", kind: "event", storylines: ["asylum", "imposter"], blurb: "Sewer event with rising water." },
     { id: "fae-hunting-party", name: "Fae Hunting Party", kind: "event", storylines: ["asylum", "imposter"], blurb: "A Fae hunting party left something behind." },
     { id: "locked-safe", name: "Locked Safe", kind: "event", storylines: ["asylum", "imposter"], blurb: "Find the code, open the safe." },
@@ -308,7 +309,7 @@ module.exports = {
       sources: [{ loc: "briellas-garden", how: "Kill the Huntress in the waking world → Venerated Spearhead", mats: ["Venerated Spearhead", "7 Lumenite Crystal", "650 Scrap"], craft: MCCABE,
         steps: ["If you also want the Familiar mod, do the dream fight first (see Familiar).", "Kill the Huntress in Briella's Garden → Venerated Spearhead.", "Craft at McCabe."] }] },
     { id: "abyssal-hook", name: "Abyssal Hook", type: "weapon", sub: "Melee", dlc: "tak",
-      sources: [{ loc: "monster-drain", how: "In the Manticora's lair (sewer-like area)" }] },
+      sources: [{ loc: "forlorn-coast", how: "In the sewer beneath the well near the Drowned Wen checkpoint, guarded by a Bone Harvester and an albino one" }] },
     { id: "anguish", name: "Anguish", type: "weapon", sub: "Hand Gun", dlc: "tak",
       sources: [{ loc: "forgotten-null", how: "Craft with the Occult Vessel from the Dranception: talk to the Dran in six places without dying", mats: ["Occult Vessel"], craft: MCCABE, steps: [
         "Losomn: escape the Ethereal Manor with a Liquid Escape (to the Consecrated Throne). From now on, don't die, or you start over.",
@@ -334,7 +335,7 @@ module.exports = {
 
     // =============================== ARMOR ===============================
     { id: "academics-set", name: "Academic's Set", type: "armor", dlc: "base", img: "Academic's_Hat.png",
-      sources: [{ loc: "monster-drain", how: "On a body in the Manticora's lair" }] },
+      sources: [{ loc: "harvester-lair-sewer", how: "On a body in the Bone Harvester's lair (the sewer one)" }] },
     { id: "fae-royal-set", name: "Fae Royal Set", type: "armor", dlc: "base", img: "Fae_Royal_Headpiece.png",
       sources: [{ loc: "postulants-parlor", how: "Armor stand in the northeast room" }] },
     { id: "crown-red-prince", name: "Crown of the Red Prince", type: "armor", dlc: "base",
@@ -356,7 +357,7 @@ module.exports = {
     { id: "burden-of-the-warlock", name: "Burden of the Warlock", type: "ring", dlc: "base", sources: [{ loc: "burnt-tree", how: "Found in the Burnt Tree event" }] },
     { id: "catalogers-jewel", name: "Cataloger's Jewel", type: "ring", dlc: "base",
       sources: [{ loc: "beatific-palace", how: "Golden reflection of the Card Player's room, after the Card Jester event in the Malefic Palace", steps: ["Complete the Card Player/Jester event in the Malefic Palace.", "Go to the matching room in the Beatific Palace and loot it."] }] },
-    { id: "drakestone-pearl", name: "Drakestone Pearl", type: "ring", dlc: "base", sources: [{ loc: "monster-drain", how: "Defeat the Manticora in its lair" }] },
+    { id: "drakestone-pearl", name: "Drakestone Pearl", type: "ring", dlc: "base", sources: [{ loc: "harvester-lair-sewer", how: "Kill the albino Bone Harvester in its lair (the sewer one)" }] },
     { id: "dran-memento", name: "Dran Memento", type: "ring", dlc: "base", sources: [{ loc: "burning-event", how: "Save the Dran in the Burning Event", choice: "c-burning:save" }] },
     { id: "dread-font", name: "Dread Font", type: "ring", dlc: "base", sources: [{ loc: "random-drop", how: "Random world drop" }] },
     { id: "fae-bruiser-ring", name: "Fae Bruiser Ring", type: "ring", dlc: "base", sources: [{ loc: "random-drop", how: "Random world drop" }] },
@@ -460,7 +461,7 @@ module.exports = {
     { id: "athibar", name: "Athibar", type: "mod", dlc: "base", sources: [{ loc: "briellas-garden", how: "Comes with the Huntress Spear", comesWith: "huntress-spear" }] },
     { id: "chain-of-command", name: "Chain of Command", type: "mod", dlc: "tak", sources: [{ loc: "chamber-faithless", how: "Comes with Monarch", comesWith: "monarch", choice: "c-otk-mallet:intact" }] },
     { id: "awakening", name: "Awakening", type: "mod", dlc: "tak", sources: [{ loc: "chamber-faithless", how: "Comes with Wrathbringer", comesWith: "wrathbringer", choice: "c-otk-mallet:destroy" }] },
-    { id: "fathomless-deep", name: "Fathomless Deep", type: "mod", dlc: "tak", sources: [{ loc: "monster-drain", how: "Comes with the Abyssal Hook", comesWith: "abyssal-hook" }] },
+    { id: "fathomless-deep", name: "Fathomless Deep", type: "mod", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Comes with the Abyssal Hook", comesWith: "abyssal-hook" }] },
     { id: "reaver", name: "Reaver", type: "mod", dlc: "tak", sources: [{ loc: "forgotten-commune", how: "Comes with the Ritualist Scythe", comesWith: "ritualist-scythe" }] },
     // crafted from boss materials
     { id: "voltaic-rondure", name: "Voltaic Rondure", type: "mod", dlc: "base", sources: [{ loc: "great-sewers", how: "Bloat King → Bone Sap", mats: ["Bone Sap"], craft: MCCABE }] },
@@ -489,8 +490,8 @@ module.exports = {
 
     // =============================== ARCHETYPES ===============================
     { id: "alchemist", name: "Alchemist", type: "archetype", dlc: "base", img: "Alchemist.png",
-      sources: [{ loc: "monster-drain", how: "Let the Manticora drag you in and kill it → Mysterious Stone", mats: ["Mysterious Stone", "10 Lumenite Crystal", "1000 Scrap"], craft: "Wallace, Ward 13 (Philosopher's Stone engram)",
-        steps: ["In the Dran streets, stand in front of a broken-open sewer grate until the Manticora grabs you. Don't fight it off.", "Kill it in its lair → Mysterious Stone.", "Take it to Wallace for the Philosopher's Stone engram."] }] },
+      sources: [{ loc: "monster-drain", how: "Let the albino Bone Harvester drag you into its lair in the streets and kill it → Mysterious Stone", mats: ["Mysterious Stone", "10 Lumenite Crystal", "1000 Scrap"], craft: "Wallace, Ward 13 (Philosopher's Stone engram)",
+        steps: ["In Morrow Parish or Ironborough, walk up to the large sewer grates until the albino Bone Harvester grabs you. Don't dodge it.", "Kill it in its lair → Mysterious Stone.", "Take it to Wallace for the Philosopher's Stone engram."] }] },
     { id: "ritualist", name: "Ritualist", type: "archetype", dlc: "tak", img: "Ritualist.png",
       sources: [{ loc: "forlorn-coast", how: "Find the Ragged Poppet on the Forlorn Coast", mats: ["Ragged Poppet"], craft: "Wallace, Ward 13 (Cursed Effigy engram)" }] },
   ],
@@ -627,7 +628,8 @@ for (const l of module.exports.locations) if (l.id === "traitors-pit") for (cons
   h.set("tormented-asylum", { name: "The Tormented Asylum" });
   h.set("walk-remembrance", { name: "Pathway of the Fallen", aka: ["Walk of Remembrance"] });
   h.set("burnt-tree", { name: "Fiery Graveyard", aka: ["The Burnt Tree", "Burning House event"], blurb: "Burning City injectable: a burning house with a graveyard behind it." });
-  h.set("monster-drain", { name: "Bone Harvester's Lair", aka: ["Monster in the Drain", "Manticora from the Drain"] });
+  h.set("monster-drain", { aka: ["Monster in the Drain", "Manticora from the Drain", "Bone Harvester's Lair"] });
+  h.set("harvester-lair-sewer", { aka: ["Monster in the Drain", "Manticora from the Drain", "Bone Harvester's Lair"] });
   h.set("flooding-sewers", { name: "Flooding Sewer" }); h.aka("flooding-sewers", "Rising Tides", "Flooding Sewers");
   h.aka("flames-event", "Black and White");
   h.aka("statues-event", "Silver and Gold");
@@ -692,8 +694,7 @@ for (const l of module.exports.locations) if (l.id === "traitors-pit") for (cons
   // fixed parts of dungeons
   h.set("man-in-sewers", { kind: "special", within: "tillers-rest", storylines: ["asylum", "imposter", "otk"] });
   h.set("council-tribunal", { kind: "special", within: "council-chamber" });
-  // the Forlorn Coast has a well down into the Bone Harvester's Lair
-  h.story(["monster-drain"], "otk");
+  // (the Abyssal Hook lies under a well at the Forlorn Coast: that's not a lair, and the street lair can't roll in The Awakened King)
   // aberration drops that belong to a dungeon
   h.addSrc("sleeper", { loc: "derelict-lighthouse", how: "Defeat both Aberrations, Gorecarver and Thunderpiercer, in the warehouse (they drop the Lighthouse Key)" });
   h.addSrc("prophecy", { loc: "walk-remembrance", how: "Dropped by the Aberration Wraithliege" });

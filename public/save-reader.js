@@ -337,7 +337,13 @@
     const zoneQuests = new Set(zones.map((z) => z.QuestID));
     const isDone = (e) => e.o.props.QuestState === "EQuestState::Complete";
     // the little notes the game keeps on an event, like Flawless on the stealth event: only plain numbers, they can tell a choice
-    const notes = (e) => { const out = {}; for (const src of [e.o.props, (e.o.components || {}).Variables]) for (const [k, v] of Object.entries(src || {})) if (typeof v === "number" || typeof v === "bigint") out[k] = Number(v); return out; };
+    const notes = (e) => {
+      const out = {};
+      for (const src of [e.o.props, (e.o.components || {}).Variables]) for (const [k, v] of Object.entries(src || {})) if (typeof v === "number" || typeof v === "bigint") out[k] = Number(v);
+      // and what of it is used up, like the two grabs of a Bone Harvester's lair: "gone_<part>": how many
+      for (const [k, c] of Object.entries(e.o.components || {})) if (c && Array.isArray(c.Spawns)) out["gone_" + k] = c.Spawns.filter((s) => s && (s.props || s).Destroyed).length;
+      return out;
+    };
     const isTaken = (e) => ((e.o.components.Loot || {}).Spawns || []).some((s) => s && (s.props || s).Destroyed);
 
     const worlds = ids.map((qid, i) => {

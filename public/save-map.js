@@ -13,7 +13,7 @@
   events: {
     "Quest_Injectable_FieryGraveyard":["burnt-tree"], "Quest_Injectable_Oink":["grime-crawler-event"], "Quest_Injectable_BurningCity_Rookery":["rookery"],
     "Quest_Injectable_Crypt_LivingStone":["living-stone"], "Quest_Injectable_Crypt_Sarcophagus":["the-coffin"], "Quest_Injectable_CryptHidden":["collapsed-tomb"],
-    "Quest_Injectable_FaeCity_BoneHarvesterLair":["monster-drain"], "Quest_Injectable_Sewer_BoneHarvesterLair":["monster-drain"],
+    "Quest_Injectable_FaeCity_BoneHarvesterLair":["monster-drain"], "Quest_Injectable_Sewer_BoneHarvesterLair":["harvester-lair-sewer"],
     "Quest_Injectable_GoldenHall_AboveBelow":["executioner-event"], "Quest_Injectable_GoldenHall_BlackandWhite":["flames-event"],
     "Quest_Injectable_GoldenHall_SilverGold":["statues-event"], "Quest_Injectable_GoldenHall_Nimue":["nimues-retreat"],
     "Quest_Injectable_Island_BrokenTomb":["root-raiders"], "Quest_Injectable_IslandJump":["altar-of-the-sun"], "Quest_Injectable_Islands_Tower":["tower-puzzle"],

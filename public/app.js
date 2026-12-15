@@ -1074,6 +1074,8 @@ function runSummary(run) {
 
 /** For a random drop in a run from the save: where the save says it lies. */
 function svWhere(run, it, locId) {
+  const shut = run && run.saved && (run.saved.closed || {})[locId];
+  if (shut && !owned(it.id)) return `⚠ ${esc(shut)}`;
   if (!run || !run.saved || owned(it.id) || DB.loc.get(locId)?.kind !== "random" || !WORLD_DROPS.has(it.id)) return "";
   const d = svDrop(run, it.id);
   if (d) return `Your save says it lies in ${DB.loc.has(d.loc) ? `<a class="lk" data-act="place" data-id="${esc(d.loc)}">${esc(DB.loc.get(d.loc).name)}</a>` : esc(d.place)}.`;

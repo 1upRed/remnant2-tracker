@@ -2,6 +2,7 @@
 
 ## 1.6.1
 
+- Bone Harvester's Lair: now two places, the streets one (Mysterious Stone for the Alchemist) and the sewers one (Drakestone Pearl, Academic set), with the wiki's tips on getting grabbed. When your save shows both grates were already tried, the items there say the lair is closed this run. The Abyssal Hook is under the well at the Forlorn Coast, not in a lair.
 - Anguish: the full Dranception route (Ethereal Manor, Ward 13, Red Throne, Fractured Ingress, Tal Ratha's Refuge, Ashen Wasteland, Tormented Asylum) with a checklist of which stops your campaign has. When it has all of them, Anguish lights up, in Next steps and in the checklist: this is the run for the Occult Vessel.
 - The Ethereal Manor can now show up in the Nightweaver and Imposter King storylines too, like in the game.
 - Prism, Level it up: says which prism it follows, and warns you when that's not the prism in your relic, with a button to switch. The look ahead now only runs on a prism from your save, because a practice prism has no real dice to read. The instruction says more clearly which number to look at.

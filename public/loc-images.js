@@ -42,6 +42,7 @@
     "losomn:man-in-sewers": gg("Dran in the Sewer.jpg"),
     "losomn:mirror-hall": gg("Reflection.jpg"),
     "losomn:monster-drain": gg("Bone Harvester's Lair Streets.jpg"),
+    "losomn:harvester-lair-sewer": gg("Bone Harvester's Lair Sewers.jpg"),
     "losomn:morrow-parish": gg("Morrow Parish.jpg"),
     "losomn:nightweavers-web": gg("Nightweaver's Web.jpg"),
     "losomn:nimues-retreat": gg("Nimue's Retreat.jpg"),

@@ -88,7 +88,7 @@ function svWorld(w, mode) {
   if (!world) return { unknown: w.story || w.category || w.part };
   const wid = world.world.id, st = world.storylines.find((s) => s.id === story);
   const fits = (id) => { const l = DB.loc.get(id); return l && l.world === wid && l.storylines.includes(story); };
-  const out = { world: wid, story, name: st.name, dlc: st.dlc, visited: w.visited, locs: new Set(), hidden: new Set(), inside: {}, host: {}, done: new Set(), choices: {}, drops: [], pick: {}, unknown: [], finished: w.storyDone, been: new Set(), busy: new Set(), took: [] };
+  const out = { world: wid, story, name: st.name, dlc: st.dlc, visited: w.visited, locs: new Set(), hidden: new Set(), inside: {}, host: {}, closed: {}, done: new Set(), choices: {}, drops: [], pick: {}, unknown: [], finished: w.storyDone, been: new Set(), busy: new Set(), took: [] };
   out.took = (w.took || []).map((x) => SAVE_MAP.items[x.toLowerCase()]).filter((x) => DB.item.has(x));
   if (wid === "labyrinth" && w.visited) for (const z of st.zones) out.been.add(z);
   for (const p of w.places) {
@@ -117,6 +117,10 @@ function svWorld(w, mode) {
       if (!ids.length && place && /^Quest_Injectable/.test(e.name) && !SAVE_MAP.ignore.includes(e.name)) out.unknown.push(e.name);
       if (e.done && place && /^Quest_(Boss|Miniboss|SideD|RootEarth)/.test(e.name)) out.done.add(place.id);
       if (e.done && SAVE_MAP.choices[e.name]) out.choices[SAVE_MAP.choices[e.name][0]] = SAVE_MAP.choices[e.name][1];
+      if (/BoneHarvesterLair$/.test(e.name) && !e.done) { // both grabs used up and the albino still alive: it won't grab you anymore this run
+        const n = e.notes || {}, grabs = Object.keys(n).filter((k) => /^gone_Emerge_BoneHarvesterGrab/.test(k));
+        if (grabs.length && grabs.every((k) => n[k] > 0) && !n.gone_BoneHarvester1) ids.forEach((id) => { out.closed[id] = "Your save says both grates have already been tried, so the Bone Harvester won't grab you anymore this run. Its lair is closed until you reroll."; });
+      }
       for (const [ev, when, c, o] of SAVE_MAP.choiceNotes || []) if (ev === e.name && Object.entries(when).every(([k, v]) => (e.notes || {})[k] === v)) out.choices[c] = o;
       if (e.done && e.name === "Quest_RootEarth_TowerBoss") out.finished = true;
     }
@@ -260,7 +264,7 @@ function svApplyMode(mode, live = false) {
     if (was.hidden) for (const l of was.hidden) if (!x.hidden.has(l)) { found.push(l); svFresh.set(run.id + l, Date.now()); }
     for (const l of x.locs) if (!run.locs.includes(l) && !old(prev.locs, l)) { run.locs.push(l); places++; }
     const beaten = x.finished || (x.world === "labyrinth" && worlds.slice(i + 1).some((y) => y.visited)); // the Labyrinth is behind you once you've reached a world after it
-    run.saved = { slot: SV.slot, mode, at: now, been: [...x.been], drops: x.drops, pick: x.pick, locs: [...x.locs], done: prev.done || [], finished: beaten, hidden, seen: was.seen || [], inside: x.inside, host: x.host };
+    run.saved = { slot: SV.slot, mode, at: now, been: [...x.been], drops: x.drops, pick: x.pick, locs: [...x.locs], done: prev.done || [], finished: beaten, hidden, seen: was.seen || [], inside: x.inside, host: x.host, closed: x.closed };
     for (const l of run.saved.seen) if (x.inside[l]) { run.saved.drops = [...run.saved.drops, ...x.inside[l].drops]; run.saved.pick = { ...run.saved.pick, [l]: x.inside[l].pick }; } // clicked open by hand
     if (beaten && !prev.finished) run.finished = true;
     for (const [c, o] of Object.entries({ ...svGuess(run, x), ...x.choices })) if (!run.choices[c] && !(run.notAuto || {})[c]) { // what you filled in yourself wins

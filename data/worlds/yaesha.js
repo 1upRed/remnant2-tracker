@@ -743,3 +743,13 @@ for (const l of module.exports.locations)
     ],
     images: ["gg:Shrine of the Doe 02.jpg", "gg:Shrine of the Doe 04.jpg", "gg:Shrine of the Doe 05.jpg"] });
 })();
+
+// Pictures for the Island Jump door, with what each one shows.
+(() => {
+  const p = module.exports.puzzles.find((x) => x.id === "p-island");
+  p.images = [
+    "gg:Island_Jump_01.jpg|The locked door",
+    "gg:Island_Jump_02.jpg|The drop just past the bend",
+    "gg:Island_Jump_03.jpg|The chest with the Talisman of the Sun",
+  ];
+})();

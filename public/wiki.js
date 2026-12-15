@@ -269,6 +269,9 @@ function wkFillItem(it) {
     if (el && el.dataset.id === it.id && does) el.innerHTML = wkHtml(does);
     let html = "";
     const how = wkHow(cut), seen = new Set(); // the item and what it's made of often show the same pictures (Mirage and Blossoming Core)
+    // pictures the solution above already shows (with our own captions) aren't shown a second time
+    for (const z of DB.puzzles) if ((z.rewards || []).includes(it.id) && it.sources.some((s) => s.loc === z.loc))
+      for (const x of z.images || []) if (x.startsWith("gg:")) seen.add(x.slice(3).split("|")[0].trim().replace(/ /g, "_").toLowerCase());
     if (how) html += `<div class="wk-text">${wkHtml(how, "wk:" + it.id, seen)}</div>`;
     // what it's made of has its own way to get it
     const mats = [...new Set(it.sources.flatMap((s) => s.mats || []).map(wkPlain))].filter((m) => !/^(Scrap|Lumenite Crystal)$/.test(m) && !/ or /.test(m)).slice(0, 4);

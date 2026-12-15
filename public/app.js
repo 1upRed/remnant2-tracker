@@ -1128,13 +1128,13 @@ const strip = (key, list, start = 0) => list.length > start ? `<div class="thumb
 const openPuzzles = new Set();
 const pegGrid = (g) => `<div class="peg-grid"><div class="pg-label">${esc(g.label)}</div>
   ${g.rows.map((v, r) => `<div class="pg-row"><span class="pg-n">${r + 1}</span>${Array.from({ length: g.cols }, (_, c) => `<span class="pg-cell ${v === c + 1 ? "on" : ""}"></span>`).join("")}<span class="pg-v">${v || "–"}</span></div>`).join("")}</div>`;
-function puzzleCard(z, compact = false) {
+function puzzleCard(z, compact = false, openIt = false) { // openIt: in an item's box, the solution with its pictures shows right away
   const tags = `${z.varies ? `<span class="pill" title="Part of the answer changes between runs">varies per run</span>` : ""}${z.coop ? `<span class="pill">part needs co-op</span>` : ""}`;
   const key = "pz:" + z.id;
-  const pics = (z.images || []).map((x) => ({ src: imgSrc(x), cap: z.title, from: "remnant2.wiki.gg" }));
+  const pics = (z.images || []).map((x) => { const [f, cap] = x.split("|"); return { src: imgSrc(f), cap: cap ? cap.trim() : z.title, own: !!cap, from: "remnant2.wiki.gg" }; });
   GALLERIES.set(key, pics);
   const gives = (z.rewards || []).map((r) => DB.item.get(r)?.name).filter(Boolean);
-  return `<details class="puzzle ${compact ? "compact" : ""}" data-pz="${z.id}" ${openPuzzles.has(z.id) ? "open" : ""}>
+  return `<details class="puzzle ${compact ? "compact" : ""}" data-pz="${z.id}" ${openPuzzles.has(z.id) || (openIt && pics.length) ? "open" : ""}>
     <summary><span class="pz-ic">🧩</span><span class="pz-title">${esc(z.title)}${gives.length ? `<small>→ ${gives.map(esc).join(", ")}</small>` : ""}</span>${tags}
       <span class="spacer"></span><span class="pz-show">${pics.length ? `📷 ${pics.length} · ` : ""}<span class="pz-open">Show solution</span><span class="pz-close">Hide</span></span></summary>
     <div class="pz-body">
@@ -1142,7 +1142,9 @@ function puzzleCard(z, compact = false) {
       <ol>${z.steps.map((x) => `<li>${lk(x)}</li>`).join("")}</ol>
       ${(z.grids || []).length ? `<div class="peg-grids">${z.grids.map(pegGrid).join("")}</div>` : ""}
       ${z.tip ? `<div class="puzzle-tip">${esc(z.tip)}</div>` : ""}
-      ${pics.length ? `<div class="pz-pics">${strip(key, pics)}<div class="dim pz-note">Click a picture to zoom</div></div>` : ""}
+      ${pics.length ? `<div class="pz-pics">${pics.every((p) => p.own)
+        ? `<div class="wk-gal">${pics.map((p, j) => `<figure>${imgTag(p.src, key, j, "", 320)}<figcaption><b>${j + 1}</b>${esc(p.cap)}</figcaption></figure>`).join("")}</div>`
+        : strip(key, pics)}<div class="dim pz-note">Click a picture to zoom</div></div>` : ""}
       ${z.wiki ? `<a class="btn small ghost" target="_blank" rel="noopener" href="https://remnant2.wiki.fextralife.com/${z.wiki}">Fextralife page ↗</a>` : ""}
     </div>
   </details>`;
@@ -1335,7 +1337,7 @@ function itemModal(id) {
       ${lock}
       ${(s.consumes || []).length ? `<div class="lockbox consume"><b>⚠ Uses up:</b> ${s.consumes.map((g) => itemChip(g)).join(" ")}
         <div>They disappear from your inventory. Get a second copy first if you want to keep them.${s.consumesNote ? " " + esc(s.consumesNote) : ""}</div></div>` : ""}
-      ${DB.puzzles.filter((z) => z.loc === s.loc && (z.rewards || []).includes(it.id)).map((z) => puzzleCard(z, true)).join("")}
+      ${DB.puzzles.filter((z) => z.loc === s.loc && (z.rewards || []).includes(it.id)).map((z) => puzzleCard(z, true, true)).join("")}
       ${runButtons(it, s, l, run, ctx)}
     </div>`;
   }).join("");

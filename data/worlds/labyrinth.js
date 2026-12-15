@@ -296,3 +296,60 @@ module.exports = {
     ] });
   h.puzzle({ id: "p-energy", loc: "colosseum-of-ruin", wiki: "Energy+Event" });
 })();
+
+// Pictures for the puzzles that had none, each with what it shows (in our own words).
+// "gg:<file>|<caption>": the caption shows under the picture.
+(() => {
+  const X = module.exports;
+  const pz = (id) => X.puzzles.find((p) => p.id === id);
+  pz("p-leto").steps = [
+    "You need the Biome Portal Key in your inventory.",
+    "From the Fractured Ingress checkpoint take the stairs on the right and follow the bridges to a portal.",
+    "Don't enter that portal: go round it and drop into the portal behind it.",
+    "Take the portal on the left. Climb up and crouch through the hole, then jump across and crouch through the only way on.",
+    "At the end is a golden door you open with the Biome Portal Key. It brings you to the closed-off room in Ward 13 with the Chicago Typewriter and Leto's armour.",
+  ];
+  pz("p-leto").images = [
+    "gg:Fractured Ingress 09.jpg|The stairs on the right at Fractured Ingress",
+    "gg:Fractured Ingress 10.jpg|Skip the portal at the end of the bridges",
+    "gg:Fractured Ingress 19.jpg|Drop into the portal behind it",
+    "gg:Labyrinth_Secret_Area_01.jpg|The portal on the left",
+    "gg:Labyrinth_Secret_Area_02.jpg|Climb up, crouch through the hole",
+    "gg:Labyrinth_Secret_Area_03.jpg|Jump across, crouch through again",
+    "gg:Labyrinth_Secret_Area_04.jpg|The Biome Portal Key door to Ward 13",
+    "gg:Labyrinth_Secret_Area_05.jpg|The hidden room in Ward 13 (Typewriter and armour)",
+  ];
+  pz("p-bastion").steps = [
+    "From the Fractured Ingress checkpoint take the stairs on the right and go through the portal at the end into the Entangled Gauntlet.",
+    "Take the portal at the end of the gauntlet to a checkpoint.",
+    "Go along the left side of the glitching portal and jump down from the broken edge: discs form a path. Wait for the last platform, then jump over.",
+    "Beat Bastion → Vengeful Strike. The Labyrinth Staff is on the altar behind where it spawned.",
+    "Get back by dropping to the middle of the area and taking the portal.",
+  ];
+  pz("p-bastion").images = [
+    "gg:Fractured Ingress 09.jpg|The stairs on the right at Fractured Ingress",
+    "gg:Fractured Ingress 10.jpg|The portal into the Entangled Gauntlet",
+    "gg:Entangled Gauntlet 03.jpg|The portal at the end of the gauntlet",
+    "gg:Fractured Ingress 11.jpg|The way past the glitching portal",
+    "gg:Fractured Ingress 12.jpg|Jump down, the discs appear",
+    "gg:Fractured Ingress 13.jpg|Wait for the platform, then jump",
+    "gg:Fractured Ingress 14.jpg|Bastion's arena with the staff",
+    "gg:Bastion.jpg|Bastion",
+  ];
+  pz("p-portal-inertia").images = [
+    "gg:Fractured Ingress 15.jpg|Jump in and fall into the portal below",
+    "gg:Entangled Gauntlet 04.jpg|Where you land",
+    "gg:Entangled Gauntlet 05.jpg|The Reprocessed Heart",
+  ];
+  pz("p-neck-coil").images = [
+    "gg:Fractured Ingress 04.jpg|The stairs next to the World Stone",
+    "gg:Fractured Ingress 05.jpg|Look left between the statues",
+    "gg:Fractured Ingress 07.jpg|Crouch through the gap",
+    "gg:Fractured Ingress 08.jpg|The Energized Neck Coil",
+  ];
+  pz("p-energy").images = [
+    "gg:Fractured Ingress 16.jpg|The changing portal to the Colosseum of Ruin",
+    "gg:Colosseum_of_Ruin_01.jpg|Colosseum of Ruin",
+    "gg:Colosseum_of_Ruin_02.jpg|The glowing ball above the altar: shoot it to start",
+  ];
+})();

@@ -149,6 +149,17 @@ function xtNeedLine(src, run, it) {
     return `<div class="xt-need">🗝 First get ${name} at <a class="lk" data-act="place" data-id="${L.id}">${esc(L.name)}</a>${where}</div>`;
   }).join("");
 }
+/** Could you have the quest items this way of getting something needs? false only when one isn't in your bag and its place
+    can't be in this campaign anymore (its world isn't in it, or the game save says it didn't roll). */
+function xtQuestOk(run, src) {
+  return XT.quest.filter((q) => !q.dream && xtUses(src, q)).every((q) => {
+    const L = q.loc && DB.loc.get(q.loc);
+    if (!L || xtGot(run, q)) return true;
+    const r = campaignRuns(run).find((x) => x.world === L.world);
+    if (!r) return worldCanCome(run, L.world);
+    return !r.saved || activeLocs(r).has(L.id) || (r.saved.hidden || []).includes(L.id);
+  });
+}
 /** Before you reroll: what the quest items you carry can still get you, in every world of this campaign,
     or why not anymore (a choice you made, or the place didn't roll). */
 function xtCanStill(run) {

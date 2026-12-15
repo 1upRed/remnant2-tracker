@@ -619,7 +619,7 @@ function neededAt(locId, ctx) {
     if (it.world !== ctx.run.world) return false;
     if (DB.loc.get(locId)?.kind === "random" && svDrop(ctx.run, it.id)) return false; // the save says where it lies: listed there
     const s = statusIn(it, ctx);
-    return (s.st === "available" || s.st === "blocked") && s.sources.some((x) => x.loc === locId);
+    return (s.st === "available" || s.st === "blocked") && s.sources.some((x) => x.loc === locId) && canStill(ctx.run, it, s);
   });
 }
 
@@ -676,11 +676,18 @@ const choiceReady = (c, ctx) => !c.after || owned(c.after) || Object.entries(ctx
   const o = DB.choice.get(cid) && DB.choice.get(cid).options.find((x) => x.id === oid);
   return o && o.gives.includes(c.after);
 });
+/** A choice about a quest item you can't get this campaign (Dria's Anklet when Harvester's Reach didn't roll) isn't a choice. */
+let choiceSrcs = null;
+function choiceCanStill(c, ctx) {
+  if (!choiceSrcs) { choiceSrcs = new Map(); for (const it of DB.item.values()) for (const x of it.sources) if (x.choice && (x.mats || []).length) { const k = x.choice.split(":")[0]; (choiceSrcs.get(k) || choiceSrcs.set(k, []).get(k)).push(x); } }
+  const q = choiceSrcs.get(c.id) || [];
+  return !q.length || q.some((x) => xtQuestOk(ctx.run, x));
+}
 function openChoices(ctx) {
   return [...DB.choice.values()].filter((c) =>
     c.world === ctx.run.world && !(ctx.run.choices || {})[c.id] && !(c.chanceKey && (ctx.run.absent || {})["k:" + c.chanceKey])
     && (c.alsoLocs || []).every((l) => ctx.active.has(l))
-    && (choiceHere(c, ctx) || (c.after && owned(c.after) && c.locs.some((l) => ctx.active.has(l)))) && choiceReady(c, ctx) && dlcOn({ dlc: DB.loc.get(c.locs[0]).dlc }));
+    && (choiceHere(c, ctx) || (c.after && owned(c.after) && c.locs.some((l) => ctx.active.has(l)))) && choiceReady(c, ctx) && dlcOn({ dlc: DB.loc.get(c.locs[0]).dlc }) && choiceCanStill(c, ctx));
 }
 
 function choiceNeeds(c, ctx) {
@@ -774,6 +781,7 @@ function render() {
     // picked a new place: make sure its details are on screen (phone layout, or when they start above the screen)
     if (view === "run" && b && b !== lastPageSel && locPanel && (oneColumn || locPanel.getBoundingClientRect().top < 60 || locPanel.getBoundingClientRect().top > window.innerHeight * 0.7)) locPanel.scrollIntoView({ block: "start" });
   } else window.scrollTo(0, 0);
+  if (view === "run" && b && b !== lastPageSel) document.getElementById("inner-" + b)?.scrollIntoView({ block: "start" }); // a secret, area or event: its part of the place's page
   lastPageKey = pageKey;
   lastPageSel = b;
   placeZoomBox();
@@ -890,7 +898,7 @@ function viewRun(run, selLoc) {
   P.activeRun = run.id;
   const ctx = runCtx(run);
   const story = ctx.story;
-  const picked = selLoc && DB.loc.has(selLoc) ? selLoc : story.start, sel = hostIn(run, ctx, picked) || picked; // an event is shown on its place's page
+  const picked = selLoc && DB.loc.has(selLoc) ? selLoc : story.start, sel = pageOf(run, ctx, picked); // secrets, areas and events are shown on their place's page
   return `
     <div class="run-head">
       <a href="#/runs" class="muted">← Runs</a>
@@ -926,19 +934,29 @@ function routeRow(run, ctx, l, sel, child = false, inner = false) {
 /** Where an event is in this run, from the game save: the dungeon or area it spawned in (if that's part of the run). */
 const hostIn = (run, ctx, id) => { const h = ((run.saved && run.saved.host) || {})[id]; return h && h !== id && ctx.active.has(h) ? h : null; };
 /** The events the save says rolled inside this place this run. */
-const eventsIn = (run, ctx, id) => run.locs.filter((x) => hostIn(run, ctx, x) === id && DB.loc.has(x) && DB.loc.get(x).within !== id);
+const eventsIn = (run, ctx, id) => [...new Set([...run.locs, ...ctx.active])].filter((x) => DB.loc.has(x) && FOLD_KIND.has(DB.loc.get(x).kind) && hostIn(run, ctx, x) === id && DB.loc.get(x).within !== id);
+/** Kinds that are part of a place (secrets, areas, events): their info is on that place's page. A dungeon inside a place keeps its own page. */
+const FOLD_KIND = new Set(["special", "area", "fixed-event", "event"]);
+function foldUp(run, ctx, id) { const l = DB.loc.get(id); if (!l || !FOLD_KIND.has(l.kind)) return null; return l.within && ctx.active.has(l.within) ? l.within : hostIn(run, ctx, id); }
+/** The place whose page shows this one (itself when it has its own page). */
+function pageOf(run, ctx, id) { let cur = id; for (let i = 0; i < 8; i++) { const up = foldUp(run, ctx, cur); if (!up || up === id) break; cur = up; } return cur; }
+/** Everything shown on a place's page besides the place itself, in order: its secrets, areas and events this run, and what's inside those. */
+function foldedIn(run, ctx, id, out = []) {
+  const kids = [...DB.loc.values()].filter((x) => x.within === id && FOLD_KIND.has(x.kind) && ctx.active.has(x.id)).map((x) => x.id);
+  for (const k of [...kids, ...eventsIn(run, ctx, id).filter((x) => !kids.includes(x))]) if (DB.loc.has(k) && !out.includes(k) && out.length < 40) { out.push(k); foldedIn(run, ctx, k, out); }
+  return out;
+}
 function withChildren(run, ctx, l, sel) {
-  const kids = [...DB.loc.values()].filter((x) => x.within === l.id && ctx.active.has(x.id));
-  const events = run.locs.filter((id) => hostIn(run, ctx, id) === l.id && !kids.some((k) => k.id === id)).map((id) => DB.loc.get(id)).filter(Boolean);
-  const all = [...kids, ...events];
-  return all.length ? `<div class="route-host">${routeRow(run, ctx, l, sel)}<div class="route-kids">${all.map((k) => routeRow(run, ctx, k, sel, true, events.includes(k))).join("")}</div></div>` : routeRow(run, ctx, l, sel);
+  const own = [...DB.loc.values()].filter((x) => x.within === l.id && !FOLD_KIND.has(x.kind) && ctx.active.has(x.id));
+  const rows = [...own.map((k) => routeRow(run, ctx, k, sel, true)), ...foldedIn(run, ctx, l.id).map((id) => routeRow(run, ctx, DB.loc.get(id), sel, true, true))];
+  return rows.length ? `<div class="route-host">${routeRow(run, ctx, l, sel)}<div class="route-kids">${rows.join("")}</div></div>` : routeRow(run, ctx, l, sel);
 }
 
 function routePanel(run, ctx, sel) {
   const story = ctx.story;
   const L = (id) => DB.loc.get(id);
   const zones = story.zones.map((id) => (ctx.active.has(id) ? withChildren(run, ctx, L(id), sel) : svVeilRow(run, id))).join("");
-  const found = run.locs.map(L).filter((l) => l && !l.within && !hostIn(run, ctx, l.id)); // events inside a dungeon or area are listed under it
+  const found = run.locs.map(L).filter((l) => l && !l.within && !foldUp(run, ctx, l.id)); // events inside a dungeon or area are listed under it
   const veiled = svHidden(run).filter((id) => !story.zones.includes(id) && !ctx.active.has(id) && ["boss", "side"].includes(L(id)?.kind));
   const found_html = found.length || veiled.length ? found.map((l) => withChildren(run, ctx, l, sel)).join("") + veiled.map((id) => svVeilRow(run, id)).join("")
     : `<div class="dim" style="padding:6px 10px;font-size:12.5px">${run.saved ? "Nothing yet. Dungeons and events show up here when you reach them." : "Nothing yet. Add dungeons, events and the world event as you find them."}</div>`;
@@ -1021,24 +1039,28 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowLeft") stepLightbox(-1); else if (e.key === "ArrowRight") stepLightbox(1);
 }, true);
 
-function locationPanel(run, ctx, locId, inner = false) {
+/** inner = { fold, seen } when this is a secret, area or event shown further down its place's page. */
+function locationPanel(run, ctx, locId, inner = null) {
   const l = DB.loc.get(locId);
   const isActive = ctx.active.has(locId);
   const inRunLocs = run.locs.includes(locId);
-  const choices = [...DB.choice.values()].filter((c) => c.locs.includes(locId));
+  const fold = inner ? inner.fold : new Set(foldedIn(run, ctx, locId)), seen = inner ? inner.seen : new Set(); // a choice or puzzle shows once on the page
+  const choices = [...DB.choice.values()].filter((c) => c.locs.includes(locId) && !seen.has(c.id));
+  choices.forEach((c) => seen.add(c.id));
   const items = visibleItems().filter((it) => it.world === run.world && it.sources.some((s) => s.loc === locId));
   const order = { available: 0, blocked: 1, absent: 2, "not-rolled": 3, locked: 4, elsewhere: 5, owned: 6 };
   const rows = items.map((it) => ({ it, s: statusIn(it, ctx) })).sort((a, b) => order[a.s.st] - order[b.s.st] || a.it.name.localeCompare(b.it.name));
-  const host = !l.within && hostIn(run, ctx, locId), parent = l.within ? DB.loc.get(l.within) : host ? DB.loc.get(host) : null;
+  const host = !l.within && foldUp(run, ctx, locId), parent = l.within ? DB.loc.get(l.within) : host ? DB.loc.get(host) : null;
   const rest = `${choices.map((c) => choiceCard(run, ctx, c)).join("")}
-    ${puzzlesAt(locId).map((z) => puzzleCard(z)).join("")}
+    ${puzzlesAt(locId).filter((z) => z.loc === locId || !fold.has(z.loc)).map((z) => puzzleCard(z)).join("")}
     ${xtHere(run, locId)}
     ${svDropsHtml(run, locId)}`;
   if (inner) return `<div class="inner-head">${locPic(l, "inner-pic")}<div><div class="row"><span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span>${pillInj(l)}${pillDlc(l)}</div>
-      <h3>${esc(l.name)}</h3>${akaLine(l)}<p class="dim">${esc(l.blurb || "")}</p></div></div>
+      <h3>${esc(l.name)}</h3>${akaLine(l)}<p class="dim">${esc(l.blurb || "")}</p>
+      ${run.saved ? "" : `<button class="btn tiny" data-act="toggle-done" data-id="${run.id}" data-loc="${l.id}">${(run.done || {})[l.id] ? "Mark not done" : "Mark done"}</button>`}</div></div>
     ${l.warning ? `<div class="choice"><h3>Careful: can't be undone</h3><p>${esc(l.warning)}</p></div>` : ""}${rest}
     ${rows.length ? `<div class="section-title">Items in ${esc(l.name)}</div><div class="item-list">${rows.map(({ it, s }) => itemRow(it, s, locId, run)).join("")}</div>` : ""}`;
-  const inside = eventsIn(run, ctx, locId);
+  const inside = [...fold];
   return `
     <div class="loc-head">${locPic(l, "loc-pic")}<div style="flex:1">
       <div class="row"><span class="pill kind">${esc(KIND_LABEL[l.kind] || l.kind)}</span>${pillInj(l)}${l.biome ? `<span class="pill">${esc(l.biome)}</span>` : ""}${pillDlc(l)}${pillVerify(l)}</div>
@@ -1053,12 +1075,12 @@ function locationPanel(run, ctx, locId, inner = false) {
     </div></div>
     ${l.warning ? `<div class="choice"><h3>Careful: can't be undone</h3><p>${esc(l.warning)}</p></div>` : ""}
     ${!isActive ? `<div class="verify-note">${run.saved ? "You haven't found this place in this run." : "This place isn't in your run yet. If it shows up, click “I found this”."}</div>` : ""}
-    ${inside.length ? `<p class="inner-note">${inside.length === 1 ? "An event rolled" : `${inside.length} events rolled`} here this run: ${inside.map((id) => `<a class="lk" data-act="inner-jump" data-id="${id}">${esc(DB.loc.get(id).name)}</a>`).join(", ")}. Everything about ${inside.length === 1 ? "it" : "them"} is further down this page.</p>` : ""}
+    ${inside.length ? `<p class="inner-note">Also in ${esc(l.name)} this run: ${inside.map((id) => `<a class="lk" data-act="inner-jump" data-id="${id}">${esc(DB.loc.get(id).name)}</a> <span class="dim">(${esc((KIND_LABEL[DB.loc.get(id).kind] || "").toLowerCase())})</span>`).join(", ")}. Everything about ${inside.length === 1 ? "it" : "them"} is further down this page.</p>` : ""}
     ${rest}
     ${l.kind === "ward13" && !WD_SKIP.has(l.id) ? `<a class="btn small" href="#/ward13" style="margin:4px 0 10px">Open the Ward 13 page ›</a>` : ""}
     <div class="section-title">Items here</div>
     <div class="item-list">${rows.length ? rows.map(({ it, s }) => itemRow(it, s, locId, run)).join("") : `<div class="empty">No tracked items here.</div>`}</div>
-    ${inside.map((id) => `<section class="inner-event" id="inner-${id}">${locationPanel(run, ctx, id, true)}</section>`).join("")}`;
+    ${inside.map((id) => `<section class="inner-event" id="inner-${id}">${locationPanel(run, ctx, id, { fold, seen })}</section>`).join("")}`;
 }
 
 // ---- not-guaranteed items, reminders, run summary
@@ -1095,7 +1117,7 @@ function runSummary(run) {
   const firstLoc = (it) => (st.get(it.id).sources || []).map((x) => x.loc).find((l) => ctx.active.has(l));
   const remIds = new Set(reminds.map(([id]) => id));
   const fixedHere = (it) => (st.get(it.id).sources || []).some((x) => DB.loc.get(x.loc)?.kind !== "random");
-  const left = its.filter((it) => ["available", "blocked"].includes(st.get(it.id).st) && !remIds.has(it.id) && fixedHere(it))
+  const left = its.filter((it) => ["available", "blocked"].includes(st.get(it.id).st) && canStill(run, it, st.get(it.id)) && !remIds.has(it.id) && fixedHere(it))
     .sort((a, b) => (DB.loc.get(firstLoc(a))?.name || "").localeCompare(DB.loc.get(firstLoc(b))?.name || ""));
   const randomLeft = its.filter((it) => st.get(it.id).st === "available" && !fixedHere(it)).length;
   const absent = its.filter((it) => st.get(it.id).st === "absent");
@@ -1155,17 +1177,17 @@ function itemRow(it, s, locId, run) {
         ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
       </div>` : ""}</div>
     ${["available", "blocked"].includes(s.st) && run && rareAt(run, it.id, locId) ? `<span class="pill rare" title="Needs a lucky roll, and this run has it">★ Rare chance</span>` : ""}
-    ${(s.short || []).length ? `<span class="pill" title="It needs a quest item from there">Needs ${esc(s.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : s.why ? `<span class="pill" title="${esc(s.why)}">Not this run</span>` : STATUS_PILL[s.st] || ""}</div>`;
+    ${(s.short || []).length ? `<span class="pill" title="It needs a quest item from there">Needs ${esc(s.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : s.why ? `<span class="pill" title="${esc(s.why)}">Not this run</span>` : ["available", "blocked"].includes(s.st) && run && !canStill(run, it, s) ? `<span class="pill" title="Something it needs can't be had in this campaign (see the line under the name)">Not this run</span>` : STATUS_PILL[s.st] || ""}</div>`;
 }
 
 function choiceCard(run, ctx, c) {
   const chosen = (run.choices || {})[c.id];
   const counts = choiceNeeds(c, ctx);
-  const best = Math.max(...counts.map((x) => x.need.length));
+  const best = Math.max(...counts.map((x) => x.need.length)), can = chosen || choiceCanStill(c, ctx);
   const opts = counts.map(({ o, need }) => {
     const cls = chosen ? (chosen === o.id ? "chosen" : "rejected") : "";
     const tie = counts.filter((x) => x.need.length === best).length > 1;
-    const rec = !chosen && best > 0 && need.length === best && !tie ? `<span class="rec">★ Most items you still need</span>` : "";
+    const rec = can && !chosen && best > 0 && need.length === best && !tie ? `<span class="rec">★ Most items you still need</span>` : "";
     return `<button class="option ${cls}" ${chosen ? "" : `data-act="choose" data-id="${run.id}" data-choice="${c.id}" data-opt="${o.id}"`}>
       ${rec}<span class="lbl">${chosen === o.id ? "✓ " : ""}${esc(o.label)}</span>
       <span class="txt">${esc(o.text || "")}</span>
@@ -1174,7 +1196,7 @@ function choiceCard(run, ctx, c) {
   return `<div class="choice">
     <div class="row"><h3>${esc(c.title)}</h3>${pillVerify(c)}<span class="spacer"></span>
       ${chosen ? `${(run.auto || {})[c.id] ? `<span class="pill" title="Filled in from your game save">✓ From your game</span>` : ""}<button class="btn small ghost" data-act="unchoose" data-id="${run.id}" data-choice="${c.id}">${(run.auto || {})[c.id] ? "That's wrong" : "Undo (misclick)"}</button>` : `<span class="pill locked">Can't be undone in-game</span>`}</div>
-    ${c.blurb ? `<p>${esc(c.blurb)}</p>` : ""}
+    ${c.blurb ? `<p>${esc(c.blurb)}</p>` : ""}${can ? "" : `<p class="need-no">Not this run: what this choice needs can't be had in this campaign.</p>`}
     <div class="options">${opts}</div></div>`;
 }
 
@@ -1228,6 +1250,26 @@ function needWhere(run, id) {
   if (s.st === "locked") return `${name} <span class="need-no">(a choice this run closed it: ${elsewhere})</span>`;
   return `${name} <span class="need-no">(not in this campaign: ${elsewhere})</span>`;
 }
+/** A campaign you haven't finished can still take you to a world it hasn't shown yet (it has three of Losomn, Yaesha and N'Erud). */
+const worldCanCome = (run, world) => ["losomn", "yaesha", "nerud"].includes(world) && run.campaign && campaignOf(run).kind !== "adventure"
+  && campaignRuns(run).filter((r) => ["losomn", "yaesha", "nerud"].includes(r.world)).length < 3;
+/** Can this campaign still give you the item? Lists only show what you can still get: what it needs first has to come from
+    this campaign (or be in your bag), and a quest item it needs has to have rolled. s: its status in its own world's run. */
+function canStill(run, it, s, depth = 0) {
+  if (!it || owned(it.id)) return true;
+  if (it.id === "anguish") return !xtDranCheck(run).some((x) => ["no", "never"].includes(x.st));
+  const srcs = (s.sources || []).filter((x) => DB.loc.get(x.loc)?.world !== it.world || activeLocs(campaignRuns(run).find((r) => r.world === it.world) || run).has(x.loc));
+  if (srcs.length && !srcs.some((x) => xtQuestOk(run, x))) return false;
+  if (s.st !== "blocked") return true;
+  return (s.missing || []).every((m) => {
+    const need = DB.item.get(m);
+    if (!need || owned(m)) return true;
+    const r = campaignRuns(run).find((x) => x.world === need.world);
+    if (!r) return worldCanCome(run, need.world);
+    const s2 = statusIn(need, runCtx(r));
+    return (s2.st === "available" || (s2.st === "blocked" && depth < 3)) && canStill(run, need, s2, depth + 1);
+  });
+}
 function miniItem(it, sub) {
   return `<div class="mini-item" data-act="item" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="sub">${sub}</div></div></div>`;
 }
@@ -1238,7 +1280,7 @@ function leftElsewhere(run) {
   return campaignRuns(run).filter((r) => r.id !== run.id && r.world !== run.world).map((r) => {
     const ctx = runCtx(r), seen = new Set();
     const list = visibleItems().filter((it) => it.world === r.world).map((it) => ({ it, s: statusIn(it, ctx) }))
-      .filter(({ s }) => ["available", "blocked"].includes(s.st))
+      .filter(({ it, s }) => ["available", "blocked"].includes(s.st) && canStill(run, it, s))
       .map(({ it, s }) => ({ it, blocked: s.st === "blocked", missing: s.missing || [], loc: (s.sources || []).map((x) => x.loc).find((l) => ctx.active.has(l) && !["random", "ward13"].includes(DB.loc.get(l)?.kind)) }))
       .filter((x) => x.loc && !seen.has(x.it.id) && seen.add(x.it.id))
       .sort((a, b) => (DB.loc.get(a.loc).name).localeCompare(DB.loc.get(b.loc).name) || a.it.name.localeCompare(b.it.name));
@@ -1280,7 +1322,7 @@ function nextPanel(run, ctx) {
 
   // 2. grab now, grouped by location in route order
   const dropAt = (it) => { const d = svDrop(run, it.id); return d && d.loc; }; // a world drop the save knows the place of
-  const avail = [...its.filter((it) => st.get(it.id).st === "available" || (dropAt(it) && !owned(it.id))), ...svDrops(run).map((d) => DB.item.get(d.item)).filter((it) => it.world !== run.world && !owned(it.id) && dropAt(it))]
+  const avail = [...its.filter((it) => (st.get(it.id).st === "available" && canStill(run, it, st.get(it.id))) || (dropAt(it) && !owned(it.id))), ...svDrops(run).map((d) => DB.item.get(d.item)).filter((it) => it.world !== run.world && !owned(it.id) && dropAt(it))]
     .map((it) => ({ it, loc: dropAt(it) || st.get(it.id).sources.map((s) => s.loc).sort((a, b) => rank(a) - rank(b))[0] }))
     .sort((a, b) => rank(a.loc) - rank(b.loc) || a.it.name.localeCompare(b.it.name));
   const undecidedChoiceOf = (it) => it.sources.some((s) => s.choice && ctx.active.has(s.loc) && !(run.choices || {})[s.choice.split(":")[0]]);
@@ -1290,7 +1332,7 @@ function nextPanel(run, ctx) {
   const part = (title, list, cls = "") => (list.length ? `<div class="next-group-title ${cls}">${title} (${list.length})</div>${list.map(grabRow).join("")}` : "");
 
   // 3. blocked
-  const blocked = its.filter((it) => st.get(it.id).st === "blocked")
+  const blocked = its.filter((it) => st.get(it.id).st === "blocked" && canStill(run, it, st.get(it.id)))
     .map((it) => miniItem(it, `First get: ${st.get(it.id).missing.map((m) => needWhere(run, m)).join("; ")}`)).join("");
 
   // 4. hope to roll: pool locations that would give needed items. A run from your game save already knows what rolled

@@ -28,8 +28,8 @@ function flView() {
     const at = (st.get(it.id).sources || []).map((x) => x.loc);
     return (loc && at.find((x) => svInside(x, loc))) || at.find((x) => svBeen(run, x)) || at[0];
   };
-  const can = its.filter((it) => st.get(it.id).st === "available" || dropAt(it)).map((it) => ({ it, loc: placeOf(it) })).filter((x) => x.loc);
-  const wait = its.filter((it) => st.get(it.id).st === "blocked" && !dropAt(it)).map((it) => ({ it, loc: placeOf(it), missing: st.get(it.id).missing }));
+  const can = its.filter((it) => (st.get(it.id).st === "available" && canStill(run, it, st.get(it.id))) || dropAt(it)).map((it) => ({ it, loc: placeOf(it) })).filter((x) => x.loc);
+  const wait = its.filter((it) => st.get(it.id).st === "blocked" && !dropAt(it) && canStill(run, it, st.get(it.id))).map((it) => ({ it, loc: placeOf(it), missing: st.get(it.id).missing }));
   const all = svSplit(run, can), waitHere = loc ? wait.filter((x) => svInside(x.loc, loc)) : [];
 
   // the place you're in

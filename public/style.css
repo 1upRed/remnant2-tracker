@@ -1576,7 +1576,8 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .route-item.inner { cursor: default; }
 .route-item.inner:hover { background: transparent; }
 .inner-note { margin: 2px 0 12px; padding: 8px 12px; border-left: 3px solid var(--gold); background: var(--gold-soft); border-radius: 6px; font-size: 13px; }
-.inner-event { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line2); }
+.inner-event { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line2); scroll-margin-top: 84px; }
+.inner-head .btn.tiny { margin-top: 6px; }
 .inner-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 8px; }
 .inner-head h3 { margin: 6px 0 2px; font-size: 18px; }
 .inner-head p { margin: 2px 0 0; font-size: 13px; }

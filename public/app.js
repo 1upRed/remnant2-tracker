@@ -619,7 +619,7 @@ function neededAt(locId, ctx) {
     if (it.world !== ctx.run.world) return false;
     if (DB.loc.get(locId)?.kind === "random" && svDrop(ctx.run, it.id)) return false; // the save says where it lies: listed there
     const s = statusIn(it, ctx);
-    return (s.st === "available" || s.st === "blocked") && s.sources.some((x) => x.loc === locId) && canStill(ctx.run, it, s);
+    return (s.st === "available" || s.st === "blocked") && s.sources.some((x) => x.loc === locId) && toGet(ctx.run, it, s);
   });
 }
 
@@ -1117,7 +1117,7 @@ function runSummary(run) {
   const firstLoc = (it) => (st.get(it.id).sources || []).map((x) => x.loc).find((l) => ctx.active.has(l));
   const remIds = new Set(reminds.map(([id]) => id));
   const fixedHere = (it) => (st.get(it.id).sources || []).some((x) => DB.loc.get(x.loc)?.kind !== "random");
-  const left = its.filter((it) => ["available", "blocked"].includes(st.get(it.id).st) && canStill(run, it, st.get(it.id)) && !remIds.has(it.id) && fixedHere(it))
+  const left = its.filter((it) => ["available", "blocked"].includes(st.get(it.id).st) && toGet(run, it, st.get(it.id)) && !remIds.has(it.id) && fixedHere(it))
     .sort((a, b) => (DB.loc.get(firstLoc(a))?.name || "").localeCompare(DB.loc.get(firstLoc(b))?.name || ""));
   const randomLeft = its.filter((it) => st.get(it.id).st === "available" && !fixedHere(it)).length;
   const absent = its.filter((it) => st.get(it.id).st === "absent");
@@ -1270,6 +1270,8 @@ function canStill(run, it, s, depth = 0) {
     return (s2.st === "available" || (s2.st === "blocked" && depth < 3)) && canStill(run, need, s2, depth + 1);
   });
 }
+/** For the lists (Next steps, Left behind, counts): what you still get at a place. An archetype trait isn't: it comes with levelling its archetype to 10. */
+const toGet = (run, it, s) => !ARCH_TRAITS.has(it.id) && canStill(run, it, s);
 function miniItem(it, sub) {
   return `<div class="mini-item" data-act="item" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="sub">${sub}</div></div></div>`;
 }
@@ -1280,7 +1282,7 @@ function leftElsewhere(run) {
   return campaignRuns(run).filter((r) => r.id !== run.id && r.world !== run.world).map((r) => {
     const ctx = runCtx(r), seen = new Set();
     const list = visibleItems().filter((it) => it.world === r.world).map((it) => ({ it, s: statusIn(it, ctx) }))
-      .filter(({ it, s }) => ["available", "blocked"].includes(s.st) && canStill(run, it, s))
+      .filter(({ it, s }) => ["available", "blocked"].includes(s.st) && toGet(run, it, s))
       .map(({ it, s }) => ({ it, blocked: s.st === "blocked", missing: s.missing || [], loc: (s.sources || []).map((x) => x.loc).find((l) => ctx.active.has(l) && !["random", "ward13"].includes(DB.loc.get(l)?.kind)) }))
       .filter((x) => x.loc && !seen.has(x.it.id) && seen.add(x.it.id))
       .sort((a, b) => (DB.loc.get(a.loc).name).localeCompare(DB.loc.get(b.loc).name) || a.it.name.localeCompare(b.it.name));
@@ -1322,7 +1324,7 @@ function nextPanel(run, ctx) {
 
   // 2. grab now, grouped by location in route order
   const dropAt = (it) => { const d = svDrop(run, it.id); return d && d.loc; }; // a world drop the save knows the place of
-  const avail = [...its.filter((it) => (st.get(it.id).st === "available" && canStill(run, it, st.get(it.id))) || (dropAt(it) && !owned(it.id))), ...svDrops(run).map((d) => DB.item.get(d.item)).filter((it) => it.world !== run.world && !owned(it.id) && dropAt(it))]
+  const avail = [...its.filter((it) => (st.get(it.id).st === "available" && toGet(run, it, st.get(it.id))) || (dropAt(it) && !owned(it.id))), ...svDrops(run).map((d) => DB.item.get(d.item)).filter((it) => it.world !== run.world && !owned(it.id) && dropAt(it))]
     .map((it) => ({ it, loc: dropAt(it) || st.get(it.id).sources.map((s) => s.loc).sort((a, b) => rank(a) - rank(b))[0] }))
     .sort((a, b) => rank(a.loc) - rank(b.loc) || a.it.name.localeCompare(b.it.name));
   const undecidedChoiceOf = (it) => it.sources.some((s) => s.choice && ctx.active.has(s.loc) && !(run.choices || {})[s.choice.split(":")[0]]);
@@ -1332,7 +1334,7 @@ function nextPanel(run, ctx) {
   const part = (title, list, cls = "") => (list.length ? `<div class="next-group-title ${cls}">${title} (${list.length})</div>${list.map(grabRow).join("")}` : "");
 
   // 3. blocked
-  const blocked = its.filter((it) => st.get(it.id).st === "blocked" && canStill(run, it, st.get(it.id)))
+  const blocked = its.filter((it) => st.get(it.id).st === "blocked" && toGet(run, it, st.get(it.id)))
     .map((it) => miniItem(it, `First get: ${st.get(it.id).missing.map((m) => needWhere(run, m)).join("; ")}`)).join("");
 
   // 4. hope to roll: pool locations that would give needed items. A run from your game save already knows what rolled

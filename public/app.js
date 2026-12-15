@@ -1237,7 +1237,7 @@ function nextPanel(run, ctx) {
         ? `${esc(DB.loc.get(src.loc).name)} · you have the ${(src.needs || []).filter(owned).map((n) => esc(DB.item.get(n).name)).join(" and the ")}, and in this run ${via.map((v) => { const h = eventHost(v.src, ctx); return `the ${esc(DB.loc.get(v.src.loc).name.replace(/^The /, ""))}${h && DB.loc.get(h) ? ` in ${esc(DB.loc.get(h).name)}` : ""} gives the ${esc(v.it.name)}`; }).join(", and ")}`
         : `${esc(DB.loc.get(src.loc).name)} · with ${rareNeeds(src)}`)).join("")}</div>` : "";
   return `<div class="row"><h2 style="margin:0">Next steps</h2></div>
-    ${owned("anguish") ? "" : xtDran(run)}
+    ${xtDranLit(run)}
     ${rem ? `<div class="next-group-title remind-title">🔔 Come back for</div>${rem}` : ""}
     ${rareHtml}
     ${xtRun(run)}
@@ -1314,7 +1314,8 @@ function viewChecklist() {
 function checklistCard(it) {
   const src = it.sources[0];
   const loc = DB.loc.get(src.loc);
-  return `<div class="item-row ${owned(it.id) ? "owned" : ""}" data-act="item" data-id="${it.id}">
+  const lit = it.id === "anguish" && xtDranOk(P.activeRun && getRun(P.activeRun)); // this campaign has every Dran stop
+  return `<div class="item-row ${owned(it.id) ? "owned" : ""} ${lit ? "lit" : ""}" data-act="item" data-id="${it.id}" ${lit ? `title="Your campaign has every Dran stop for the Occult Vessel"` : ""}>
     ${checkBox(it.id)}${thumb(it)}
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>${xtRewardPill(it.id)}${pillDlc(it)}${pillVerify(it)}</div>
     <div class="how">${xtReward(it.id) && !owned(it.id) ? esc(xtRewardText(it.id)) : builtInWeapon(it) ? `<span class="built-in">⚔ Built into <b>${esc(DB.item.get(builtInWeapon(it))?.name || "")}</b></span>` : `${esc(DB.world.get(it.world).world.name)} · ${esc(loc?.name || src.loc)}`}</div></div></div>`;

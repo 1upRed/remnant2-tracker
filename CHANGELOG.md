@@ -2,7 +2,7 @@
 
 ## 1.6.1
 
-- Anguish: the full Dranception route (Ethereal Manor, Ward 13, Red Throne, Fractured Ingress, Tal Ratha's Refuge, Ashen Wasteland, Tormented Asylum) with a checklist of which stops your campaign has. When it has all of them, Next steps lights up: this is the run for the Occult Vessel.
+- Anguish: the full Dranception route (Ethereal Manor, Ward 13, Red Throne, Fractured Ingress, Tal Ratha's Refuge, Ashen Wasteland, Tormented Asylum) with a checklist of which stops your campaign has. When it has all of them, Anguish lights up, in Next steps and in the checklist: this is the run for the Occult Vessel.
 - The Ethereal Manor can now show up in the Nightweaver and Imposter King storylines too, like in the game.
 - Prism, Level it up: says which prism it follows, and warns you when that's not the prism in your relic, with a button to switch. The look ahead now only runs on a prism from your save, because a practice prism has no real dice to read. The instruction says more clearly which number to look at.
 - Items you get with a quest item (like the Ring of Retribution with Dria's Anklet) now say whether you carry it, and if not, where to get it and whether that place is in this run.

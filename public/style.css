@@ -1444,3 +1444,6 @@ details.elsewhere > .btn { margin: 0 10px 8px; }
 .dran li.no > span, .dran li.never > span { color: #ef8a7a; }
 .dran li small { color: var(--dim); }
 .dran p { margin: 4px 0 0; font-size: 12px; }
+/* Anguish lights up when your campaign has every Dran stop */
+.dran-lit .mini-item, .item-row.lit { border: 1px solid var(--gold); border-radius: 10px; background: var(--gold-soft); box-shadow: 0 0 16px rgba(224, 166, 60, .28); }
+.dran-lit { margin: 6px 0 10px; }

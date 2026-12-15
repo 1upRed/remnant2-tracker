@@ -112,7 +112,11 @@ function xtDranCheck(run) {
     return { id, label, world: L.world, st };
   });
 }
-/** full: the whole checklist (item box). Otherwise only when everything is there: the "this is the run" box in Next steps. */
+/** Does this campaign have every Dran stop? Then Anguish lights up. */
+const xtDranOk = (run) => !!run && !owned("anguish") && xtDranCheck(run).every((x) => ["yes", "always"].includes(x.st));
+/** Anguish, lit up, for Next steps: only when this campaign has every stop. */
+const xtDranLit = (run) => xtDranOk(run) ? `<div class="dran-lit">${miniItem(DB.item.get("anguish"), "🔮 This campaign has every Dran stop for the Occult Vessel")}</div>` : "";
+/** The checklist of the six stops, for the Anguish box. */
 function xtDran(run, full = false) {
   const rules = `<p class="dim">From the Ethereal Manor on you mustn't die, or you start over (forced deaths count, and paying the Red Prince too, say players). Dran's Dream only works in your Campaign; the Losomn, Yaesha and N'Erud stops can also be done in Adventure rerolls.</p>`;
   if (!run) return full ? `<div class="dran"><b>Occult Vessel: the six Dran</b><ol>${XT_DRAN.map(([, l]) => `<li>${esc(l)}</li>`).join("")}</ol>${rules}</div>` : "";

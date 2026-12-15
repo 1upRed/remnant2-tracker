@@ -108,3 +108,24 @@ module.exports = {
   for (const it of W.items) if (items.includes(it.id)) delete it.verify;
   for (const l of W.locations) if (locs.includes(l.id)) delete l.verify;
 })();
+
+// Exact spots, written from the step-by-step pictures on remnant2.wiki.gg (2026-12-15). Most of these only said "found in ..." or "secret area".
+(() => {
+  const W = module.exports;
+  const HOW = {
+    "haymakers-ring": "Train yard after the first small checkpoint (the siege event): behind a train car on the far left. Climb through the car into the hidden part.",
+    "zanias-malice": "After the first small checkpoint, take the ramp down and crouch through a gap in the wall.",
+    "ankh-of-power": "Second small checkpoint, right after the train yard: the ULTHANE building on the right, top floor, corner room.",
+    "dying-ember": "ULTHANE building at the second small checkpoint: drop through the hole in the floor, go through the half-hidden opening in the flooded part and climb the ladder.",
+    "escalation-protocol": "Cargo ship: after the horde event, take the exit on the right on the bottom floor. It lies on the head of the petrified Root Walker in the open area.",
+    "flyweights-sting": "In a shipping container under the stairs, right after the horde event in the cargo ship.",
+    "kinetic-cycle-stone": "Under the stairs that lead up to the last checkpoint before Venom.",
+    "probability-cord": "After the horde event in the cargo ship, at the last stairs: follow the root branch to the right and drop down.",
+    "decayed-claws": "Same way as the Probability Cord (root branch to the right at the last stairs after the horde event, drop down), then through the gap in the brambles.",
+    "decayed-heart": "Right at the start, between the two Root Walkers and the Root Spriggan: a hole in the bramble wall on the right leads to a hidden path.",
+    "handling": "Train yard after the first small checkpoint: go through the fog wall and win the siege by killing the Root Knight.",
+    "steel-katana": "From the first checkpoint go down and keep left to the concrete wall, slide into the ruined shoe store, climb it and jump onto the wall. In the secret area behind it, with the Dendroid Set.",
+    "dendroid-set": "From the first checkpoint go down and keep left to the concrete wall, slide into the ruined shoe store, climb it and jump onto the wall. On the corpse in the secret area behind it, with the Steel Katana.",
+  };
+  for (const it of W.items) if (HOW[it.id]) { it.sources[0].how = HOW[it.id]; delete it.verify; }
+})();

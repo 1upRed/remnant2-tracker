@@ -165,7 +165,16 @@ function wkHtml(w, key = "wk", seen = null) { // seen: picture names already sho
   const keep = [], token = (html) => `\u0001${keep.push(html) - 1}\u0002`, pics = [];
   let s = w.replace(/<!--[\s\S]*?-->/g, "").replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<references[^>]*\/?>/gi, "").replace(/__[A-Z]+__/g, "");
   const file = (name, cap) => { const src = imgSrc("gg:" + name.trim()); if (!/\.(png|jpe?g|webp|gif)$/i.test(name.trim())) return ""; const k = name.trim().replace(/ /g, "_").toLowerCase(); if (seen) { if (seen.has(k)) return ""; seen.add(k); } pics.push({ src, cap: cap || "", from: "wiki.gg" }); return ""; };
-  s = s.replace(/<gallery[^>]*>([\s\S]*?)<\/gallery>/gi, (all, body) => { for (const line of body.split("\n")) { const m = line.match(/^\s*(?:File:)?([^|]+\.\w+)\s*(?:\|(.*))?$/i); if (m) file(m[1], (m[2] || "").replace(/[[\]']/g, "")); } return ""; });
+  // a gallery stays where it is in the text, each picture with its caption: on the wiki these are the steps of the way there
+  const capText = (c) => (c || "").replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/'{2,}/g, "").replace(/\{\{[^}]*\}\}/g, "").trim();
+  s = s.replace(/<gallery[^>]*>([\s\S]*?)<\/gallery>/gi, (all, body) => {
+    const start = pics.length;
+    for (const line of body.split("\n")) { const m = line.match(/^\s*(?:File:)?([^|]+\.\w+)\s*(?:\|(.*))?$/i); if (m) file(m[1], capText(m[2])); }
+    const mine = pics.slice(start);
+    if (!mine.length) return "";
+    mine.forEach((p) => { p.inline = true; });
+    return "\n" + token(`<div class="wk-gal">${mine.map((p, j) => `<figure>${imgTag(p.src, key, start + j, "", 320)}${p.cap ? `<figcaption><b>${j + 1}</b>${esc(p.cap)}</figcaption>` : ""}</figure>`).join("")}</div>`) + "\n";
+  });
   s = s.replace(/\[\[(?:File|Image):([^|\]]+)((?:\|(?:[^[\]]|\[\[[^\]]*\]\])*)?)\]\]/gi, (all, name) => file(name, ""));
   s = s.replace(/\{\|[\s\S]*?\n\|\}/g, ""); // tables
   s = s.replace(/^\|-\|(.*?)=[ \t]*$/gm, "=== $1 ===").replace(/<\/?tabber>/gi, "").replace(/\{\{=\}\}/g, "=");
@@ -217,12 +226,16 @@ function wkHtml(w, key = "wk", seen = null) { // seen: picture names already sho
       out += `<li>${li[2]}`;
     } else if (line.trim()) {
       shut(0);
-      out += head ? `<h4>${head[1]}</h4>` : `<p>${line.replace(/^[:;]+\s*/, "")}</p>`;
+      out += head ? `<h4>${head[1]}</h4>` : /^\u0001\d+\u0002$/.test(line.trim()) ? line.trim() : `<p>${line.replace(/^[:;]+\s*/, "")}</p>`;
     }
   }
   shut(0);
   for (let n = 0; n < 3; n++) out = out.replace(/\u0001(\d+)\u0002/g, (all, i) => keep[i]);
-  if (pics.length) { GALLERIES.set(key, pics); out += `<div class="pz-pics">${strip(key, pics)}</div>`; }
+  if (pics.length) {
+    GALLERIES.set(key, pics);
+    const rest = pics.map((p, i) => ({ p, i })).filter((x) => !x.p.inline); // loose pictures, not in a gallery: a strip at the end, like before
+    if (rest.length) out += `<div class="pz-pics"><div class="thumb-strip">${rest.map((x) => imgTag(x.p.src, key, x.i, "", 240)).join("")}</div></div>`;
+  }
   return out;
 }
 

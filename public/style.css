@@ -1409,3 +1409,10 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
 .kv.rare-kv { color: var(--gold); }
 /* a dream you can't catch yet: you don't have the Dreamcatcher */
 .xt-chip.dim { opacity: .55; }
+/* wiki pictures with their captions, in the order of the way there */
+.wk-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.wk-gal figure { margin: 0; display: flex; flex-direction: column; gap: 5px; }
+.wk-gal img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 7px; border: 1px solid rgba(255, 255, 255, .12); cursor: zoom-in; transition: border-color .12s; }
+.wk-gal img:hover { border-color: var(--gold); }
+.wk-gal figcaption { display: flex; gap: 6px; align-items: baseline; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.wk-gal figcaption b { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-size: 11px; }

@@ -615,13 +615,37 @@ const srcInside = (s, ctx) => { if (!(s.inside || []).length) return true; const
 const POOL_KINDS = ["boss", "side", "world-event", "field", "event"];
 const rareParts = (s, story) => [s.loc, ...(s.alsoLocs || [])].filter((l) => POOL_KINDS.includes(DB.loc.get(l).kind) && !story.zones.includes(l));
 const rareSrc = (s, story) => rareParts(s, story).length >= 2;
-/** Items you still need that this run can give in such a rare way: [{ it, src }] */
+/** A way of getting something that depends on luck: a quest item from another random dungeon, or an event in the right kind of dungeon */
+const luckySrc = (s) => !!((s.alsoLocs || []).length || (s.anyLocs || []).length || (s.inside || []).length);
+/** Items you still need that this run can give in a rare way: [{ it, src, via }]
+    1. it needs two or more random dungeons in one run, and they all rolled (the Pulse Rifle)
+    2. it's made from items, you miss one, and this run gives exactly that one by luck (Nimue's Ribbon: you have the Golden Ribbon,
+       and this run's statues are in a Shaed dungeon). via: the missing items and where they come from */
+let rareMemo = { key: "", list: [] };
 function rareHere(run, ctx) {
-  return visibleItems().filter((it) => it.world === run.world && !owned(it.id)).map((it) => {
-    const s = statusIn(it, ctx), src = ["available", "blocked"].includes(s.st) && s.sources.find((x) => rareSrc(x, ctx.story) && srcInRun(x, ctx));
-    return src ? { it, src } : null;
+  const key = `${run.id}|${Object.keys(P.owned).length}|${JSON.stringify(run.choices || {})}|${run.locs.join()}|${JSON.stringify((run.saved && run.saved.host) || {})}|${JSON.stringify(run.absent || {})}|${Object.keys(P.owned).sort().join()}`;
+  if (rareMemo.key === key) return rareMemo.list;
+  const list = visibleItems().filter((it) => it.world === run.world && !owned(it.id)).map((it) => {
+    const s = statusIn(it, ctx);
+    const src = ["available", "blocked"].includes(s.st) && s.sources.find((x) => rareSrc(x, ctx.story) && srcInRun(x, ctx));
+    if (src) return { it, src, via: [] };
+    if (s.st !== "blocked") return null;
+    for (const x of s.sources) {
+      const miss = (x.needs || []).filter((n) => !owned(n)), via = [];
+      for (const m of miss) {
+        const mi = DB.item.get(m), ms = mi && statusIn(mi, ctx), lucky = ms && ms.st === "available" && ms.sources.find(luckySrc);
+        if (!lucky) break;
+        via.push({ it: mi, src: lucky });
+      }
+      if (miss.length && via.length === miss.length) return { it, src: x, via };
+    }
+    return null;
   }).filter(Boolean);
+  rareMemo = { key, list };
+  return list;
 }
+/** Is this item, here, part of a rare chance in this run (the item itself, or the missing piece for one)? */
+const rareAt = (run, itId, locId) => rareHere(run, runCtx(run)).some((r) => (r.it.id === itId && r.src.loc === locId) || r.via.some((v) => v.it.id === itId && v.src.loc === locId));
 /** What a rare way needs, in words: "Memory Core II (Dormant N'Erudian Facility) + Decorum Cipher (Terminus Station)" */
 const rareNeeds = (src) => (src.alsoLocs || []).map((l) => { const q = XT.quest.find((x) => x.loc === l && xtUses(src, x)); return `${q ? esc(wkPlain(q.name)) + " from " : ""}${esc(DB.loc.get(l).name)}`; }).join(" + ");
 /** Choices at active locations that are still open. Always-reachable spots (Ward 13, random drops) don't count on their own:
@@ -1068,7 +1092,7 @@ function itemRow(it, s, locId, run) {
         ${run.saved && !(run.remind || {})[it.id] ? "" : `<button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>`}
         ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
       </div>` : ""}</div>
-    ${["available", "blocked"].includes(s.st) && run && (s.sources || []).some((x) => x.loc === locId && rareSrc(x, storyOf(run))) ? `<span class="pill rare" title="Needs quest items from more than one dungeon, and they all rolled this run">★ Rare chance</span>` : ""}
+    ${["available", "blocked"].includes(s.st) && run && rareAt(run, it.id, locId) ? `<span class="pill rare" title="Needs a lucky roll, and this run has it">★ Rare chance</span>` : ""}
     ${(s.short || []).length ? `<span class="pill" title="It needs a quest item from there">Needs ${esc(s.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : s.why ? `<span class="pill" title="${esc(s.why)}">Not this run</span>` : STATUS_PILL[s.st] || ""}</div>`;
 }
 
@@ -1179,8 +1203,10 @@ function nextPanel(run, ctx) {
   const absentN = its.filter((it) => st.get(it.id).st === "absent").length;
   const rare = rareHere(run, ctx);
   const rareHtml = rare.length ? `<div class="rare-box"><div class="rare-title">★ Rare chance this run</div>
-      <p>${rare.length === 1 ? "This needs" : "These need"} quest items from more than one dungeon, and all of them rolled. That doesn't happen often, so get ${rare.length === 1 ? "it" : "them"} before you reroll.</p>
-      ${rare.map(({ it, src }) => miniItem(it, `${esc(DB.loc.get(src.loc).name)} · with ${rareNeeds(src)}`)).join("")}</div>` : "";
+      <p>${rare.length === 1 ? "This needs" : "These need"} a lucky roll, and this run has it. That doesn't happen often, so get ${rare.length === 1 ? "it" : "them"} before you reroll.</p>
+      ${rare.map(({ it, src, via }) => miniItem(it, via.length
+        ? `${esc(DB.loc.get(src.loc).name)} · you have the ${(src.needs || []).filter(owned).map((n) => esc(DB.item.get(n).name)).join(" and the ")}, and in this run ${via.map((v) => { const h = eventHost(v.src, ctx); return `the ${esc(DB.loc.get(v.src.loc).name.replace(/^The /, ""))}${h && DB.loc.get(h) ? ` in ${esc(DB.loc.get(h).name)}` : ""} gives the ${esc(v.it.name)}`; }).join(", and ")}`
+        : `${esc(DB.loc.get(src.loc).name)} · with ${rareNeeds(src)}`)).join("")}</div>` : "";
   return `<div class="row"><h2 style="margin:0">Next steps</h2></div>
     ${rem ? `<div class="next-group-title remind-title">🔔 Come back for</div>${rem}` : ""}
     ${rareHtml}

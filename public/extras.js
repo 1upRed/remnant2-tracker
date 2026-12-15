@@ -71,12 +71,10 @@ function xtQuestName(q, run) {
   const need = xtNeed(q), have = need && xtHave(run, q);
   return need && have && have < need ? `${q.name.replace(/\s*\(\d+\)$/, "")} ${have} / ${need}` : q.name;
 }
-const RARE_LOCS = new Set(); // places that hold a piece of a rare item, filled the first time it's needed
 /** The rare items this quest item opens in this run (it's one of the pieces they need): item names */
 function xtRareFor(q, run) {
-  if (!RARE_LOCS.size) for (const it of DB.items) for (const x of it.sources) if (rareParts(x, { zones: [] }).length >= 2) (x.alsoLocs || []).forEach((l) => RARE_LOCS.add(l));
-  if (!run || !q.loc || !RARE_LOCS.has(q.loc)) return [];
-  return rareHere(run, runCtx(run)).filter((x) => (x.src.alsoLocs || []).includes(q.loc) && xtUses(x.src, q)).map((x) => x.it.name);
+  if (!run || !q.loc) return [];
+  return rareHere(run, runCtx(run)).filter((x) => ((x.src.alsoLocs || []).includes(q.loc) && xtUses(x.src, q)) || x.via.some((v) => xtUses(v.src, q))).map((x) => x.it.name);
 }
 const xtQuestChip = (q, run) => {
   const rare = xtRareFor(q, run);

@@ -1416,3 +1416,13 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
 .wk-gal img:hover { border-color: var(--gold); }
 .wk-gal figcaption { display: flex; gap: 6px; align-items: baseline; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .wk-gal figcaption b { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-size: 11px; }
+
+/* left behind in the other worlds of the campaign: one fold per world, the count always in sight */
+details.elsewhere { border: 1px solid var(--line, #2a2a2a); border-radius: 8px; margin: 6px 0; background: rgba(255,255,255,0.02); }
+details.elsewhere > summary { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; list-style: none; font-size: 13.5px; }
+details.elsewhere > summary::-webkit-details-marker { display: none; }
+details.elsewhere > summary::before { content: "▸"; color: var(--dim); transition: transform .15s; }
+details.elsewhere[open] > summary::before { transform: rotate(90deg); }
+details.elsewhere > summary > span:first-child { flex: 1; }
+details.elsewhere .elsewhere-list { padding: 0 8px 4px; }
+details.elsewhere > .btn { margin: 0 10px 8px; }

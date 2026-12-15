@@ -1058,6 +1058,7 @@ function runSummary(run) {
     </div>
     ${sect("🔔 Come back for", reminds.map(([id, loc]) => ({ it: DB.item.get(id), loc })), (x) => locName(x.loc) || "Remind me later", "remind")}
     ${sect("Still here, not picked up", left, (it) => (st.get(it.id).st === "blocked" ? "Needs something first · " : "") + locName(firstLoc(it)))}
+    ${leftElsewhere(run).map(({ r, list }) => `<div class="sum-sect"><div class="next-group-title behind-title">Left behind in ${esc(worldShort(r.world))} (${list.length})</div>${list.map(elsewhereRow).join("")}</div>`).join("")}
     ${sect("✓ Got in this run", got, (it) => esc(TYPE[it.type].label.replace(/s$/, "")))}
     ${sect("Wasn't there this run", absent, (it) => "Try again in another run")}
     ${sect("Locked by a choice", locked, () => "Needs another run")}
@@ -1157,6 +1158,32 @@ function miniItem(it, sub) {
   return `<div class="mini-item" data-act="item" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="sub">${sub}</div></div></div>`;
 }
 
+/** What's still to get in the other worlds of the same campaign: you can travel back to them through the World Stone in Ward 13. */
+const openElsewhere = new Set();
+function leftElsewhere(run) {
+  return campaignRuns(run).filter((r) => r.id !== run.id && r.world !== run.world).map((r) => {
+    const ctx = runCtx(r), seen = new Set();
+    const list = visibleItems().filter((it) => it.world === r.world).map((it) => ({ it, s: statusIn(it, ctx) }))
+      .filter(({ s }) => ["available", "blocked"].includes(s.st))
+      .map(({ it, s }) => ({ it, blocked: s.st === "blocked", missing: s.missing || [], loc: (s.sources || []).map((x) => x.loc).find((l) => ctx.active.has(l) && !["random", "ward13"].includes(DB.loc.get(l)?.kind)) }))
+      .filter((x) => x.loc && !seen.has(x.it.id) && seen.add(x.it.id))
+      .sort((a, b) => (DB.loc.get(a.loc).name).localeCompare(DB.loc.get(b.loc).name) || a.it.name.localeCompare(b.it.name));
+    return { r, list };
+  }).filter((x) => x.list.length);
+}
+const elsewhereRow = (x) => miniItem(x.it, `${esc(DB.loc.get(x.loc).name)}${x.blocked ? ` · first get: ${x.missing.map((m) => esc(DB.item.get(m)?.name || m)).join(", ")}` : ""}`);
+function elsewhereHtml(run) {
+  const worlds = leftElsewhere(run);
+  if (!worlds.length) return "";
+  return `<div class="next-group-title behind-title">Left behind in other worlds (${worlds.reduce((n, w) => n + w.list.length, 0)})</div>
+    <div class="dim" style="font-size:12px">From this campaign. Travel back through the World Stone in Ward 13.</div>
+    ${worlds.map(({ r, list }) => `<details class="elsewhere" data-run="${r.id}" ${openElsewhere.has(r.id) ? "open" : ""}>
+      <summary><span>${runLabel(r)}</span><span class="pill need">${list.length}</span></summary>
+      <div class="elsewhere-list">${list.map(elsewhereRow).join("")}</div>
+      <a class="btn small ghost" href="#/run/${r.id}">Open this world ›</a></details>`).join("")}`;
+}
+document.addEventListener("toggle", (e) => { const d = e.target; if (d.matches?.("details.elsewhere")) { if (d.open) openElsewhere.add(d.dataset.run); else openElsewhere.delete(d.dataset.run); } }, true);
+
 function nextPanel(run, ctx) {
   const its = visibleItems().filter((it) => it.world === run.world);
   const st = new Map(its.map((it) => [it.id, statusIn(it, ctx)]));
@@ -1217,6 +1244,7 @@ function nextPanel(run, ctx) {
     ${split && avail.length ? part("Right here", split.here, "here-title") + part("Left behind", split.behind, "behind-title") + part("Further on", split.ahead) + part("Anywhere", split.any) + (split.town.length ? `<a class="next-town" href="#/ward13">Ward 13 <span>${plural(split.town.length, "item")} on its own page ›</span></a>` : "") : `<div class="next-group-title">Grab in this run (${avail.length})</div>
     ${grab || `<div class="dim" style="font-size:12.5px">${run.saved ? "Nothing left to grab in the places you've found so far." : "Nothing left to grab in the places you've added. Add what you found, or check the list below."}</div>`}`}
     ${blocked ? `<div class="next-group-title">Needs something first</div>${blocked}` : ""}
+    ${elsewhereHtml(run)}
     ${poolHtml ? `<div class="next-group-title">Hope these roll</div><div class="dim" style="font-size:12px">These can appear in this storyline and have items you need.</div>${poolHtml}` : ""}
     ${locked.length ? `<div class="next-group-title">Locked this run (${locked.length})</div>
       <div class="dim" style="font-size:12px;margin-bottom:4px">Needs another run (reroll or adventure).</div>

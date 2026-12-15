@@ -13,6 +13,7 @@
 // Item sources:  { loc, how, steps[], needs[itemIds], comesWith, mats[], craft, choice, alsoLocs[], anyLocs[] }
 //   alsoLocs – other places that must all be in the same run (where the quest items for it are)
 //   anyLocs  – at least one of these places must be in the same run
+//   inside   – for an event: only when it rolled inside one of these dungeons (insideName says it in words)
 //   loc     – location id where it is obtained
 //   needs   – other checklist items you must own first
 //   comesWith – built-in mod: you get it together with this weapon
@@ -116,7 +117,7 @@ module.exports = {
     // ---- injectable events (can show up in many zones) ----
     { id: "burning-event", name: "The Burning Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "A Dran man is trapped in a fire." },
     { id: "flames-event", name: "The Flames Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "Blue and white flames. Pick one." },
-    { id: "statues-event", name: "The Statues Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "In Fae Palace locations. The reward depends on the palace variant." },
+    { id: "statues-event", name: "The Statues Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "Inside a Fae Palace dungeon. In the bright Golden Halls (Gilded Chambers, Council Chamber, Glistering Cloister) the Plain Ribbon becomes the Golden Ribbon, in the dark Shaed (Shattered Gallery, The Great Hall, Pathway of the Fallen) the Silver Ribbon." },
     { id: "executioner-event", name: "The Executioner Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "Aberration: The Executioner. Has a secret path." },
     { id: "grime-crawler-event", name: "Grime Crawler Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "A giant Grime Crawler." },
     { id: "man-in-sewers", name: "The Man in the Sewers", kind: "event", storylines: ["asylum", "imposter"], blurb: "Sewer event with a ghostly man." },
@@ -395,8 +396,8 @@ module.exports = {
     // =============================== AMULETS ===============================
     { id: "cleansing-stone", name: "Cleansing Stone", type: "amulet", dlc: "base", sources: [{ loc: "rookery", how: "Found in The Rookery" }] },
     { id: "effigy-pendant", name: "Effigy Pendant", type: "amulet", dlc: "base", sources: [{ loc: "rookery", how: "Inside a wooden box in The Rookery" }] },
-    { id: "golden-ribbon", name: "Golden Ribbon", type: "amulet", dlc: "base", sources: [{ loc: "statues-event", how: "Complete The Statues event in a Golden Halls palace" }] },
-    { id: "silver-ribbon", name: "Silver Ribbon", type: "amulet", dlc: "base", sources: [{ loc: "statues-event", how: "Complete The Statues event in a Shaed palace" }] },
+    { id: "golden-ribbon", name: "Golden Ribbon", type: "amulet", dlc: "base", sources: [{ loc: "statues-event", how: "Complete The Statues event in a Golden Halls dungeon (Gilded Chambers, Council Chamber or Glistering Cloister)", mats: ["Plain Ribbon"], inside: ["gilded-chambers", "council-chamber", "glistering-cloister"], insideName: "a Golden Halls dungeon" }] },
+    { id: "silver-ribbon", name: "Silver Ribbon", type: "amulet", dlc: "base", sources: [{ loc: "statues-event", how: "Complete The Statues event in a Shaed dungeon (Shattered Gallery, The Great Hall or Pathway of the Fallen)", mats: ["Plain Ribbon"], inside: ["shattered-gallery", "great-hall", "walk-remembrance"], insideName: "a Shaed dungeon" }] },
     { id: "indignant-fetish", name: "Indignant Fetish", type: "amulet", dlc: "base", sources: [{ loc: "random-drop", how: "Random world drop" }] },
     { id: "weightless-weight", name: "Weightless Weight", type: "amulet", dlc: "base", sources: [{ loc: "random-drop", how: "Random world drop" }] },
     { id: "neckbone-necklace", name: "Neckbone Necklace", type: "amulet", dlc: "base", sources: [{ loc: "great-hall", how: "Complete The Feast Event" }] },

@@ -577,7 +577,10 @@ function statusIn(it, ctx) {
     // its own place is here, but a place it needs the quest item from isn't: say which (the Pulse Rifle without Terminus Station)
     const near = live.find((s) => ctx.active.has(s.loc));
     const short = near ? [...(near.alsoLocs || []).filter((l) => !ctx.active.has(l)), ...((near.anyLocs || []).some((l) => ctx.active.has(l)) ? [] : near.anyLocs || [])] : [];
-    return { st: "not-rolled", sources: live, short };
+    // the event is here, but in the other kind of dungeon: "This run it's in the Council Chamber, it needs a Shaed dungeon"
+    const h = near && !short.length && (near.inside || []).length && !srcInside(near, ctx) ? eventHost(near, ctx) : "";
+    const why = h ? `This run it's in ${DB.loc.get(h) ? DB.loc.get(h).name : h}; it needs ${near.insideName || "another dungeon"}` : near && (near.inside || []).length && !srcInside(near, ctx) ? `Needs ${near.insideName || "another dungeon"} in this run` : "";
+    return { st: "not-rolled", sources: live, short, why };
   }
   const A = ctx.run.absent || {};
   const gone = (x) => A[it.id] || (x.chanceKey && A["k:" + x.chanceKey]);
@@ -602,7 +605,11 @@ function neededAt(locId, ctx) {
 
 /** This way of getting an item can be done in this run: its place rolled, and so did the places of the quest items it needs
     (alsoLocs: all of them, anyLocs: at least one, like the Core Booster that takes Memory Core II or the Decorum Cipher). */
-const srcInRun = (s, ctx) => ctx.active.has(s.loc) && (s.alsoLocs || []).every((l) => ctx.active.has(l)) && (!(s.anyLocs || []).length || s.anyLocs.some((l) => ctx.active.has(l)));
+const srcInRun = (s, ctx) => ctx.active.has(s.loc) && (s.alsoLocs || []).every((l) => ctx.active.has(l)) && (!(s.anyLocs || []).length || s.anyLocs.some((l) => ctx.active.has(l))) && srcInside(s, ctx);
+/** An event that only gives this inside certain dungeons (the Statues: Golden Halls or Shaed). The save says which dungeon it's in;
+    without that, one of those dungeons has to be in the run. */
+const eventHost = (s, ctx) => ((ctx.run.saved && ctx.run.saved.host) || {})[s.loc] || "";
+const srcInside = (s, ctx) => { if (!(s.inside || []).length) return true; const h = eventHost(s, ctx); return h ? s.inside.includes(h) : s.inside.some((l) => ctx.active.has(l)); };
 /** A rare way of getting an item: it needs two or more places from the random pool in the same run, like the Pulse Rifle
     (Memory Core II from the Dormant N'Erudian Facility and the Decorum Cipher from Terminus Station). */
 const POOL_KINDS = ["boss", "side", "world-event", "field", "event"];
@@ -1056,13 +1063,13 @@ function itemRow(it, s, locId, run) {
     ${checkBox(it.id)}${thumb(it)}
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>
       <span class="dim" style="font-size:12px">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}${pillVerify(it)}${sure ? "" : pillChance(it, src)}</div>
-      <div class="how">${svWhere(run, it, locId) || esc(src.how)}</div>${needs}
+      <div class="how">${svWhere(run, it, locId) || esc(src.how)}</div>${s.why ? `<div class="dim" style="font-size:12px">${esc(s.why)}.</div>` : ""}${needs}
       ${run && ["available", "blocked", "absent"].includes(s.st) ? `<div class="row-acts">
         ${run.saved && !(run.remind || {})[it.id] ? "" : `<button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>`}
         ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
       </div>` : ""}</div>
     ${["available", "blocked"].includes(s.st) && run && (s.sources || []).some((x) => x.loc === locId && rareSrc(x, storyOf(run))) ? `<span class="pill rare" title="Needs quest items from more than one dungeon, and they all rolled this run">★ Rare chance</span>` : ""}
-    ${(s.short || []).length ? `<span class="pill" title="It needs a quest item from there">Needs ${esc(s.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : STATUS_PILL[s.st] || ""}</div>`;
+    ${(s.short || []).length ? `<span class="pill" title="It needs a quest item from there">Needs ${esc(s.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : s.why ? `<span class="pill" title="${esc(s.why)}">Not this run</span>` : STATUS_PILL[s.st] || ""}</div>`;
 }
 
 function choiceCard(run, ctx, c) {
@@ -1311,7 +1318,7 @@ function itemModal(id) {
     <div class="item-hero">${thumb(it, "lg")}
       <div class="t"><h1>${esc(it.name)}</h1>
         <div class="tags"><span class="pill">${esc(TYPE[it.type].label.replace(/s$/, ""))}${subLabel(it) ? " · " + esc(subLabel(it)) : ""}</span>
-          <span class="pill">${esc(w.world.name)}</span>${xtRewardPill(id)}${pillDlc(it)}${pillVerify(it)}${st ? ((st.short || []).length ? `<span class="pill">Needs ${esc(st.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : STATUS_PILL[st.st] || "") : ""}</div>
+          <span class="pill">${esc(w.world.name)}</span>${xtRewardPill(id)}${pillDlc(it)}${pillVerify(it)}${st ? ((st.short || []).length ? `<span class="pill">Needs ${esc(st.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : st.why ? `<span class="pill">${esc(st.why)}</span>` : STATUS_PILL[st.st] || "") : ""}</div>
         <div class="wk-does" id="wkDoes" data-id="${id}"></div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ${owned(id) ? "" : "primary"}" data-act="own-modal" data-id="${id}">${owned(id) ? "✓ I have this (undo)" : "Mark as obtained"}</button>
         ${owned(id) ? "" : `<button class="btn ghost" data-act="want" data-id="${id}">${P.wanted[id] ? "★ On your hunt list" : "☆ Add to hunt list"}</button>`}</div>

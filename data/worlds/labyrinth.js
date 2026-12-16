@@ -163,7 +163,7 @@ module.exports = {
   add("dran-scavenger-ring", "Dran Scavenger Ring", "ring", W, reg("after beating a Losomn world boss in Hardcore mode"));
   add("drzyr-sniper-sigil", "Drzyr Sniper Sigil", "ring", W, reg("after beating an N'Erud world boss in Hardcore mode"));
   add("provisioner-ring", "Provisioner Ring", "ring", W, reg("after beating the Labyrinth Sentinel in Hardcore mode"));
-  add("band-of-accord", "Band of Accord", "ring", W, reg("after doing the High Five emote with someone in co-op"));
+  add("band-of-accord", "Band of Accord", "ring", W, reg("after doing the High Five emote with someone in co-op"), { coop: true });
   add("black-cat-band", "Black Cat Band", "ring", W, reg("after dying 15 times"));
   add("devoured-loop", "Devoured Loop", "ring", W, reg("after finishing the campaign on Apocalypse"));
   add("dull-steel-ring", "Dull Steel Ring", "ring", W, reg("after beating 15 world bosses"), { verify: true });

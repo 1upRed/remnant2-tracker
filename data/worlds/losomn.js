@@ -498,7 +498,7 @@ module.exports = {
     { id: "arcane-strike", name: "Arcane Strike", type: "trait", dlc: "base", sources: [{ loc: "harvesters-reach", how: "Found in Harvester's Reach" }] },
     { id: "recovery", name: "Recovery", type: "trait", dlc: "base", sources: [{ loc: "oracles-refuge", how: "Complete the Lost Dran Children quest for the Oracle" }] },
     { id: "shadeskin", name: "Shadeskin", type: "trait", dlc: "base", sources: [{ loc: "burning-event", how: "Don't save the man in the Burning Event", choice: "c-burning:leave" }] },
-    { id: "glutton", name: "Glutton", type: "trait", dlc: "base", sources: [{ loc: "feast-event", how: "Try to revive a teammate during The Feast Event (co-op)" }] },
+    { id: "glutton", name: "Glutton", type: "trait", dlc: "base", coop: true, sources: [{ loc: "feast-event", how: "Try to revive a teammate during The Feast Event (co-op)" }] },
     { id: "dark-pact", name: "Dark Pact", type: "trait", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Shoot all three bells scattered around the Forlorn Coast" }] },
 
     // =============================== ARCHETYPES ===============================

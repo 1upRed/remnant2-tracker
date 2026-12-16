@@ -391,7 +391,7 @@ module.exports = {
   add("vice-grips", "Vice Grips", "weapon", "drzyr-replicator", "Craft at the Drzyr Replicator (7 Lumenite, 15 Galvanized Iron, 1,500 Scrap)", { sub: "Melee", src: { craft: "Drzyr Replicator", mats: ["7 Lumenite Crystal", "15 Galvanized Iron"] } });
   add("salvaged-heart", "Salvaged Heart", "relic", "drzyr-replicator", "Buy from the Drzyr Replicator (10 Lumenite, 15 Relic Dust, 1,500 Scrap)", { src: { craft: "Drzyr Replicator", mats: ["10 Lumenite Crystal", "15 Relic Dust"] } });
   add("failsafe", "Failsafe", "mutator", "dormant-facility", "Kill the mini-boss in the secret area of the Dormant N'Erudian Facility", { sub: "Ranged" });
-  add("leech", "Leech", "trait", "dormant-facility", "Co-op: let a friend lock you out of the control room and gas you with the Purge Protocol", { dlc: "tfk" });
+  add("leech", "Leech", "trait", "dormant-facility", "Co-op: let a friend lock you out of the control room and gas you with the Purge Protocol", { dlc: "tfk", coop: true });
   // Dark Horizon
   const d = { dlc: "tdh" };
   add("insight", "Insight", "trait", "the-convergence", "Beat Alepsis-Taura without breaking either large crystal in the overworld", { ...d, verify: true });

@@ -1171,7 +1171,7 @@ function itemRow(it, s, locId, run) {
     ${checkBox(it.id)}${thumb(it)}
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>
       <span class="dim" style="font-size:12px">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}${pillVerify(it)}${sure ? "" : pillChance(it, src)}</div>
-      <div class="how">${svWhere(run, it, locId) || esc(src.how)}</div>${s.why ? `<div class="dim" style="font-size:12px">${esc(s.why)}.</div>` : ""}${needs}${xtNeedLine(src, run, it)}
+      <div class="how">${svWhere(run, it, locId) || esc(src.how)}</div>${s.why ? `<div class="dim" style="font-size:12px">${esc(s.why)}.</div>` : ""}${needs}${s.st === "blocked" && run && (s.missing || []).length ? `<div class="xt-need">First get: ${s.missing.map((m) => needWhere(run, m)).join("; ")}</div>` : ""}${xtNeedLine(src, run, it)}
       ${run && ["available", "blocked", "absent"].includes(s.st) && !((run.saved || {}).closed || {})[locId] ? `<div class="row-acts">
         ${run.saved && !(run.remind || {})[it.id] ? "" : `<button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>`}
         ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
@@ -1243,7 +1243,7 @@ function needWhere(run, id) {
   if (!it || owned(id)) return name;
   const r = campaignRuns(run).find((x) => x.world === it.world);
   const stories = [...new Set(it.sources.flatMap((s) => (DB.loc.get(s.loc) || { storylines: [] }).storylines))].map((sid) => (DB.world.get(it.world) || { storylines: [] }).storylines.find((x) => x.id === sid)).filter(Boolean).map((x) => x.name);
-  const elsewhere = `${stories.length ? `it comes from ${esc(stories.join(" or "))}` : "get it in another run"}, then come back`;
+  const elsewhere = `${stories.length ? `it comes from ${esc(stories.join(" or "))}. ` : ""}Items stay with your character when you reroll, so you can get it in an Adventure or your next campaign`;
   if (!r) return `${name} <span class="need-no">(${esc(worldShort(it.world))} isn't in this campaign: ${elsewhere})</span>`;
   const ctx = runCtx(r), s = statusIn(it, ctx);
   if (s.st === "available" || s.st === "blocked") { const at = (s.sources || []).map((x) => x.loc).find((l) => ctx.active.has(l)); return `${name}${at ? ` <span class="dim">at ${esc(DB.loc.get(at).name)}${r !== run ? `, ${esc(worldShort(r.world))}` : ""}</span>` : ""}`; }

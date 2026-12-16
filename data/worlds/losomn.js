@@ -173,7 +173,7 @@ module.exports = {
     },
     {
       id: "c-wisp", locs: ["man-in-sewers"], title: "Keep the Spirit Wisp Amulet or give it away",
-      blurb: "The wisp isn't something you carry: it possesses you, and back at the grate it drops as the Spirit Wisp Amulet. The man wants that amulet and gives you the Outcast Ring for it (he destroys the amulet). Already own a Spirit Wisp Amulet? Players say you can leave the new one on the ground, give him yours, and then pick up the new one, so you keep both.",
+      blurb: "The wisp isn't something you carry: it possesses you, and back at the grate it drops as the Spirit Wisp Amulet. The man wants that amulet and gives you the Outcast Ring for it (he destroys the amulet). Already own a Spirit Wisp Amulet? Leave the new one on the ground, give him yours, then pick up the new one: you keep both (tested in game).",
       options: [
         { id: "keep", label: "Keep the amulet", gives: ["spirit-wisp-amulet"], text: "Spirit Wisp Amulet." },
         { id: "give", label: "Give it to the man", gives: ["outcast-ring"], text: "Outcast Ring. The amulet is gone." },

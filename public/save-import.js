@@ -607,7 +607,7 @@ function svPill(flash) {
   el.hidden = !svFollowing();
   el.classList.toggle("idle", !svInWorld());
   el.textContent = svInWorld() ? "Live" : svGame ? "In menu" : "Game closed";
-  el.title = `Run Compass updates by itself whenever Remnant 2 saves.${svLast ? ` Last time: ${new Date(svLast).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.` : ""} You can switch this off in Settings.`;
+  el.title = `Run Compass updates by itself whenever Remnant 2 saves.${svLast ? ` Last time: ${new Date(svLast).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.` : ""} Click to go to the run you're playing. You can switch this off in Settings.`;
   if (flash) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 4000); }
 }
 
@@ -822,6 +822,16 @@ function svNowRun() {
   const been = roll.worlds.filter((w) => w.visited).map(find).filter(Boolean);
   const left = been.filter((r) => !r.finished);
   return left[left.length - 1] || been[been.length - 1] || P.runs.find((r) => r.campaign === cid) || null;
+}
+/** The Live pill in the top bar: take you to the run you're playing, at the place you're in (Ward 13: its page). */
+async function svGoNow() {
+  if (!svFollowing()) return;
+  if (SV.profile && !chIsGame(P.char)) { await chUse("s" + SV.profile.active, { quiet: true }); await svLive(); } // you were looking at another character
+  const run = svSeen && svNowRun();
+  if (!run) { location.hash = "#/runs"; return; }
+  const mode = svMode(), at = svHere(svSeen.world[mode], mode), l = at && at.world >= 0 && svPlace(run.world, at.place);
+  P.activeRun = run.id; save(); closeModal();
+  location.hash = at && at.place === "Ward 13" ? "#/ward13" : `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`;
 }
 /** Nothing open that shouldn't be interrupted? */
 function svFree() {

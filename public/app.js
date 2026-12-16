@@ -2024,6 +2024,7 @@ document.addEventListener("click", (e) => {
   const run = id && getRun(id);
   switch (act) {
     case "go": location.hash = el.dataset.href; break;
+    case "sv-go-now": svGoNow(); break;
     case "inner-jump": { const t = document.getElementById("inner-" + el.dataset.id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); break; }
     case "lightbox": e.preventDefault(); e.stopPropagation(); openLightbox(el.dataset.gal, +el.dataset.i || 0); break;
     case "item": hideSearch(); itemModal(id); break;

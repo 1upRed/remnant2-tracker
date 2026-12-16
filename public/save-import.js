@@ -121,7 +121,7 @@ function svWorld(w, mode) {
         const n = e.notes || {}, grabs = Object.keys(n).filter((k) => /^gone_Emerge_BoneHarvesterGrab/.test(k));
         if (grabs.length && grabs.every((k) => n[k] > 0) && !n.gone_BoneHarvester1) ids.forEach((id) => { out.closed[id] = "Your save says both grates have already been tried, so the Bone Harvester won't grab you anymore this run. Its lair is closed until you reroll."; });
       }
-      for (const [ev, when, c, o] of SAVE_MAP.choiceNotes || []) if (ev === e.name && Object.entries(when).every(([k, v]) => (e.notes || {})[k] === v)) out.choices[c] = o;
+      for (const [ev, when, c, o, unless] of SAVE_MAP.choiceNotes || []) if (ev === e.name && !(unless && owned(unless)) && Object.entries(when).every(([k, v]) => (e.notes || {})[k] === v)) out.choices[c] = o;
       if (e.done && e.name === "Quest_RootEarth_TowerBoss") out.finished = true;
     }
     for (const d of p.drops) {
@@ -269,9 +269,15 @@ function svApplyMode(mode, live = false) {
     run.saved = { slot: SV.slot, mode, at: now, been: [...x.been], drops: x.drops, pick: x.pick, locs: [...x.locs], done: prev.done || [], beat: [...x.done], finished: beaten, hidden, seen: was.seen || [], inside: x.inside, host: x.host, closed: x.closed };
     for (const l of run.saved.seen) if (x.inside[l]) { run.saved.drops = [...run.saved.drops, ...x.inside[l].drops]; run.saved.pick = { ...run.saved.pick, [l]: x.inside[l].pick }; } // clicked open by hand
     if (beaten && !prev.finished) run.finished = true;
+    // filled in from what the game notes on an event, but the notes don't say so (anymore): take it out again
+    const noted = new Set((SAVE_MAP.choiceNotes || []).map((n) => n[2]));
+    const byNote = run.autoNote || Object.fromEntries(Object.keys(run.auto || {}).filter((c) => noted.has(c)).map((c) => [c, true])); // older versions didn't keep track
+    run.autoNote = {};
+    for (const c of Object.keys(byNote)) if ((run.auto || {})[c]) { if (x.choices[c] !== run.choices[c]) { delete run.choices[c]; delete run.auto[c]; } else run.autoNote[c] = true; }
     for (const [c, o] of Object.entries({ ...svGuess(run, x), ...x.choices })) if (!run.choices[c] && !(run.notAuto || {})[c]) { // what you filled in yourself wins
       run.choices[c] = o;
       run.auto = { ...run.auto, [c]: true };
+      if (x.choices[c] === o) run.autoNote[c] = true;
       chose.push(DB.choice.get(c).options.find((y) => y.id === o).label);
     }
     const ctx = runCtx(run);

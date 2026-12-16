@@ -35,9 +35,10 @@
   },
   // a finished boss fight that tells which choice you made: [choice, option]
   choices: { "Quest_Boss_Faelin":["c-imposter","faelin"], "Quest_Boss_Faerlin":["c-imposter","faerin"] },
-  // choices the game notes on the event itself, so they're known the moment they happen: [event, { note: value, ... }, choice, option]
+  // choices the game notes on the event itself, so they're known the moment they happen: [event, { note: value, ... }, choice, option, unless you own this item]
   choiceNotes: [
-    ["Quest_Injectable_SecurityDrone_DLC", { Flawless: 0 }, "c-stealth", "failed"], // caught once: the second ring is gone
+    // caught once: the second ring is gone. Flawless also stays 0 when you already own Burden of the Protector (a clean run in Red's save, Dec 2026)
+    ["Quest_Injectable_SecurityDrone_DLC", { Flawless: 0 }, "c-stealth", "failed", "burden-of-the-protector"],
     ["Quest_Injectable_SecurityDrone_DLC", { IsChallengeComplete: 1, Flawless: 1 }, "c-stealth", "clean"],
     ["Quest_SideD_FaeCouncil", { Council1AccuseCorrectly: 1 }, "c-council", "present"],
     ["Quest_SideD_FaeCouncil", { Council2AccuseCorrectly: 1 }, "c-council", "present"],

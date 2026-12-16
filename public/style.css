@@ -1593,3 +1593,4 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .pill.nd-no-pill { color: var(--red); border-color: rgba(199, 80, 63, .55); }
 #saveLive { cursor: pointer; border-radius: 999px; padding: 2px 8px; }
 #saveLive:hover { color: var(--text); background: var(--panel2); }
+.pill.coop { color: #e9a36a; border-color: rgba(233, 163, 106, .5); }

@@ -101,7 +101,7 @@ const BASE = {
     it("red-widow-set", "Red Widow Set", "armor", "the-lament", "Found in The Lament", { img: "Red_Widow_Headdress.png" }),
     it("lodestone-crown", "Lodestone Crown", "armor", "the-lament", "Hidden in The Lament"),
     // rings
-    it("band-band", "Band Band", "ring", "wind-tower", "Co-op puzzle at the Wind Tower"),
+    it("band-band", "Band Band", "ring", "wind-tower", "Co-op puzzle at the Wind Tower", { coop: true }),
     it("blood-tinged-ring", "Blood Tinged Ring", "ring", "the-lament", "Consort's Puzzle"),
     it("frivolous-band", "Frivolous Band", "ring", "forbidden-grove", "From Bedel of the Vaunnt", { verify: true }),
     it("lithic-signet", "Lithic Signet", "ring", "living-stone", "Living Stone event"),

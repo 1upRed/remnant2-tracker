@@ -724,7 +724,8 @@ function thumb(it, cls = "") {
   return `<div class="thumb ${cls}"><img src="${imgUrl(it)}" alt="" loading="lazy" referrerpolicy="no-referrer"
     onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'fallback',textContent:'${icon}'}))"></div>`;
 }
-const pillDlc = (x) => (x.dlc && x.dlc !== "base" ? `<span class="pill dlc">${esc(DLC_LABEL[x.dlc] || x.dlc)}</span>` : "");
+const pillDlc = (x) => (x.dlc && x.dlc !== "base" ? `<span class="pill dlc">${esc(DLC_LABEL[x.dlc] || x.dlc)}</span>` : "")
+  + (x.coop && x.type ? `<span class="pill coop" title="You can only get this playing together with someone else">Co-op only</span>` : ""); // an item you can't get solo
 const pillVerify = (x) => (x.verify ? `<span class="pill verify" title="The wikis were unclear here. Check in-game.">verify</span>` : "");
 const STATUS_PILL = {
   owned: `<span class="pill owned">✓ Have it</span>`,

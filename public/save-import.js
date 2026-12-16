@@ -121,7 +121,7 @@ function svWorld(w, mode) {
         const n = e.notes || {}, grabs = Object.keys(n).filter((k) => /^gone_Emerge_BoneHarvesterGrab/.test(k));
         if (grabs.length && grabs.every((k) => n[k] > 0) && !n.gone_BoneHarvester1) ids.forEach((id) => { out.closed[id] = "Your save says both grates have already been tried, so the Bone Harvester won't grab you anymore this run. Its lair is closed until you reroll."; });
       }
-      for (const [ev, when, c, o, unless] of SAVE_MAP.choiceNotes || []) if (ev === e.name && !(unless && owned(unless)) && Object.entries(when).every(([k, v]) => (e.notes || {})[k] === v)) out.choices[c] = o;
+      for (const [ev, when, c, o] of SAVE_MAP.choiceNotes || []) if (ev === e.name && Object.entries(when).every(([k, v]) => (e.notes || {})[k] === v)) out.choices[c] = o;
       if (e.done && e.name === "Quest_RootEarth_TowerBoss") out.finished = true;
     }
     for (const d of p.drops) {

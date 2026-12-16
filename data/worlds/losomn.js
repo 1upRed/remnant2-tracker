@@ -172,6 +172,14 @@ module.exports = {
       ],
     },
     {
+      id: "c-wisp", locs: ["man-in-sewers"], title: "Keep the Spirit Wisp Amulet or give it away",
+      blurb: "The wisp isn't something you carry: it possesses you, and back at the grate it drops as the Spirit Wisp Amulet. The man wants that amulet and gives you the Outcast Ring for it (he destroys the amulet). Already own a Spirit Wisp Amulet? Players say you can leave the new one on the ground, give him yours, and then pick up the new one, so you keep both.",
+      options: [
+        { id: "keep", label: "Keep the amulet", gives: ["spirit-wisp-amulet"], text: "Spirit Wisp Amulet." },
+        { id: "give", label: "Give it to the man", gives: ["outcast-ring"], text: "Outcast Ring. The amulet is gone." },
+      ],
+    },
+    {
       id: "c-flames", locs: ["flames-event"], title: "Blue or white flames",
       options: [
         { id: "blue", label: "Blue flames", gives: ["black-pawn-stamp"], text: "Black Pawn Stamp." },
@@ -370,7 +378,7 @@ module.exports = {
     { id: "faerins-sigil", name: "Faerin's Sigil", type: "ring", dlc: "base", sources: [{ loc: "beatific-gallery", how: "Kill Faelin, then talk to Faerin", choice: "c-imposter:faelin" }] },
     { id: "game-masters-pride", name: "Game Master's Pride", type: "ring", dlc: "base", sources: [{ loc: "postulants-parlor", how: "Bottom-left room, needs a second player's help" }] },
     { id: "feastmasters-signet", name: "Feastmaster's Signet", type: "ring", dlc: "base", sources: [{ loc: "great-hall", how: "Past the bonfire in The Great Hall" }] },
-    { id: "outcast-ring", name: "Outcast Ring", type: "ring", dlc: "base", sources: [{ loc: "man-in-sewers", how: "Give the Spirit Wisp Amulet to the Man in the Sewers at the end of the event", needs: ["spirit-wisp-amulet"] }] },
+    { id: "outcast-ring", name: "Outcast Ring", type: "ring", dlc: "base", sources: [{ loc: "man-in-sewers", how: "Give the Spirit Wisp Amulet to the Man in the Sewers at the end of the event", choice: "c-wisp:give" }] },
     { id: "ring-of-the-damned", name: "Ring of the Damned", type: "ring", dlc: "base", sources: [{ loc: "fae-hunting-party", how: "Inspect the Severed Hand" }] },
     { id: "stockpile-charger", name: "Stockpile Charger", type: "ring", dlc: "base", sources: [{ loc: "fae-hunting-party", how: "Found in the Fae Hunting Party event" }] },
     { id: "ring-of-grace", name: "Ring of Grace", type: "ring", dlc: "base",
@@ -412,7 +420,7 @@ module.exports = {
     { id: "weightless-weight", name: "Weightless Weight", type: "amulet", dlc: "base", sources: [{ loc: "random-drop", how: "Random world drop" }] },
     { id: "neckbone-necklace", name: "Neckbone Necklace", type: "amulet", dlc: "base", sources: [{ loc: "great-hall", how: "Complete The Feast Event" }] },
     { id: "shock-device", name: "Shock Device", type: "amulet", dlc: "base", sources: [{ loc: "morrow-parish", how: "Secret passage in the asylum" }] },
-    { id: "spirit-wisp-amulet", name: "Spirit Wisp Amulet", type: "amulet", dlc: "base", sources: [{ loc: "man-in-sewers", how: "Complete the Man in the Sewers event" }] },
+    { id: "spirit-wisp-amulet", name: "Spirit Wisp Amulet", type: "amulet", dlc: "base", sources: [{ loc: "man-in-sewers", how: "Bring the light wisp back to the Man in the Sewers: it drops as this amulet. Keep it", choice: "c-wisp:keep" }] },
     { id: "one-eyed-joker-idol", name: "One-Eyed Joker Idol", type: "amulet", dlc: "base", verify: true, sources: [{ loc: "malefic-palace", how: "Card Player event in the Malefic Palace" }] },
     { id: "shaed-bloom-crystal", name: "Shaed Bloom Crystal", type: "amulet", dlc: "base", verify: true, sources: [{ loc: "malefic-palace", how: "Found in the Malefic Palace" }] },
     { id: "jesters-bell", name: "Jester's Bell", type: "amulet", dlc: "base", sources: [{ loc: "beatific-palace", how: "Use the Clap emote during the Juggler's performance" }] },
@@ -594,7 +602,7 @@ module.exports.locations.push(
     "flames-event": "A tall Fae Palace room off an L-shaped hallway with Fae guards. Make all the wall flames the same colour.",
     "executioner-event": "A Fae Palace room with ashen Dran bodies in front of an altar. A portrait to the right of the altar hides a passage.",
     "grime-crawler-event": "A street collapsed into the sewers, leaving a big pit. Platform your way down to the Aberration's gorge.",
-    "man-in-sewers": "A man in the sewers tells a scary story. Find a light wisp nearby, let it enter you and bring it back to him.",
+    "man-in-sewers": "A man in the sewers tells a scary story. Find a light wisp nearby, let it enter you and bring it back to him: at his grate it drops as the Spirit Wisp Amulet.",
     "fae-hunting-party": "A small sewer dock with a big grate and iron cages with Dran inside. Fae Soldiers further in.",
     "locked-safe": "An iron safe in a dark room. Lit numbers on the walls (some behind debris) give the 4-digit code.",
     "head-doctor-safe": "The Head Doctor sits in a cell on the lowest floor of the asylum. Bring her 3 Stone-Carved Dolls: her lullaby is the code for the office safe.",

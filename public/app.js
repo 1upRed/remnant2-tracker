@@ -1518,7 +1518,8 @@ function itemModal(id) {
     <div class="item-hero">${thumb(it, "lg")}
       <div class="t"><h1>${esc(it.name)}</h1>
         <div class="tags"><span class="pill">${esc(TYPE[it.type].label.replace(/s$/, ""))}${subLabel(it) ? " · " + esc(subLabel(it)) : ""}</span>
-          <span class="pill">${esc(w.world.name)}</span>${xtRewardPill(id)}${pillDlc(it)}${pillVerify(it)}${st ? ((st.short || []).length ? `<span class="pill">Needs ${esc(st.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : st.why ? `<span class="pill">${esc(st.why)}</span>` : STATUS_PILL[st.st] || "") : ""}</div>
+          <span class="pill">${esc(w.world.name)}</span>${xtRewardPill(id)}${pillDlc(it)}${pillVerify(it)}${st ? ((st.short || []).length ? `<span class="pill">Needs ${esc(st.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : st.why ? `<span class="pill" title="${esc(st.why)}">Not this run</span>` : STATUS_PILL[st.st] || "") : ""}</div>
+        ${st && !(st.short || []).length && st.why ? `<div class="dim item-why">${esc(st.why)}.</div>` : ""}
         <div class="wk-does" id="wkDoes" data-id="${id}"></div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ${owned(id) ? "" : "primary"}" data-act="own-modal" data-id="${id}">${owned(id) ? "✓ I have this (undo)" : "Mark as obtained"}</button>
         ${owned(id) ? "" : `<button class="btn ghost" data-act="want" data-id="${id}">${P.wanted[id] ? "★ On your hunt list" : "☆ Add to hunt list"}</button>`}</div>

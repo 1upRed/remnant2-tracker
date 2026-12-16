@@ -351,9 +351,13 @@ module.exports = {
         steps: ["Get the Assassin's Dagger first (Council Chamber → Nimue).", "Refuse the Red Prince's tribute.", "Get him low, swap to the Assassin's Dagger, finish him with it. In co-op everyone should use it."] }] },
     { id: "zealots-set", name: "Zealot's Set", type: "armor", dlc: "tak", img: "Zealot's_Hood.png", verify: true,
       sources: [{ loc: "forlorn-coast", how: "Shoot down the hanging witch's body" }] },
-    { id: "crimson-guard-set", name: "Crimson Guard Set", type: "armor", dlc: "tak", img: "Crimson_Guard_Helmet.png", verify: true,
-      sources: [{ loc: "chamber-faithless", how: "Pay the Red Prince tribute, then speak to the King about it", choice: "c-redprince:tribute",
-        steps: ["Collect 3 Crimson King Coins in the Gilded Chambers.", "Pay the Red Prince's tribute.", "Speak to the Red King at the Chamber of the Faithless."] }] },
+    { id: "crimson-guard-set", name: "Crimson Guard Set", type: "armor", dlc: "tak", img: "Crimson_Guard_Helmet.png",
+      sources: [{ loc: "chamber-faithless", how: "Pay the Red Prince's tribute in the Gilded Chambers, beat the One True King, reload and talk to the Red Prince in the throne room", choice: "c-redprince:tribute", alsoLocs: ["gilded-chambers"],
+        steps: ["Only in The One True King storyline with the Gilded Chambers: past the Mournful Promenade on the Forlorn Coast, the boss dungeon in the cave has to be the Gilded Chambers. That's the only spot it can be.",
+          "In the Gilded Chambers, get 3 Crimson King Coins. The Fae Golden Knights drop them.",
+          "When the Red Prince confronts you, pay the tribute. Don't fight him.",
+          "Go to the Chamber of the Faithless and defeat The One True King.",
+          "Reload the area. The Red Prince is now in the throne room: talk to him for the set."] }] },
 
     // =============================== RINGS ===============================
     { id: "alumni-ring", name: "Alumni Ring", type: "ring", dlc: "base", sources: [{ loc: "morrow-parish", how: "On a tomb outside the asylum, after the Nightweaver dies" }] },

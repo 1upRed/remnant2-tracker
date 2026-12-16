@@ -44,5 +44,5 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: RunCompass-Test
-          path: dist/RunCompass-Test-Setup.exe
+          path: dist/RunCompass-Test-Setup-*.exe
           retention-days: 14

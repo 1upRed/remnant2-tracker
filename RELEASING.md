@@ -6,7 +6,7 @@ New work happens on the `dev` branch. Nothing on `dev` reaches other people.
 
 - **Check everything:** double-click `scripts\check.bat`. It checks the data, then opens every page of the app (without a save and with a sample save in `tests\fixture-save.json`) and tells you about any error. GitHub runs the same check on every push, and a release isn't made when it fails.
 - **Quick test:** double-click `scripts\start-test.bat`. It opens **Run Compass (Test)** with the files in this folder, including changes you haven't committed. Close it and start it again to see new edits.
-- **Test installer:** every push to `dev` builds `RunCompass-Test-Setup.exe` (about 3 minutes). In the **Actions** tab, open the latest "Build the test app" run and download it under **Artifacts**. It installs next to the real app.
+- **Test installer:** every push to `dev` builds `RunCompass-Test-Setup-<version>.exe` (about 3 minutes). In the **Actions** tab, open the latest "Build the test app" run and download it under **Artifacts**. It installs next to the real app.
 - The test version has a teal icon with a TEST band, an orange bar at the top, its own progress (`%APPDATA%\Run Compass Test`) and never offers updates. Your real runs are never touched.
 
 When it's good: switch to `main`, merge `dev` into it, then release as below.

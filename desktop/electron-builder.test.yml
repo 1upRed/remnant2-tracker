@@ -34,4 +34,4 @@ nsis:
   perMachine: false
   shortcutName: Run Compass (Test)
   deleteAppDataOnUninstall: false
-  artifactName: RunCompass-Test-Setup.${ext}
+  artifactName: RunCompass-Test-Setup-${version}.${ext}

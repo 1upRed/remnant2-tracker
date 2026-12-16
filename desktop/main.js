@@ -107,11 +107,13 @@ async function releaseFromWebsite() {
   const page = await get(`https://github.com/${REPO}/releases/latest`); // GitHub sends this on to .../releases/tag/vX.Y.Z
   const tag = page.ok ? tagFromUrl(page.url) : "";
   if (!tag) return null;
-  const [log, exe] = await Promise.all([
+  const has = (name) => get(`https://github.com/${REPO}/releases/download/${tag}/${name}`, "HEAD").then((x) => x.ok).catch(() => false);
+  const named = `RunCompass-Setup-${tag.replace(/^v/, "")}.exe`; // with the version in its name since 1.6.3
+  const [log, versioned, plain] = await Promise.all([
     get(`https://raw.githubusercontent.com/${REPO}/${tag}/CHANGELOG.md`).then((x) => (x.ok ? x.text() : "")).catch(() => ""),
-    get(`https://github.com/${REPO}/releases/download/${tag}/RunCompass-Setup.exe`, "HEAD").then((x) => x.ok).catch(() => false),
+    has(named), has("RunCompass-Setup.exe"),
   ]);
-  return releaseFromSite(tag, log, exe);
+  return releaseFromSite(tag, log, versioned || plain, versioned ? named : "RunCompass-Setup.exe");
 }
 ipcMain.handle("check-update", checkUpdate);
 ipcMain.handle("download-update", () => { if (update) shell.openExternal(update.url); });

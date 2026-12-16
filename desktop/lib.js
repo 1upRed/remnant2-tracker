@@ -14,11 +14,12 @@ function isNewer(a, b) {
 function updateFrom(release, current) {
   if (!release || release.draft || release.prerelease || !isNewer(release.tag_name, current)) return null;
   const home = `https://github.com/${REPO}/releases/`;
-  const exe = (release.assets || []).find((a) => a.name === "RunCompass-Setup.exe");
+  const v = release.tag_name.replace(/^v/, ""), assets = release.assets || [];
+  const exe = assets.find((a) => a.name === `RunCompass-Setup-${v}.exe`) || assets.find((a) => a.name === "RunCompass-Setup.exe"); // with the version in its name since 1.6.3
   const url = exe ? exe.browser_download_url : release.html_url;
   // only ever send people to this project's own releases page
   if (typeof url !== "string" || !url.startsWith(home)) return null;
-  return { version: release.tag_name.replace(/^v/, ""), notes: String(release.body || "").trim().slice(0, 4000), url };
+  return { version: v, notes: String(release.body || "").trim().slice(0, 4000), url };
 }
 
 // When GitHub's API says no (it allows 60 questions an hour per internet connection), the update check
@@ -35,14 +36,14 @@ function notesFor(changelog, version) {
   return part ? part.split("\n").slice(1).join("\n").trim() : "";
 }
 /** A release like the API gives it, from the website: the tag, the notes, and whether the installer is attached */
-function releaseFromSite(tag, changelog, hasExe) {
+function releaseFromSite(tag, changelog, hasExe, exeName = "RunCompass-Setup.exe") {
   if (!tag) return null;
   const home = `https://github.com/${REPO}/releases/`;
   return {
     tag_name: tag, draft: false, prerelease: false, // .../releases/latest only ever goes to a published, normal release
     body: notesFor(changelog, tag.replace(/^v/, "")),
     html_url: `${home}latest`,
-    assets: hasExe ? [{ name: "RunCompass-Setup.exe", browser_download_url: `${home}download/${tag}/RunCompass-Setup.exe` }] : [],
+    assets: hasExe ? [{ name: exeName, browser_download_url: `${home}download/${tag}/${exeName}` }] : [],
   };
 }
 

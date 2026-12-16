@@ -28,4 +28,5 @@ nsis:
   perMachine: false
   shortcutName: Run Compass
   deleteAppDataOnUninstall: false
-  artifactName: RunCompass-Setup.${ext}
+  # the version in the name, like RunCompass-Setup-1.6.3.exe. release.yml also adds a copy as RunCompass-Setup.exe for older apps
+  artifactName: RunCompass-Setup-${version}.${ext}

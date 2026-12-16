@@ -169,6 +169,8 @@ function svOwned(slot = SV.slot) {
     if (id && DB.item.has(id) && !builtInWeapon(DB.item.get(id))) ids.add(id);
   }
   for (const [set, parts] of Object.entries(SAVE_MAP.sets)) if (DB.item.has(set) && parts.every((x) => have.has(x))) ids.add(set);
+  // an archetype's own trait comes with the archetype (Potency with the Alchemist), even when the save doesn't list it yet
+  for (const [arch, trait] of Object.entries((window.TRAITS || {}).arch || {})) if (ids.has(arch) && DB.item.has(trait)) ids.add(trait);
   return ids;
 }
 const SV_KNOWN = new Set([...Object.values(SAVE_MAP.items), ...Object.keys(SAVE_MAP.sets)]);

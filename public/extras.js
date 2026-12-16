@@ -255,7 +255,7 @@ function xtArchetypes() {
   const row = (it) => {
     const s = it.sources[0], needs = (s.needs || []).filter((n) => DB.item.has(n)), have = owned(it.id);
     return `<div class="xt-row ${have ? "done" : ""}" data-act="item" data-id="${it.id}">${checkBox(it.id)}${thumb(it)}<div class="xt-info"><b>${esc(it.name)}</b> ${pillDlc(it)}<span>${esc(s.how || "")}</span>
-      ${needs.length && !have ? `<div class="xt-needs">Needs ${needs.filter(owned).length} of ${needs.length}: ${needs.map((n) => itemChip(n)).join("")}</div>` : ""}</div></div>`;
+      ${needs.length && !have ? `<div class="xt-needs">Needs ${needs.filter(owned).length} of ${needs.length}: ${needs.map((n) => needChip(n)).join("")}</div>` : ""}</div></div>`;
   };
   const block = (title, list) => { list.sort((a, b) => Number(owned(a.id)) - Number(owned(b.id)) || a.name.localeCompare(b.name)); const n = list.filter((x) => owned(x.id)).length;
     return `<div class="type-block"><div class="type-block-head"><h2>${title}</h2><span class="muted">${n} / ${list.length}</span></div><div class="xt-grid">${list.map(row).join("")}</div></div>`; };

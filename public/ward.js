@@ -54,7 +54,7 @@ function wdRow({ it, src, npc }, ready) {
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>
       <span class="dim" style="font-size:12px">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}</div>
       <div class="how">${ready ? `Bring ${wdUnique(src).map((m) => `<b>${esc(m)}</b>`).join(" + ")} to ${esc(npc)}. You have ${wdUnique(src).length > 1 ? "them" : "it"}.` : lk(src.how, it.id)}</div>
-      ${needs.length ? `<div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap"><span class="dim" style="font-size:11.5px">Needs</span>${needs.map((n) => itemChip(n)).join("")}</div>` : ""}</div></div>`;
+      ${needs.length ? `<div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap"><span class="dim" style="font-size:11.5px">Needs</span>${needs.map((n) => needChip(n)).join("")}</div>` : ""}</div></div>`;
 }
 /** Just the "ready to make" list, for the Full screen page when you're back in town. */
 function wdReadyHtml(title = "You can make these now") {

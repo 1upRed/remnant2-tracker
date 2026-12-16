@@ -1584,3 +1584,8 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .inner-pic { width: 150px; height: 90px; flex: none; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 /* "First get" when this campaign can't give it to you */
 .need-no { color: #ef9a6c; }
+
+/* what an item needs: have it / this run can give it / it can't */
+.chip.nd.have-it { color: var(--green); border-color: rgba(125, 179, 111, .5); background: var(--green-soft); text-decoration: none; }
+.chip.nd.can { color: var(--blue); border-color: rgba(106, 166, 214, .5); text-decoration: none; }
+.chip.nd.no { color: var(--red); border-color: rgba(199, 80, 63, .55); background: var(--red-soft); text-decoration: none; }

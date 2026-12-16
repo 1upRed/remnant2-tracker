@@ -736,6 +736,25 @@ const itemChip = (id, cls = "") => {
   if (!it) return `<span class="chip">${esc(id)}</span>`;
   return `<span class="chip link ${owned(id) ? "have" : "need"} ${cls}" data-act="item" data-id="${id}">${esc(it.name)}</span>`;
 };
+/** Something an item needs, for this run: "have", "can" (this campaign gives it), "later" (a world your campaign may still take you to), "no". */
+function needState(run, id) {
+  const it = DB.item.get(id);
+  if (!it || owned(id)) return "have";
+  if (it.sources.some((x) => DB.loc.get(x.loc)?.kind === "ward13")) return "can"; // Ward 13 is there in every run
+  const r = campaignRuns(run).find((x) => x.world === it.world);
+  if (!r) return worldCanCome(run, it.world) ? "later" : "no";
+  const s = statusIn(it, runCtx(r));
+  return ["available", "blocked"].includes(s.st) && canStill(run, it, s) ? "can" : "no";
+}
+/** A chip for something an item needs: green ✓ when you have it, blue when this run can give it, red ✗ when it can't. */
+function needChip(id, run = P.activeRun && getRun(P.activeRun)) {
+  const it = DB.item.get(id);
+  if (!it || !run) return itemChip(id);
+  const st = needState(run, id), a = `data-act="item" data-id="${id}"`;
+  if (st === "have") return `<span class="chip link nd have-it" ${a} title="You have it">✓ ${esc(it.name)}</span>`;
+  if (st === "no") return `<span class="chip link nd no" ${a} title="This campaign can't give you this">✗ ${esc(it.name)} · not in this run</span>`;
+  return `<span class="chip link nd can" ${a} title="${st === "later" ? `If your campaign takes you to ${esc(worldShort(it.world))}` : "You can get it in this run"}">${esc(it.name)}</span>`;
+}
 const bundledOf = (id) => DB.items.filter((it) => it.sources.some((s) => s.comesWith === id));
 const checkBox = (id) => `<button class="check ${owned(id) ? "on" : ""}" data-act="own" data-id="${id}" title="Mark as obtained">✓</button>`;
 
@@ -1075,7 +1094,7 @@ function locationPanel(run, ctx, locId, inner = null) {
     </div></div>
     ${l.warning ? `<div class="choice"><h3>Careful: can't be undone</h3><p>${esc(l.warning)}</p></div>` : ""}
     ${!isActive ? `<div class="verify-note">${run.saved ? "You haven't found this place in this run." : "This place isn't in your run yet. If it shows up, click “I found this”."}</div>` : ""}
-    ${inside.length ? `<p class="inner-note">Also in ${esc(l.name)} this run: ${inside.map((id) => `<a class="lk" data-act="inner-jump" data-id="${id}">${esc(DB.loc.get(id).name)}</a> <span class="dim">(${esc((KIND_LABEL[DB.loc.get(id).kind] || "").toLowerCase())})</span>`).join(", ")}. Everything about ${inside.length === 1 ? "it" : "them"} is further down this page.</p>` : ""}
+    ${inside.length ? `<p class="inner-note">Also in ${esc(l.name)} this run: ${inside.map((id) => `<a class="lk" data-act="inner-jump" data-id="${id}">${esc(DB.loc.get(id).name)}</a> <span class="dim">(${esc((KIND_LABEL[DB.loc.get(id).kind] || "").toLowerCase().replace(/ \((.+)\)$/, ", $1"))})</span>`).join(", ")}. Everything about ${inside.length === 1 ? "it" : "them"} is further down this page.</p>` : ""}
     ${rest}
     ${l.kind === "ward13" && !WD_SKIP.has(l.id) ? `<a class="btn small" href="#/ward13" style="margin:4px 0 10px">Open the Ward 13 page ›</a>` : ""}
     <div class="section-title">Items here</div>
@@ -1166,7 +1185,7 @@ function svWhere(run, it, locId) {
 function itemRow(it, s, locId, run) {
   const sure = run && (svDrop(run, it.id) || svLaterDrop(run, it.id)); // the save says it's there
   const src = it.sources.find((x) => x.loc === locId) || it.sources[0];
-  const needs = (src.needs || []).length ? `<div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap"><span class="dim" style="font-size:11.5px">Needs</span>${src.needs.map((n) => itemChip(n)).join("")}</div>` : "";
+  const needs = (src.needs || []).length ? `<div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap"><span class="dim" style="font-size:11.5px">Needs</span>${src.needs.map((n) => needChip(n, run)).join("")}</div>` : "";
   return `<div class="item-row ${s.st}" data-act="item" data-id="${it.id}">
     ${checkBox(it.id)}${thumb(it)}
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>
@@ -1264,6 +1283,7 @@ function canStill(run, it, s, depth = 0) {
   return (s.missing || []).every((m) => {
     const need = DB.item.get(m);
     if (!need || owned(m)) return true;
+    if (need.sources.some((x) => DB.loc.get(x.loc)?.kind === "ward13")) return true; // Ward 13 is there in every run
     const r = campaignRuns(run).find((x) => x.world === need.world);
     if (!r) return worldCanCome(run, need.world);
     const s2 = statusIn(need, runCtx(r));
@@ -1475,7 +1495,7 @@ function itemModal(id) {
       <div class="how">${lk(s.how, id)}</div>
       ${s.steps ? `<ol>${s.steps.map((x) => `<li>${lk(x, id)}</li>`).join("")}</ol>` : ""}
       ${srcLink(s)}${xtNeedLine(s, run, it)}
-      ${(s.needs || []).length ? `<div class="kv">You need first: ${s.needs.map((n) => itemChip(n)).join("")}</div>` : ""}
+      ${(s.needs || []).length ? `<div class="kv">You need first: ${s.needs.map((n) => needChip(n)).join("")}</div>` : ""}
       ${run && run.world === it.world && rareSrc(s, storyOf(run)) ? `<div class="kv rare-kv">★ Rare: needs ${rareNeeds(s)} in the same run. Both dungeons are random, so most runs don't have them together.</div>` : ""}
       ${(s.alsoLocs || []).length ? `<div class="kv">Also needs these in the same run: ${s.alsoLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
       ${(s.anyLocs || []).length ? `<div class="kv">Also needs one of these in the same run: ${s.anyLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
@@ -1767,7 +1787,7 @@ function huntItem(it, s) {
       <div class="how">${esc(s?.how || "")}</div>
       ${s?.steps ? `<ol class="hi-steps">${s.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
       ${s ? srcLink(s) : ""}
-      ${needs.length ? `<div class="kv">First get: ${needs.map((n) => itemChip(n)).join("")}</div>` : ""}
+      ${needs.length ? `<div class="kv">First get: ${needs.map((n) => needChip(n)).join("")}</div>` : ""}
       ${(s?.consumes || []).some(owned) ? `<div class="mini-consume">⚠ uses up ${s.consumes.filter(owned).map((x) => esc(DB.item.get(x).name)).join(", ")}</div>` : ""}</div></div>`;
 }
 

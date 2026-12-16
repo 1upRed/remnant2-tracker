@@ -1200,7 +1200,7 @@ function itemRow(it, s, locId, run) {
         ${!run.saved || s.st === "absent" || (!sure && chanceOf(it, src)) ? `<button class="btn tiny ${s.st === "absent" ? "on" : "ghost"}" data-act="absent" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="The event or drop for this item didn't show up in this run">${s.st === "absent" ? "↺ It was there after all" : "✕ Not in this run"}</button>` : ""}
       </div>` : ""}</div>
     ${["available", "blocked"].includes(s.st) && run && rareAt(run, it.id, locId) ? `<span class="pill rare" title="Needs a lucky roll, and this run has it">★ Rare chance</span>` : ""}
-    ${(s.short || []).length ? `<span class="pill" title="It needs a quest item from there">Needs ${esc(s.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : s.why ? `<span class="pill" title="${esc(s.why)}">Not this run</span>` : ["available", "blocked"].includes(s.st) && run && !canStill(run, it, s) ? `<span class="pill" title="Something it needs can't be had in this campaign (see the line under the name)">Not this run</span>` : STATUS_PILL[s.st] || ""}</div>`;
+    ${(s.short || []).length ? `<span class="pill nd-no-pill" title="It needs that place in the same run, and it didn't roll">No ${esc(s.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : s.why ? `<span class="pill" title="${esc(s.why)}">Not this run</span>` : ["available", "blocked"].includes(s.st) && run && !canStill(run, it, s) ? `<span class="pill" title="Something it needs can't be had in this campaign (see the line under the name)">Not this run</span>` : STATUS_PILL[s.st] || ""}</div>`;
 }
 
 function choiceCard(run, ctx, c) {
@@ -1471,6 +1471,14 @@ function openModal(html) {
 }
 function closeModal() { $("#modal").hidden = true; $("#modalBody").innerHTML = ""; }
 
+/** A place an item also needs in the same run: green ✓ when it's in your run, blue when it rolled but you haven't been there, red ✗ when it isn't. */
+function placeNeedChip(id, run, ctx) {
+  const n = esc(DB.loc.get(id).name), a = `data-act="place" data-id="${id}"`;
+  if (!ctx) return `<a class="chip link" ${a}>${n}</a>`;
+  if (run.saved && (run.saved.hidden || []).includes(id)) return `<a class="chip link nd can" ${a}>${n} · in this run, you haven't been there yet</a>`;
+  if (ctx.active.has(id)) return `<a class="chip link nd have-it" ${a}>✓ ${n} · in this run</a>`;
+  return run.saved ? `<a class="chip link nd no" ${a}>✗ ${n} · not in this run</a>` : `<a class="chip link nd can" ${a}>${n} · not added to your run</a>`;
+}
 function itemModal(id) {
   const it = DB.item.get(id);
   if (!it) return;
@@ -1501,7 +1509,7 @@ function itemModal(id) {
       ${srcLink(s)}${xtNeedLine(s, run, it)}
       ${(s.needs || []).length ? `<div class="kv">You need first: ${s.needs.map((n) => needChip(n)).join("")}</div>` : ""}
       ${run && run.world === it.world && rareSrc(s, storyOf(run)) ? `<div class="kv rare-kv">★ Rare: needs ${rareNeeds(s)} in the same run. Both dungeons are random, so most runs don't have them together.</div>` : ""}
-      ${(s.alsoLocs || []).length ? `<div class="kv">Also needs these in the same run: ${s.alsoLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
+      ${(s.alsoLocs || []).length ? `<div class="kv">Also needs these in the same run: ${s.alsoLocs.map((x) => placeNeedChip(x, run, ctx)).join("")}</div>` : ""}
       ${(s.anyLocs || []).length ? `<div class="kv">Also needs one of these in the same run: ${s.anyLocs.map((x) => `<a class="chip link" data-act="place" data-id="${x}">${esc(DB.loc.get(x).name)}</a>`).join("")}</div>` : ""}
       ${s.comesWith ? `<div class="kv">Built into: ${itemChip(s.comesWith)}. It can't be taken off, so this is ticked and unticked together with the weapon.</div>` : ""}
       ${(s.mats || []).length ? `<div class="kv">Materials / quest items: ${s.mats.map(wkChip).join("")}</div>` : ""}
@@ -1518,7 +1526,7 @@ function itemModal(id) {
     <div class="item-hero">${thumb(it, "lg")}
       <div class="t"><h1>${esc(it.name)}</h1>
         <div class="tags"><span class="pill">${esc(TYPE[it.type].label.replace(/s$/, ""))}${subLabel(it) ? " · " + esc(subLabel(it)) : ""}</span>
-          <span class="pill">${esc(w.world.name)}</span>${xtRewardPill(id)}${pillDlc(it)}${pillVerify(it)}${st ? ((st.short || []).length ? `<span class="pill">Needs ${esc(st.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : st.why ? `<span class="pill" title="${esc(st.why)}">Not this run</span>` : STATUS_PILL[st.st] || "") : ""}</div>
+          <span class="pill">${esc(w.world.name)}</span>${xtRewardPill(id)}${pillDlc(it)}${pillVerify(it)}${st ? ((st.short || []).length ? `<span class="pill nd-no-pill" title="It needs that place in the same run, and it didn't roll">No ${esc(st.short.map((l) => DB.loc.get(l).name).join(" or "))} this run</span>` : st.why ? `<span class="pill" title="${esc(st.why)}">Not this run</span>` : STATUS_PILL[st.st] || "") : ""}</div>
         ${st && !(st.short || []).length && st.why ? `<div class="dim item-why">${esc(st.why)}.</div>` : ""}
         <div class="wk-does" id="wkDoes" data-id="${id}"></div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ${owned(id) ? "" : "primary"}" data-act="own-modal" data-id="${id}">${owned(id) ? "✓ I have this (undo)" : "Mark as obtained"}</button>

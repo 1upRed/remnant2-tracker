@@ -2,16 +2,41 @@
 
 ## 1.6.1
 
-- Secrets, areas and events that are always there now live on their place's page too, like the rolled events: Nimue's Retreat shows Retreat's Horizon and the Nightweaver's Web further down, the Council Chamber its Tribunal and Statues. Clicking one of them anywhere takes you to that spot on the page.
-- Left behind, Next steps, Full screen and the counts in the sidebar only list what this campaign can still give you. Something that needs an item or quest item you can't get this run (like the Ring of Retribution when Harvester's Reach didn't roll, or the Cervine Keepsake without the Red Throne) is left out, and on its place's page it says "Not this run". A choice about such a quest item isn't suggested either. Archetype traits (like Potency) aren't listed at a place anymore: you get them by levelling the archetype to 10.
-- Needs something first: says whether your campaign can give you that item and where, or that it can't (like the Red Doe Sigil, which only comes from The Eternal Empress) and that you can get it in another run and come back.
-- The Ward 13 page now also lists what Wallace and the others make there from something you bring, like the Alchemist from the Mysterious Stone, the Ritualist and the Engineer.
-- Events that rolled inside a dungeon or area are now on that place's page: when the game takes you to The Great Sewers, its Locked Safe and Bone Harvester's Lair are right there below it, with their choices, puzzles and items. In the sidebar they're still listed under it, for the overview. The Full screen page counts them as "right here" too.
-- Bone Harvester's Lair: now two places, the streets one (Mysterious Stone for the Alchemist) and the sewers one (Drakestone Pearl, Academic set), with the wiki's tips on getting grabbed. When your save shows both grates were already tried, the items there say the lair is closed this run. The Abyssal Hook is under the well at the Forlorn Coast, not in a lair.
+### Added
+
 - Anguish: the full Dranception route (Ethereal Manor, Ward 13, Red Throne, Fractured Ingress, Tal Ratha's Refuge, Ashen Wasteland, Tormented Asylum) with a checklist of which stops your campaign has. When it has all of them, Anguish lights up, in Next steps and in the checklist: this is the run for the Occult Vessel.
+- Left behind in other worlds: Next steps and the run Summary show what's still to get in the other worlds of your campaign, folded per world with the count in sight.
+- Rare chance this run: items that need quest items from two random dungeons stand out, with those quest items starred. This includes Nimue's Ribbon when you have one ribbon and this run's statues give the other. Next steps also names where the Tomes of Knowledge and Simulacrum are.
+- Items you get with a quest item (like the Ring of Retribution with Dria's Anklet) say whether you carry it, and if not, where to get it and whether that place is in this run.
+- Needs something first: says whether your campaign can give you that item and where, or that it can't (like the Red Doe Sigil, which only comes from The Eternal Empress) and that you can get it in another run and come back.
+- The Ward 13 page also lists what Wallace and the others make there from something you bring, like the Alchemist from the Mysterious Stone, the Ritualist and the Engineer.
+- Dreams for the Dreamcatcher (Nimue's, Huntress's and Walker's Dream) are at their places, read from your inventory.
+- Root Earth: Invader and Untouchable (Bane in the Twilight Vale), with the Dreamcatcher as what you need first, and exact spots for the Root Earth items. Item boxes say what an item is needed for.
+- Puzzle pictures with captions for Leto's Stash, Bastion, Portal Inertia, Neck Coil, the Energy Event and Island Jump.
+- Wide screens: a zoom box in the top bar, Your fights in two columns, and tidier run, character and build cards.
+
+### Changed
+
+- Events, secrets and areas inside a place are now on that place's page: when the game takes you to The Great Sewers, its Locked Safe and Bone Harvester's Lair are right there below it, with their choices, puzzles and items. Nimue's Retreat shows Retreat's Horizon and the Nightweaver's Web, the Council Chamber its Tribunal and Statues. In the sidebar they're still listed under their place, and clicking one anywhere takes you to that spot on the page. The Full screen page counts them as "right here" too.
+- Left behind, Next steps, Full screen and the counts in the sidebar only list what this campaign can still give you. Something that needs an item or quest item you can't get this run (like the Ring of Retribution when Harvester's Reach didn't roll, or the Cervine Keepsake without the Red Throne) is left out, and on its place's page it says "Not this run". A choice about such a quest item isn't suggested either.
+- Choices and quest items only count what this run can give. A choice only shows when its place rolled (the Profane Soul Stone one only once you have the stone). Shining Essence Echo needs Tal Ratha, the Lydusa endings need the Lydusa fight, and Memory Core II and the Decorum Cipher depend on the storyline. Core Booster and Force Multiplier only count when their dungeons rolled, and say which one is missing. Seeker's Key counts 1 / 3, like the Trinity Mementos.
+- Bone Harvester's Lair: now two places, the streets one (Mysterious Stone for the Alchemist) and the sewers one (Drakestone Pearl, Academic set), with the wiki's tips on getting grabbed. When your save shows both grates were already tried, the items there say the lair is closed this run.
+- Statues event: the Golden Ribbon only in a Golden Halls dungeon, the Silver Ribbon only in a Shaed one, based on where your save says the event is.
+- Prism, Level it up: says which prism it follows, and warns you when that's not the prism in your relic, with a button to switch. The instruction says more clearly which number to look at.
+
+### Fixed
+
+- Prism look ahead could give the wrong advice when it followed a practice prism, which has no real dice to read. It now only runs on a prism from your save.
+- Archetype traits (like Potency) were listed as something left behind at a place. You get them by levelling the archetype to 10, so they're not listed there anymore.
 - The Ethereal Manor can now show up in the Nightweaver and Imposter King storylines too, like in the game.
-- Prism, Level it up: says which prism it follows, and warns you when that's not the prism in your relic, with a button to switch. The look ahead now only runs on a prism from your save, because a practice prism has no real dice to read. The instruction says more clearly which number to look at.
-- Items you get with a quest item (like the Ring of Retribution with Dria's Anklet) now say whether you carry it, and if not, where to get it and whether that place is in this run.
+- The Abyssal Hook is under the well at the Forlorn Coast, not in a Bone Harvester's Lair.
+- Puzzles: every picture checked against both wikis, put in step order with captions, wrong ones swapped. Fixed steps for the Tower of the Unseen cells, Power Hub, The Lament (Red Widow set, Lodestone Crown), Proving Grounds (Floodlit Diamond, Dark Sea Armada Crest), Postulant's Parlor, the Council, the bells and the Navigation Room.
+- Update check: when GitHub's limit is used up, it asks the normal releases page instead.
+
+### Known issues
+
+- The game save doesn't record the Dranception, so the Anguish checklist shows which stops your campaign has, not which Drans you already talked to.
+
 ## 1.6.0
 
 One bigger update, as I decided not to release 1.5.2 and 1.5.3 until I got the rest finished.

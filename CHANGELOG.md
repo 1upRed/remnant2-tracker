@@ -1,5 +1,25 @@
 # What's new
 
+## 1.6.2
+
+### Added
+
+- Live in the top bar is now a button. It takes you to the run you're playing.
+- "Co-op only" items get an orange pill wherever they show.
+- Man in the Sewers: keeping the Spirit Wisp Amulet or giving it for the Outcast Ring is now a choice card.
+
+### Changed
+
+- What an item needs is now coloured instead of struck through: green with a ✓ when you have it, blue when this run can give it, red with a ✗ and "not in this run" when it can't.
+- Places an item also needs in the same run are coloured the same way. The pill says it plainly.
+- Crimson Guard Set only counts when the Gilded Chambers rolled.
+
+### Fixed
+
+- Stealth event: Run Compass said you got caught after a clean first try. Although it's cosmetic, it now decides from whether you picked up Burden of the Protector. A choice filled in this way corrects itself on the next save read.
+- Archetype traits count as yours when you have the archetype, so they no longer show as a difference with your game.
+- Once you carry the Bookbound Medallion, the "First get Misplaced Memoir" line is gone.
+
 ## 1.6.1
 
 ### Added

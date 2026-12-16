@@ -131,10 +131,12 @@ function xtDran(run, full = false) {
 
 /** For a way to get an item that uses a quest item (Dria's Anklet, a key, ...): do you carry it, and if not,
     where to get it and whether that place is in this campaign. */
+/** Already past this quest item: you carry what came out of it (the Bookbound Medallion from inside the Misplaced Memoir). */
+const xtOpened = (run, q) => XT.quest.some((x) => x.from === q.id && xtGot(run, x));
 function xtNeedLine(src, run, it) {
   if (!src || (it && owned(it.id))) return "";
   if (it && it.id === "anguish") return xtDran(run, true);
-  return XT.quest.filter((q) => !q.dream && xtUses(src, q)).map((q) => {
+  return XT.quest.filter((q) => !q.dream && xtUses(src, q) && !(run && xtOpened(run, q))).map((q) => {
     const name = esc(wkPlain(q.name)), L = q.loc && DB.loc.get(q.loc);
     if (run && xtGot(run, q)) return `<div class="xt-need got">🗝 You carry ${name} ✓</div>`;
     if (!L) return `<div class="xt-need">🗝 First get ${name}</div>`;
@@ -154,7 +156,7 @@ function xtNeedLine(src, run, it) {
 function xtQuestOk(run, src) {
   return XT.quest.filter((q) => !q.dream && xtUses(src, q)).every((q) => {
     const L = q.loc && DB.loc.get(q.loc);
-    if (!L || xtGot(run, q)) return true;
+    if (!L || xtGot(run, q) || xtOpened(run, q)) return true;
     const r = campaignRuns(run).find((x) => x.world === L.world);
     if (!r) return worldCanCome(run, L.world);
     return !r.saved || activeLocs(r).has(L.id) || (r.saved.hidden || []).includes(L.id);

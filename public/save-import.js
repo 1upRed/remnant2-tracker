@@ -266,7 +266,7 @@ function svApplyMode(mode, live = false) {
     if (was.hidden) for (const l of was.hidden) if (!x.hidden.has(l)) { found.push(l); svFresh.set(run.id + l, Date.now()); }
     for (const l of x.locs) if (!run.locs.includes(l) && !old(prev.locs, l)) { run.locs.push(l); places++; }
     const beaten = x.finished || (x.world === "labyrinth" && worlds.slice(i + 1).some((y) => y.visited)); // the Labyrinth is behind you once you've reached a world after it
-    run.saved = { slot: SV.slot, mode, at: now, been: [...x.been], drops: x.drops, pick: x.pick, locs: [...x.locs], done: prev.done || [], finished: beaten, hidden, seen: was.seen || [], inside: x.inside, host: x.host, closed: x.closed };
+    run.saved = { slot: SV.slot, mode, at: now, been: [...x.been], drops: x.drops, pick: x.pick, locs: [...x.locs], done: prev.done || [], beat: [...x.done], finished: beaten, hidden, seen: was.seen || [], inside: x.inside, host: x.host, closed: x.closed };
     for (const l of run.saved.seen) if (x.inside[l]) { run.saved.drops = [...run.saved.drops, ...x.inside[l].drops]; run.saved.pick = { ...run.saved.pick, [l]: x.inside[l].pick }; } // clicked open by hand
     if (beaten && !prev.finished) run.finished = true;
     for (const [c, o] of Object.entries({ ...svGuess(run, x), ...x.choices })) if (!run.choices[c] && !(run.notAuto || {})[c]) { // what you filled in yourself wins

@@ -601,6 +601,10 @@ function statusIn(it, ctx) {
     const why = h ? `This run it's in ${DB.loc.get(h) ? DB.loc.get(h).name : h}; it needs ${near.insideName || "another dungeon"}` : near && (near.inside || []).length && !srcInside(near, ctx) ? `Needs ${near.insideName || "another dungeon"} in this run` : "";
     return { st: "not-rolled", sources: live, short, why };
   }
+  // only during the fight (no hit, wearing something): once the save says that boss is beaten, it's gone this run
+  const sv = ctx.run.saved, beaten = (x) => x.atKill && (sv ? (sv.beat || []).includes(x.loc) || (sv.finished && DB.loc.get(x.loc).kind === "world-boss") : (ctx.run.done || {})[x.loc]);
+  if (here.every(beaten)) return { st: "not-rolled", sources: here, short: [], why: `You already beat the boss in ${DB.loc.get(here[0].loc).name} this run, and this only comes during that fight` };
+  here = here.filter((x) => !beaten(x));
   const A = ctx.run.absent || {};
   const shut = (ctx.run.saved && ctx.run.saved.closed) || {}; // the save says you can't get in anymore this run (a Bone Harvester's lair)
   const gone = (x) => A[it.id] || (x.chanceKey && A["k:" + x.chanceKey]) || shut[x.loc];

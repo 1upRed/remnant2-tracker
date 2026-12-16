@@ -11,6 +11,7 @@
 //   items       – collectibles shown in the checklist
 //
 // Item sources:  { loc, how, steps[], needs[itemIds], comesWith, mats[], craft, choice, alsoLocs[], anyLocs[] }
+//   atKill – only during the boss fight at loc (no hit, wearing something): gone once the save says that boss is beaten
 //   alsoLocs – other places that must all be in the same run (where the quest items for it are)
 //   anyLocs  – at least one of these places must be in the same run
 //   inside   – for an event: only when it rolled inside one of these dungeons (insideName says it in words)
@@ -396,7 +397,7 @@ module.exports = {
     { id: "atonement-fold", name: "Atonement Fold", type: "ring", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Buy from Leywise the scribe" }] },
     { id: "bitter-memento", name: "Bitter Memento", type: "ring", dlc: "tak", sources: [{ loc: "nightweavers-web", how: "Feed the Memoriam Medallion Key to the Nightweaver's Web", mats: ["Memoriam Medallion Key"] }] },
     { id: "bridge-wardens-crest", name: "Bridge Warden's Crest", type: "ring", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Talk to the Bridge Warden wearing the full Zealot's Set", needs: ["zealots-set"] }] },
-    { id: "burden-of-the-departed", name: "Burden of the Departed", type: "ring", dlc: "tak", sources: [{ loc: "chamber-faithless", how: "Kill The One True King while wearing Burden of the Divine", needs: ["burden-of-the-divine"] }] },
+    { id: "burden-of-the-departed", name: "Burden of the Departed", type: "ring", dlc: "tak", sources: [{ loc: "chamber-faithless", how: "Kill The One True King while wearing Burden of the Divine", needs: ["burden-of-the-divine"], atKill: true }] },
     { id: "crimson-dreamstone", name: "Crimson Dreamstone", type: "ring", dlc: "tak", sources: [{ loc: "ethereal-manor", how: "Use Liquid Escape during the Ethereal Manor event", mats: ["Liquid Escape"] }] },
     { id: "digested-hog-lure", name: "Digested Hog Lure", type: "ring", dlc: "tak", verify: true, sources: [{ loc: "forlorn-coast", how: "Dropped by a hog near the anchor statue" }] },
     { id: "dried-clay-ring", name: "Dried Clay Ring", type: "ring", dlc: "tak", sources: [{ loc: "random-drop", how: "Random world drop" }] },
@@ -410,7 +411,7 @@ module.exports = {
     // ---- added by later DLC updates
     { id: "dandy-topper", name: "Dandy Topper", type: "armor", dlc: "tfk", sources: [{ loc: "forlorn-coast", how: "Shoot it off the Dran Preacher at the start of the Forlorn Coast" }] },
     { id: "true-crimson-crown", name: "True Crimson Crown", type: "armor", dlc: "tfk", sources: [{ loc: "nimues-retreat", how: "Nimue combines the Crown of the Red Prince with the Crimson Guard Shroud", needs: ["crown-red-prince", "crimson-guard-set"], consumes: ["crown-red-prince", "crimson-guard-set"], consumesNote: "Only the Shroud (helmet) of the Crimson Guard Set is taken; the rest of the set stays.", craft: "Nimue" }] },
-    { id: "insipid-talon", name: "Insipid Talon", type: "amulet", dlc: "tdh", sources: [{ loc: "chamber-faithless", how: "Defeat The One True King without taking a hit" }] },
+    { id: "insipid-talon", name: "Insipid Talon", type: "amulet", dlc: "tdh", sources: [{ loc: "chamber-faithless", how: "Defeat The One True King without taking a hit", atKill: true }] },
     { id: "nightmare-sigil", name: "Nightmare Sigil", type: "ring", dlc: "tdh", sources: [{ loc: "random-drop", how: "Random world drop in Losomn (added with The Dark Horizon)" }] },
     { id: "stone-of-revelation", name: "Stone of Revelation", type: "ring", dlc: "tdh", sources: [{ loc: "random-drop", how: "Random world drop in Losomn (added with The Dark Horizon)" }] },
     { id: "hangmans-noose", name: "Hangman's Noose", type: "amulet", dlc: "tdh", sources: [{ loc: "random-drop", how: "Random world drop in Losomn (added with The Dark Horizon)" }] },

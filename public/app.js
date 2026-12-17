@@ -1899,7 +1899,7 @@ function viewHunt() {
   const dranCard = P.wanted.anguish && !owned("anguish") ? `
     <div class="hunt-plan dran-plan"><div class="row"><span class="pill rec-pill">Anguish</span><span class="dim">Campaign + Adventure</span>${pillDlc({ dlc: "tak" })}</div>
       <h3>The Dranception</h3>
-      <p class="dim" style="font-size:13px">Six Dran stops in a row without dying. Your Campaign does most of them; two you can roll in Adventure mode.</p>
+      <p class="dim" style="font-size:13px">Six Dran stops in a row without dying. Your Campaign does most of them; a few you can roll in Adventure mode.</p>
       <button class="btn" data-act="go" data-href="#/hunt/dranception">Show the route →</button></div>` : "";
   const wardBlock = ward.length ? `<div class="panel"><div class="section-title">No run needed: Ward 13, shops & unlocks (${ward.length})</div>
       <p class="dim">Bought, crafted or unlocked from the hub, or tied to difficulty or co-op conditions.</p>
@@ -2020,7 +2020,7 @@ function viewDranGuide() {
       <p>Every world you use has to be made after The Awakened King came out (patch 396,261): the Dran don't show up in older worlds. In co-op, a player who dies is out; the others can go on.</p></div>
     <div class="section-title">Get ready (before step 2)</div>
     ${step(1, "A Campaign for steps 5 to 9", "Campaign", "", false, [
-      ["Roll", `A <b>Campaign</b> where Losomn is <b>The Nightweaver</b> (you start in Morrow Parish) and N'Erud is <b>Tal Ratha</b> (you start in the Forgotten Prison). The Labyrinth and Root Earth come in every campaign. The Hunt page says right after a reroll whether you have them (load into the new world first).${camp ? ` <span class="dim">Your campaign now: ${campaignRuns(camp).map((r) => runLabel(r)).join(", ")}.</span>` : ""}`],
+      ["Roll", `A <b>Campaign</b> where N'Erud is the <b>Tal Ratha</b> story (the one with the Forgotten Prison). Which world your campaign started in doesn't matter, only which story each world rolled. Losomn as <b>The Nightweaver</b> (Morrow Parish, the Tormented Asylum) is handy, but not a must: step 8 can be done in an Adventure. The Labyrinth and Root Earth come in every campaign. An old, finished campaign works too, as long as you don't reroll it. The Hunt page says right after a reroll whether you have them (load into the new world first).${camp ? ` <span class="dim">Your campaign now: ${campaignRuns(camp).map((r) => runLabel(r)).join(", ")}.</span>` : ""}`],
       ["Play to", `Root Earth's <b>Ashen Wasteland</b>, past the trainyard fight, to the <b>second small checkpoint</b>. Then you can travel straight there in step 7. On the way, make sure you can get into the <b>Tormented Asylum</b> (Losomn: it opens with the Soulkey Tribute in the Nightweaver story) and into <b>Tal'Ratha's Refuge</b> (N'Erud: far left of the Eon Vault's world stone).`],
       ["Bring", `<b>Liquid Escape</b> on your quick-use bar (you've had it since the start; in Hardcore there's none, use something that hurts yourself, like an explosive). A <b>flashlight</b> helps in step 6.`],
     ])}
@@ -2047,13 +2047,14 @@ function viewDranGuide() {
     ${step(6, "Tal'Ratha's Refuge", "Campaign", "talratha-refuge", false, [
       ["Go to", `N'Erud: the <b>Eon Vault</b> world stone, then the far left of it into <b>Tal'Ratha's Refuge</b> (the second half of the Forgotten Prison).`],
       ["Find the Dran", `In the chamber just before the Tal'Ratha fight. It's dark there: he's hard to spot without a flashlight. Don't start the boss fight.`],
+      ["Note", `<span class="dim">Not tested yet: this stop may also work from an N'Erud Adventure that rolls Tal Ratha.</span>`],
     ])}
     ${step(7, "Ashen Wasteland", "Campaign", "ashen-wasteland", false, [
       ["Go to", `Root Earth: <b>Ashen Wasteland</b>, past the trainyard fight.`],
       ["Find the Dran", `By the fence, right at the <b>second small checkpoint</b>.`],
     ])}
-    ${step(8, "The Tormented Asylum", "Campaign", "tormented-asylum", false, [
-      ["Go to", `Losomn: into <b>The Tormented Asylum</b> (the dream side of the Morrow Sanatorium, where the Nightweaver lives). <span class="dim">This stop can also be a Losomn Adventure that starts in Morrow Parish, but step 9 needs your Campaign again.</span>`],
+    ${step(8, "The Tormented Asylum", "Campaign", "tormented-asylum", true, [
+      ["Go to", `Losomn: into <b>The Tormented Asylum</b> (the dream side of the Morrow Sanatorium, where the Nightweaver lives). <span class="dim">Is your Campaign's Losomn the other story (The One True King)? Then do this stop in a Losomn <b>Adventure</b>: reroll until you start in Morrow Parish (The Nightweaver). Step 9 needs your Campaign again.</span>`],
       ["Find the Dran", `In the small corridor to the left of the Strange Web (the web that works as a portal between the two realms). He gives you <b>Dran's Dream</b>.`],
     ])}
     ${step(9, "Forgotten Null", "Campaign", "", false, [

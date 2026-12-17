@@ -54,7 +54,8 @@ async function svLoad(files) {
   return broken;
 }
 
-async function svOpen(pick) {
+/** fix: opened from "Fix these…" on the Characters page, so show the window there instead of going to that page */
+async function svOpen(pick, fix = false) {
   if (P.char === "m" && !pick) { location.hash = "#/characters"; return; } // first pick which character
   if (SV.busy) { if (!SV.live) return; while (SV.busy) await new Promise((r) => setTimeout(r, 100)); } // a live update is nearly done
   SV.busy = true;
@@ -62,7 +63,7 @@ async function svOpen(pick) {
     const files = pick ? await svPickFiles() : await svFindFiles();
     if (!files) { if (!pick) svHelp(); return; }
     await svLoad(files);
-    if (P.char === "m" || !chFromGame(P.char) || /^#\/characters/.test(location.hash)) { closeModal(); location.hash = "#/characters"; render(); return; }
+    if (P.char === "m" || !chFromGame(P.char) || (!fix && /^#\/characters/.test(location.hash))) { closeModal(); location.hash = "#/characters"; render(); return; }
     svSetup(chSlot(P.char));
     svModal();
   } catch (err) {
@@ -173,11 +174,13 @@ function svOwned(slot = SV.slot) {
   for (const [arch, trait] of Object.entries((window.TRAITS || {}).arch || {})) if (ids.has(arch) && DB.item.has(trait)) ids.add(trait);
   return ids;
 }
+/** Gone from your game because something you have used it up (the Profane Soul Stone became the Profane Heart): not a difference */
+const svUsedUp = (id) => consumedBy(id).some((x) => owned(x.id));
 const SV_KNOWN = new Set([...Object.values(SAVE_MAP.items), ...Object.keys(SAVE_MAP.sets)]);
 function svItemPlan() {
   const have = svOwned();
   const add = DB.items.filter((i) => have.has(i.id) && !owned(i.id));
-  const extra = DB.items.filter((i) => owned(i.id) && SV_KNOWN.has(i.id) && !have.has(i.id) && !builtInWeapon(i));
+  const extra = DB.items.filter((i) => owned(i.id) && SV_KNOWN.has(i.id) && !have.has(i.id) && !builtInWeapon(i) && !svUsedUp(i.id));
   return { have, add, extra };
 }
 
@@ -406,7 +409,7 @@ function svDiffs() {
   for (const i of visibleItems()) {
     if (builtInWeapon(i)) continue;
     if (have.has(i.id) && !owned(i.id)) out.add.push(i);
-    if (!have.has(i.id) && owned(i.id) && SV_KNOWN.has(i.id)) out.extra.push(i);
+    if (!have.has(i.id) && owned(i.id) && SV_KNOWN.has(i.id) && !svUsedUp(i.id)) out.extra.push(i);
   }
   for (const mode of ["campaign", "adventure"]) {
     const roll = svSeen.world && svSeen.world[mode];
@@ -446,7 +449,7 @@ function svNowHtml(run, full) {
     ${!full ? "" : d.n ? `<details class="sv-diffs" ${svDiffOpen ? "open" : ""}><summary>${plural(d.n, "difference")} between Run Compass and your game</summary>
         ${row("In your game, not ticked here", d.add)}${row("Ticked here, not in your game", d.extra)}${row("In your game, not in your run here", d.places)}
         <p class="dim sv-small">Ticked here but not in your game? Another character may have it, or it got used up. Nothing is unticked by itself.</p>
-        <button class="btn small" data-act="sv-open">Fix these…</button></details>`
+        <button class="btn small" data-act="sv-fix">Fix these…</button></details>`
       : ""}`;
 }
 /** The run you played last, for when you're not in game: { key, run, ... } or null. */
@@ -583,6 +586,7 @@ document.addEventListener("click", (e) => {
   if (!el || el.disabled) return;
   const act = el.dataset.act;
   if (act === "sv-open") svOpen(false);
+  else if (act === "sv-fix") svOpen(false, true);
   else if (act === "sv-pick") svOpen(true);
   else if (act === "sv-fade-try") svFadeTry();
   else if (act === "sv-reveal-world") svRevealWorld(getRun(el.dataset.id), el.dataset.loc);

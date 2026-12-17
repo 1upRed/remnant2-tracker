@@ -383,7 +383,7 @@ module.exports = {
 
     // ---------------- relics
     { id: "bloodless-heart", name: "Bloodless Heart", type: "relic", dlc: "tfk", sources: [{ loc: "goddess-rest", how: "On the large golden decoration in the king's room" }] },
-    { id: "profane-heart", name: "Profane Heart", type: "relic", dlc: "tfk", sources: [{ loc: "infested-abyss", how: "Refuse the Keeper's cleansing and bring the Profane Soul Stone back to the Root", needs: ["profane-soul-stone"], choice: "c-soulstone:root" }] },
+    { id: "profane-heart", name: "Profane Heart", type: "relic", dlc: "tfk", sources: [{ loc: "infested-abyss", how: "Refuse the Keeper's cleansing and bring the Profane Soul Stone back to the Root", needs: ["profane-soul-stone"], consumes: ["profane-soul-stone"], choice: "c-soulstone:root" }] },
 
     // ---------------- mutators
     { id: "near-sighted", name: "Near-Sighted", type: "mutator", dlc: "tfk", sources: [{ loc: "infested-abyss", how: "Refuse the Emissary and defeat it", choice: "c-emissary:fight" }] },

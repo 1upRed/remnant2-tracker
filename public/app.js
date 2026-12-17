@@ -1744,10 +1744,22 @@ function huntUnseenWorlds(cid) {
 }
 /** Your hunt list in one campaign: [{ it, st: "yes" | "later" | "no", chance }]. "later": a world the campaign hasn't shown yet */
 function huntVerdict(cid) {
+  if (!cid || !P.campaigns[cid]) return [];
+  return huntCheck(cid, huntUnseenWorlds(cid));
+}
+/** A roll in the game save you haven't set foot in yet (just rerolled): it has no runs in Run Compass, so check it straight from the save */
+function huntRollVerdict(mode, roll) {
+  const id = "_roll", runs = roll.worlds.map((w) => svWorld(w, mode)).filter((x) => x.world && x.story)
+    .map((x, i) => ({ id: "_rolled" + i, campaign: id, world: x.world, storyline: x.story, locs: [...x.locs, ...x.hidden], choices: {}, done: {}, saved: { hidden: [] } }));
+  const had = P.campaigns[id];
+  P.campaigns[id] = { kind: mode };
+  try { return huntCheck(id, runs); } finally { if (had) P.campaigns[id] = had; else delete P.campaigns[id]; }
+}
+function huntCheck(cid, extra) {
   const wanted = huntWanted();
-  if (!wanted.length || !cid || !P.campaigns[cid]) return [];
+  if (!wanted.length) return [];
   const runs0 = P.runs;
-  huntUnveil = true; P.runs = [...runs0, ...huntUnseenWorlds(cid)];
+  huntUnveil = true; P.runs = [...runs0, ...extra];
   try {
     const runs = P.runs.filter((r) => r.campaign === cid), adventure = (P.campaigns[cid] || {}).kind === "adventure";
     if (!runs.length) return [];
@@ -1765,8 +1777,7 @@ function huntVerdict(cid) {
   } finally { huntUnveil = false; P.runs = runs0; }
 }
 /** One line for a campaign card or a toast: "3 of 7 hunted · ✓ Anguish" */
-function huntLine(cid) {
-  const v = huntVerdict(cid);
+function huntLine(cid, v = huntVerdict(cid)) {
   if (!v.length) return "";
   const yes = v.filter((x) => x.st === "yes"), f = v.find((x) => x.it.id === P.huntFocus);
   return `${yes.length} of ${v.length} hunted possible${f ? ` · ${f.st === "yes" ? "✓" : f.st === "later" ? "?" : "✗"} ${f.it.name}` : ""}`;

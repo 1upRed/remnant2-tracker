@@ -852,6 +852,14 @@ async function svGoNow() {
   P.activeRun = run.id; save(); closeModal();
   location.hash = at && at.place === "Ward 13" ? "#/ward13" : `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`;
 }
+/** Once per new roll: what it can give from your hunt list, straight from the save */
+let huntToldRoll = "";
+function huntRollNote(mode, roll, key) {
+  if (huntToldRoll === key) return;
+  huntToldRoll = key;
+  const hl = huntLine(null, huntRollVerdict(mode, roll));
+  if (hl) toast(`🎯 New ${mode === "adventure" ? "adventure" : "campaign"}: ${hl}`, 9000);
+}
 /** Nothing open that shouldn't be interrupted? */
 function svFree() {
   const box = $("#lightbox"), a = document.activeElement;
@@ -865,6 +873,7 @@ function svSwitched(shown) {
   const first = !svOpened; // the first time since the game was started
   if (shown) svOpened = true;
   if (was === now && !first) { svWas = now; return false; }
+  if (was !== now) huntRollNote(mode, roll, now); // just rerolled: is it worth playing for your hunt list? Said before you set foot in it
   const run = shown && svNowRun();
   if (shown && !run) { svOpened = !first; svWas = was; return false; } // rolled, but you haven't set foot in it yet: wait for that
   svWas = now;
@@ -875,7 +884,7 @@ function svSwitched(shown) {
   const at = svHere(roll, mode), l = at && at.world >= 0 && svPlace(run.world, at.place);
   const town = !!at && at.place === "Ward 13"; // in town: the Ward 13 page, not the world you were last in
   const go = () => { P.activeRun = run.id; save(); if (!/^#\/follow/.test(location.hash)) location.hash = town ? "#/ward13" : `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`; render();
-    const hl = huntLine(run.campaign); if (hl) setTimeout(() => toast("🎯 " + hl, 7000), 900); }; // a new run: worth keeping for your hunt list?
+    const hl = huntToldRoll !== now && huntLine(run.campaign); if (hl) setTimeout(() => toast("🎯 " + hl, 7000), 900); }; // a new run: worth keeping for your hunt list?
   const kind = mode === "adventure" ? "Adventure" : "Campaign", st = storyOf(run).name, wn = worldShort(run.world);
   if (!svFadeOn()) { go(); return true; }
   svFade({ world: town ? "ward13" : run.world, big: true, over: other ? `Now playing ${chInfo(P.char).name}` : "Now playing", title: kind,

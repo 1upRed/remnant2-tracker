@@ -227,10 +227,9 @@ function svModal() {
     <section class="sv-sect ${o.items ? "" : "off"}">
       <label class="sv-check"><input type="checkbox" data-sv="items" ${o.items ? "checked" : ""}/><b>Items</b> <span class="dim">${plan.add.length ? `tick ${plural(plan.add.length, "item")} you own` : "your checklist already has everything you own"}</span></label>
       ${plan.add.length ? `<div class="sv-thumbs">${plan.add.slice(0, 14).map((i) => `<span title="${esc(i.name)}">${thumb(i)}</span>`).join("")}${plan.add.length > 14 ? `<span class="more">+${plan.add.length - 14}</span>` : ""}</div>` : ""}
-      ${plan.extra.length ? `<details><summary>${plural(plan.extra.length, "ticked item")} this character doesn't have</summary>
-        <p class="dim sv-small">Maybe another character has ${plan.extra.length === 1 ? "it" : "them"}, or it got used up. Nothing is unticked unless you ask for it.</p>
-        <div class="sv-names">${plan.extra.map((i) => `<span class="chip">${esc(i.name)}</span>`).join("")}</div>
-        <label class="sv-check"><input type="checkbox" data-sv="untick" ${o.untick ? "checked" : ""}/> Untick ${plan.extra.length === 1 ? "it" : "these"}</label></details>` : ""}
+      ${plan.extra.length ? `<details><summary>${plural(plan.extra.length, "ticked item")} this character doesn't have: ${plan.extra.length === 1 ? "it" : "they"}'ll be unticked</summary>
+        <p class="dim sv-small">Probably ticked by hand for this character by mistake. Items stay with a character in Remnant 2, so your game save is what counts.</p>
+        <div class="sv-names">${plan.extra.map((i) => `<span class="chip">${esc(i.name)}</span>`).join("")}</div></details>` : ""}
       ${plan.used.length ? `<p class="dim sv-small">Used up, so they'll be unticked and you can get them again: ${plan.used.map((i) => esc(i.name)).join(", ")}.</p>` : ""}
     </section>
     <div class="modal-actions"><button class="btn ghost" data-act="sv-pick">Other save files…</button><span class="spacer"></span><button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-act="sv-apply" ${o.items || o.campaign || o.adventure ? "" : "disabled"}>Fill it in</button></div></div>`);
@@ -342,11 +341,11 @@ function svFill() {
   const o = SV.opt, plan = svItemPlan(), said = [];
   if (o.items) {
     for (const i of plan.add) P.owned[i.id] = true;
-    if (o.untick) for (const i of plan.extra) delete P.owned[i.id];
+    for (const i of plan.extra) delete P.owned[i.id]; // not in this character's game: the save counts
     for (const i of plan.used) delete P.owned[i.id]; // used up: you can get it again
     syncBuiltIns();
     if (plan.add.length) said.push(`${plural(plan.add.length, "item")} ticked`);
-    if (o.untick && plan.extra.length) said.push(`${plural(plan.extra.length, "item")} unticked`);
+    if (plan.extra.length) said.push(`${plural(plan.extra.length, "item")} unticked: not in your game`);
     if (plan.used.length) said.push(`${plan.used.map((i) => i.name).join(", ")} unticked: used up`);
   }
   svNews(plan.add);
@@ -372,7 +371,7 @@ function svFill() {
 async function svApply() {
   const o = SV.opt;
   if (window.runCompass && window.runCompass.backupProgress) await backupProgress("progress-before-save-import.json");
-  else if (o.items && o.untick && svItemPlan().extra.length) await backupProgress("progress-before-save-import.json");
+  else if (o.items && svItemPlan().extra.length) await backupProgress("progress-before-save-import.json");
   const { said, go } = svFill();
   if (go) P.activeRun = go.id;
   save();
@@ -453,7 +452,7 @@ function svNowHtml(run, full) {
     ${!full ? "" : svFeed.length ? `<ul class="sv-feed">${svFeed.slice(0, 3).map((f) => `<li><span class="dim">${new Date(f.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> ${esc(f.text)}</li>`).join("")}</ul>` : ""}
     ${!full ? "" : d.n ? `<details class="sv-diffs" ${svDiffOpen ? "open" : ""}><summary>${plural(d.n, "difference")} between Run Compass and your game</summary>
         ${row("In your game, not ticked here", d.add)}${row("Ticked here, not in your game", d.extra)}${row("In your game, not in your run here", d.places)}
-        <p class="dim sv-small">Ticked here but not in your game? Another character may have it, or it got used up. Nothing is unticked by itself.</p>
+        <p class="dim sv-small">Ticked here but not in your game? You probably ticked it by hand for this character by mistake. It's unticked the next time your save is read.</p>
         <button class="btn small" data-act="sv-fix">Fix these…</button></details>`
       : ""}`;
 }
@@ -687,6 +686,9 @@ function svTake(link, world, away) {
     const add = news;
     for (const i of add) P.owned[i.id] = true;
     for (const i of plan.used) delete P.owned[i.id]; // used up (the Profane Soul Stone for the Profane Heart): you can get it again
+    if (plan.extra.length && window.runCompass && window.runCompass.backupProgress) window.runCompass.backupProgress("progress-before-unticking.json", JSON.stringify(P, null, 2)).catch(() => {}); // as it was, just in case
+    for (const i of plan.extra) delete P.owned[i.id]; // not in this character's game: the save counts
+    if (plan.extra.length) said.push(`${plan.extra.length > 3 ? plural(plan.extra.length, "item") : plan.extra.map((i) => i.name).join(", ")} unticked: not in your game`);
     if (plan.used.length) said.push(`${plan.used.map((i) => i.name).join(", ")} used up: unticked, so you can get ${plan.used.length === 1 ? "it" : "them"} again`);
     syncBuiltIns();
     if (add.length) said.push(add.length > 3 ? `${add.length} items ticked` : `Got ${add.map((i) => i.name).join(", ")}`);

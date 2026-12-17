@@ -133,7 +133,7 @@ const BASE = {
     it("difference-engine", "Difference Engine", "amulet", "supply-ship", "Supply Ship event"),
     it("hyperconductor", "Hyperconductor", "amulet", "terminus-station", "During The Train Event"),
     it("insulation-driver", "Insulation Driver", "amulet", "flooded-room", "The Flooded Room event"),
-    it("navigators-pendant", "Navigator's Pendant", "amulet", "talratha-refuge", "Get eaten by Tal Ratha while wearing the Rusted Navigator's Pendant", { src: { needs: ["rusted-navigators-pendant"], choice: "c-talratha:eaten" } }),
+    it("navigators-pendant", "Navigator's Pendant", "amulet", "talratha-refuge", "Get eaten by Tal Ratha while wearing the Rusted Navigator's Pendant", { src: { needs: ["rusted-navigators-pendant"], consumes: ["rusted-navigators-pendant"], choice: "c-talratha:eaten" } }),
     it("rusted-navigators-pendant", "Rusted Navigator's Pendant", "amulet", "astropaths-respite", "Found in Astropath's Respite"),
     it("samoflange", "Samoflange", "amulet", "tower-of-unseen", "Stellar-Powered Cell puzzle"),
     it("toxic-release-valve", "Toxic Release Valve", "amulet", "dormant-facility", "Room unlocked by the Biome-Control Glyph"),

@@ -94,7 +94,7 @@ const BASE = {
     it("krell-axe", "Krell Axe", "weapon", "endairas-end", "Pressure plate puzzle", { sub: "Melee" }),
     it("royal-broadsword", "Royal Broadsword", "weapon", "arrest", "Found in the cell", { sub: "Melee" }),
     it("sagittarius", "Sagittarius", "weapon", "cathedral-of-omens", "Solve the cathedral puzzle", { sub: "Long Gun" }),
-    it("sorrow", "Sorrow", "weapon", "meidres-sorrow", "Trade the Tear of Kaeula to Meidre", { sub: "Hand Gun", src: { needs: ["tear-of-kaeula"] } }),
+    it("sorrow", "Sorrow", "weapon", "meidres-sorrow", "Trade the Tear of Kaeula to Meidre", { sub: "Hand Gun", src: { needs: ["tear-of-kaeula"], consumes: ["tear-of-kaeula"] } }),
     it("blade-of-gul", "Blade of Gul", "weapon", "bloodmoon-altar", "Craft at the Bloodmoon Altar with Blood Moon Essence", { sub: "Melee", src: { mats: ["Blood Moon Essence"], craft: "Bloodmoon Altar" } }),
     // armor
     it("knotted-set", "Knotted Set", "armor", "bloodmoon-altar", "Craft at the Bloodmoon Altar", { img: "Knotted_Helm.png", src: { mats: ["Blood Moon Essence"], craft: "Bloodmoon Altar" } }),

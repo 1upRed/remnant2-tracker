@@ -1789,13 +1789,15 @@ function huntNowRoll() {
   const mode = svSeen.world.active === "adventure" ? "adventure" : "campaign", roll = svSeen.world[mode];
   if (!roll) return null;
   const worlds = roll.worlds.map((w) => svWorld(w, mode)).filter((x) => x.world && x.story).map((x) => ({ world: x.world, story: x.story }));
-  return { mode, worlds, v: huntRollVerdict(mode, roll) };
+  const t = (ms) => (ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "?");
+  const read = `Read from your game save at ${t(svSeen.at)} (the game saved at ${t(svSeen.world.mtime || (typeof svLast !== "undefined" && svLast))}) · roll ${roll.rollId}`;
+  return { mode, worlds, v: huntRollVerdict(mode, roll), read };
 }
 /** The box at the top of Next steps: keep this campaign or reroll? */
 function huntBox(run) {
   return huntBoxHtml(huntVerdict(run.campaign), campaignOf(run).kind === "adventure");
 }
-function huntBoxHtml(v, adventure, title = "Your hunt list here") {
+function huntBoxHtml(v, adventure, title = "Your hunt list here", read = "") {
   if (!v.length) return "";
   const f = v.find((x) => x.it.id === P.huntFocus), rest = v.filter((x) => x !== f);
   const chip = (x) => `<span class="chip link hunt-${x.st}" data-act="item" data-id="${x.it.id}" title="${x.st === "yes" ? (x.chance ? "Possible in this campaign, but it's a chance drop" : "Possible in this campaign") : x.st === "later" ? "Comes from a world this campaign hasn't shown yet" : "Not possible in this campaign"}">${x.st === "yes" ? "✓" : x.st === "later" ? "?" : "✗"} ${esc(x.it.name)}${x.chance && x.st === "yes" ? " (chance)" : ""}</span>`;
@@ -1808,7 +1810,7 @@ function huntBoxHtml(v, adventure, title = "Your hunt list here") {
   return `<div class="hunt-box ${f ? "f-" + f.st : ""}"><div class="hunt-box-title">🎯 ${title}: ${yes} of ${v.length}</div>
     ${head ? `<p>${head}</p>` : `<p class="dim">Mark one item as your focus on the <a class="lk" data-act="go" data-href="#/hunt">Hunt</a> page, and this says right away whether to keep this run or reroll.</p>`}
     <div class="hunt-chips">${rest.map(chip).join("")}</div>${tip}
-    <p class="dim hunt-tip">Counts the places you haven't seen yet too, without telling which ones.</p></div>`;
+    <p class="dim hunt-tip">Counts the places you haven't seen yet too, without telling which ones.</p>${read ? `<p class="dim hunt-tip hunt-read">${esc(read)}</p>` : ""}</div>`;
 }
 
 // ---------------------------------------------------------------- hunt (plan a run for missing items)
@@ -1862,7 +1864,7 @@ function viewHunt() {
     : `<p class="dim">Your hunt list is empty. Open any item (from the checklist or the search) and press <b>☆ Add to hunt list</b>.</p>`;
   const now = huntNowRoll(), nowName = now ? (now.mode === "adventure" ? "adventure" : "campaign") : "";
   const inNow = (wid, sid) => !!now && now.worlds.some((x) => x.world === wid && x.story === sid);
-  const nowBox = now && now.v.length ? huntBoxHtml(now.v, now.mode === "adventure", `Your current ${nowName} in game`) : "";
+  const nowBox = now && now.v.length ? huntBoxHtml(now.v, now.mode === "adventure", `Your current ${nowName} in game`, now.read) : "";
   const cards = plans.slice(0, 9).map((p, i) => `
     <div class="hunt-plan ${i === 0 ? "best" : ""} ${inNow(p.w.world.id, p.story.id) ? "in-now" : ""}">
       <div class="row">${i === 0 ? `<span class="pill rec-pill">★ Best pick</span>` : `<span class="pill">#${i + 1}</span>`}<span class="dim">${esc(p.w.world.name)}</span>${pillDlc(p.story)}${inNow(p.w.world.id, p.story.id) ? `<span class="pill hunt-in" title="This storyline is in the ${nowName} you're playing">✓ In your ${nowName}</span>` : ""}</div>

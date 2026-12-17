@@ -656,7 +656,7 @@ async function svLive(tries = 0) {
         if (link) {
           SV.slot = slot;
           SV.opt = { items: !!link.items, untick: false, target: {} };
-          svSeen = { link, world: SV.worlds.get(slot), have: svOwned(), char: chFromGame(key) };
+          svSeen = { link, world: SV.worlds.get(slot), have: svOwned(), char: chFromGame(key), at: Date.now() };
           svTake(link, SV.worlds.get(slot), view !== key);
           if (!svSwitched(view === key)) svArrive(view === key);
           else svArrive(false); // remember where you are, the switch already went there

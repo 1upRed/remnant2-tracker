@@ -254,7 +254,7 @@ function pbBoard(g, p) {
   const tile = (id, whole, max) => {
     const x = PR.row.get(id), lv = S[id] || 0, rank = want.indexOf(id) + 1, gone = whole && whole in S, done = gone || lv >= 10;
     const text = gone ? `in ${pbName(whole)}` : done ? "done" : x.parts && !(id in S) ? (rank ? "ready, take it!" : "both have to be 5") : rank ? (lv >= max ? "ready, only if nothing better" : feed.includes(id) && !(id in S) && !(p.skip && whole) ? "feed it first" : `${lv} of ${max}`) : "not yet, no room for it";
-    return `<button class="pb-up ${done ? "done" : rank ? "can" : ""} ${rank === 1 && !next ? "first" : ""} ${next && next.pick === id ? "next" : ""}" data-act="pb-took" data-id="${id}" ${rank ? "" : "disabled"}><i>${done ? "✓" : rank || ""}</i>${pbHex(id, gone ? max : lv, max)}<span><b>${esc(x.name)}</b><small>${esc(text)}</small></span>${next && next.pick === id ? "<em>next up</em>" : ""}</button>`;
+    return `<button class="pb-up ${done ? "done" : rank ? "can" : ""} ${rank === 1 && !next ? "first" : ""} ${next && next.pick === id ? "next" : ""}" data-act="pb-took" data-id="${id}" ${rank ? "" : "disabled"}><i>${done ? "✓" : rank || ""}</i>${pbHex(id, gone ? max : lv, max)}<span><b>${esc(x.name)}</b><small>${esc(text)}</small></span>${next && next.pick === id ? `<em>${next.feed.length && next.asIs !== id ? "after feeding" : "next up"}</em>` : ""}</button>`;
   };
   const row = (id, note) => { const x = PR.row.get(id);
     return `<div class="pb-line">${x.parts ? `${tile(x.parts[0], id, 5)}<s>+</s>${tile(x.parts[1], id, 5)}<s>➜</s>` : `<div class="pb-alone">${note}</div>`}${tile(id, "", 10)}</div>`; };
@@ -284,7 +284,12 @@ function pbRoute(g, p) {
 }
 // only a prism from your save has the game's own random numbers; "A new prism" would just be a guess
 const pbPeekOn = (p) => !!P.settings.prismPeek && p.id !== "new" && p.seed !== undefined;
-function pbPeekNext(g, p) { const r = pbPeekOn(p) ? pbUi.routes[pbKey(g, p)] : null; return r ? r.steps[0] : null; }
+function pbPeekNext(g, p) { const r = pbPeekOn(p) ? pbUi.routes[pbKey(g, p)] : null; return r ? { ...r.steps[0], asIs: pbAsIs(g, p).best } : null; }
+/** What the next level up shows if you feed nothing more, and the best of those for the plan. */
+function pbAsIs(g, p) {
+  const offers = PR.roll(p.S, p.fed, p.seed >>> 0).offers, want = pbWanted(g, p);
+  return { offers, best: offers.filter((id) => want.includes(id)).sort((a, b) => want.indexOf(a) - want.indexOf(b))[0] };
+}
 /** The upcoming rolls, worked out from the save. */
 function pbPeek(g, p) {
   const on = !!P.settings.prismPeek, c = P.prismCheck;
@@ -294,9 +299,14 @@ function pbPeek(g, p) {
   const r = pbRoute(g, p), now = PR.roll(p.S, p.fed, p.seed >>> 0).offers.map((id) => esc(pbName(id))).join(", ");
   if (r === undefined) return box + `<p class="dim pb-note">Looking ahead…</p>`;
   if (!r) return box + `<p class="dim pb-note">Next you'd see: ${now}. No certain way found, so follow the list.</p>`;
-  const s = r.steps[0];
-  return box + `<p class="pb-note">${s.feed.length ? `First feed <b>${s.feed.map((id) => esc(PR.row.get(id).frag)).join(", ")}</b> to the max. ` : ""}Next level up shows <b>${s.offers.map((id) => esc(pbName(id))).join(", ")}</b>. Take <b>${esc(pbName(s.pick))}</b>.</p>
-    <p class="dim pb-note">After that ${plural(r.steps.length - 1, "more level up", "more level ups")}${g.leg ? `, and ${esc(xtPart(g.leg))} ${r.rerolls ? `after ${plural(r.rerolls, "legendary reset")}` : "right away"}` : ""}.</p>
+  const s = r.steps[0], list = (ids) => ids.map((id) => esc(pbName(id))).join(", ");
+  // feeding changes what the game shows, so when the route feeds first, also say what comes if you don't
+  const { offers: raw, best } = pbAsIs(g, p), same = best === s.pick && raw.join() === s.offers.join(), feeds = s.feed.map((id) => esc(PR.row.get(id).frag)).join(", ");
+  const asIs = `Next level up shows <b>${list(raw)}</b>. ${best ? `Take <b>${esc(pbName(best))}</b>.` : `None of those is in your plan: click "None of these showed up".`}`;
+  return box + (s.feed.length ? `<p class="pb-note">${asIs}</p>
+    <p class="pb-note">${same ? `Feed <b>${feeds}</b> to the max as well: it doesn't change this one, but the level ups after it count on it.` : `Better: first feed <b>${feeds}</b> to the max, before it levels up. Then it shows <b>${list(s.offers)}</b> instead. Take <b>${esc(pbName(s.pick))}</b>.`}</p>`
+    : `<p class="pb-note">Next level up shows <b>${list(s.offers)}</b>. Take <b>${esc(pbName(s.pick))}</b>.</p>`) + `
+    <p class="dim pb-note">${s.feed.length ? "With feeding, after that" : "After that"} ${plural(r.steps.length - 1, "more level up", "more level ups")}${g.leg ? `, and ${esc(xtPart(g.leg))} ${r.rerolls ? `after ${plural(r.rerolls, "legendary reset")}` : "right away"}` : ""}.</p>
     ${xtFold("prism-route", "Every step", `<ul class="pb-route">${r.steps.map((x) => `${x.feed.length ? `<li class="feed"><b>Feed</b> ${x.feed.map((id) => esc(PR.row.get(id).frag)).join(", ")}</li>` : ""}<li><b>${esc(pbName(x.pick))} ${x.level}</b> <small>from ${x.offers.map((id) => esc(pbName(id))).join(", ")}</small></li>`).join("")}</ul><p class="dim pb-note">Does the game show something else? Then turn this off and follow the list.</p>`)}`;
 }
 

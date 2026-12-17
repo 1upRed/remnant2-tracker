@@ -790,7 +790,7 @@ function render() {
   if (view === "checklist" && (a === "prisms" || a === "builder")) { location.replace("#/loadouts/prism"); return; } // it moved
   if (view === "checklist") el.innerHTML = a ? viewExtras(a) : viewChecklist();
   else if (view === "loadouts") el.innerHTML = a === "prism" ? pbView() : a === "builds" ? viewBuilds() : a === "traits" ? trView() : viewLoadouts();
-  else if (view === "hunt") el.innerHTML = a && b ? viewHuntRoute(a, b) : viewHunt();
+  else if (view === "hunt") el.innerHTML = a === "dranception" ? viewDranGuide() : a && b ? viewHuntRoute(a, b) : viewHunt();
   else if (view === "new") el.innerHTML = viewNewRun(a);
   else if (view === "run" && getRun(a)) el.innerHTML = viewRun(getRun(a), b);
   else if (view === "characters") el.innerHTML = viewCharacters();
@@ -1896,6 +1896,11 @@ function viewHunt() {
       ${thumbs([...p.sure, ...p.maybe])}
       <button class="btn ${i === 0 ? "primary" : ""}" data-act="go" data-href="#/hunt/${p.w.world.id}/${p.story.id}">Show the route →</button>
     </div>`).join("");
+  const dranCard = P.wanted.anguish && !owned("anguish") ? `
+    <div class="hunt-plan dran-plan"><div class="row"><span class="pill rec-pill">Anguish</span><span class="dim">Campaign + Adventure</span>${pillDlc({ dlc: "tak" })}</div>
+      <h3>The Dranception</h3>
+      <p class="dim" style="font-size:13px">Six Dran stops in a row without dying. Your Campaign does most of them; two you can roll in Adventure mode.</p>
+      <button class="btn" data-act="go" data-href="#/hunt/dranception">Show the route →</button></div>` : "";
   const wardBlock = ward.length ? `<div class="panel"><div class="section-title">No run needed: Ward 13, shops & unlocks (${ward.length})</div>
       <p class="dim">Bought, crafted or unlocked from the hub, or tied to difficulty or co-op conditions.</p>
       <div class="hunt-ward">${ward.slice(0, 60).map((it) => huntItem(it, it.sources.find((s) => WARD_KINDS.has(DB.loc.get(s.loc).kind)))).join("")}</div>
@@ -1909,7 +1914,7 @@ function viewHunt() {
       <div style="margin-top:10px">${wishlist}</div>
     </div>
     ${nowBox}
-    ${targets.length ? `<div class="section-title">Best runs for this (${targets.length} items)</div><div class="hunt-grid">${cards || `<div class="empty">None of these come from a world run.</div>`}</div>` : `<div class="empty">Nothing to hunt. ${ui.hunt === "wanted" ? "Add items to your hunt list first." : "You have everything!"}</div>`}
+    ${targets.length ? `<div class="section-title">Best runs for this (${targets.length} items)</div><div class="hunt-grid">${dranCard}${cards || `<div class="empty">None of these come from a world run.</div>`}</div>` : `<div class="empty">Nothing to hunt. ${ui.hunt === "wanted" ? "Add items to your hunt list first." : "You have everything!"}</div>`}
     ${wardBlock}`;
 }
 
@@ -1992,6 +1997,40 @@ function huntRouteNow(worldId, storyId) {
   const v = now.v.filter((x) => x.it.world === worldId || x.it.id === "anguish");
   return (v.length ? huntBoxHtml(v, now.mode === "adventure", `✓ Your current ${name} has this storyline. Your hunt list in this world`) : "")
     || `<div class="hunt-box f-yes"><div class="hunt-box-title">🎯 ✓ Your current ${name} in game has this storyline.</div></div>`;
+}
+
+/** The Dranception for Anguish, done with your Campaign plus Adventure rerolls. From remnant2.wiki.gg (Anguish, Dreaming Dran)
+    and Fextralife (Lurking Dran Event), checked against each other in Dec 2026. Each stop shows whether your campaign has it. */
+function viewDranGuide() {
+  const isCamp = (r) => r && r.campaign && campaignOf(r).kind !== "adventure", act = getRun(P.activeRun);
+  const camp = isCamp(act) ? act : [...P.runs].reverse().find(isCamp) || null; // the campaign you're looking at, or the newest
+  const st = new Map(camp ? xtDranCheck(camp).map((x) => [x.id, x.st]) : []);
+  const PILL = { yes: ["✓ in your campaign", "nd have-it"], always: ["✓ every campaign has it", "nd have-it"], hidden: ["✓ in your campaign, not reached yet", "nd can"],
+    later: ["? your campaign hasn't shown it yet", "nd can"], no: ["✗ not in your campaign", "nd no"], never: ["✗ not in an Adventure", "nd no"] };
+  const pill = (id, adv) => { const s = st.get(id); if (!camp || !s) return ""; if (adv && s === "no") return `<span class="chip nd can">Adventure reroll</span>`; const [t, c] = PILL[s] || []; return t ? `<span class="chip ${c}">${t}</span>` : ""; };
+  const step = (n, title, mode, body, id, adv) => `<div class="hunt-step"><div class="step-no">${n}</div><div class="step-body">
+      <div class="row" style="flex-wrap:wrap;gap:6px"><h3>${title}</h3><span class="pill ${mode === "Adventure" ? "dlc" : "kind"}">${mode}</span>${id ? pill(id, adv) : ""}</div>
+      <div class="how">${body}</div></div></div>`;
+  return `
+    <div class="page-head"><div><a href="#/hunt" class="dim">← Hunt</a><h1>The Dranception: Anguish</h1>
+      <p>Talk to the same Dran in six places, in this order, then use Dran's Dream to reach the Occult Vessel. McCabe makes Anguish from it.</p></div></div>
+    <div class="hunt-box f-no" style="margin-top:0"><div class="hunt-box-title">⚠ Don't die</div>
+      <p>From the Ethereal Manor on, dying in any way starts it all over, also deaths the game forces on you (paying the Red Prince's tribute is one). Survivor difficulty is the easy way. Clear the places beforehand so you can walk straight to each Dran.</p>
+      <p class="dim hunt-tip">Every world you use has to be made after The Awakened King came out (patch 396,261): the Dran don't show up in older worlds.</p></div>
+    <div class="section-title">Get ready</div>
+    ${step(1, "A Campaign that has three of the stops", "Campaign", `Losomn has to be <b>The Nightweaver</b> (it starts in Morrow Parish and has the Tormented Asylum), and N'Erud <b>Tal Ratha</b> (the Forgotten Prison, with Tal'Ratha's Refuge through the Eon Vault). The Labyrinth and Root Earth are in every campaign. Play it until you're past the trainyard in Root Earth's Ashen Wasteland, at the small checkpoint there, so you can travel straight to it later.${camp ? ` <span class="dim">Your campaign: ${campaignRuns(camp).map((r) => runLabel(r)).join(", ")}.</span>` : ""} The Hunt page tells you right after a reroll whether a campaign has them.`, "")}
+    <div class="section-title">The route</div>
+    ${step(2, "Ethereal Manor", "Adventure", `Reroll a <b>Losomn</b> Adventure until the Ethereal Manor event rolls. It shows up in a Burning City dungeon: Cotton's Kiln, Butcher's Quarter, the Sunken Haunt or the Derelict Lighthouse. Inside, the Dran grabs you into a dream: use a <b>Liquid Escape</b> there to get to the <b>Consecrated Throne</b>, and take its small checkpoint stone back to Ward 13. This starts the Dranception. <span class="dim">If your campaign's Losomn has it, you can do this one in the Campaign too.</span>`, "ethereal-manor", true)}
+    ${step(3, "Ward 13", "Any", `Talk to the Dran by the fire next to the gate to the Old Ward, where Ford took you at the very start.`, "")}
+    ${step(4, "The Red Throne", "Adventure", `Reroll a <b>Yaesha</b> Adventure until it's <b>The Eternal Empress</b> (you start at the Red Throne), or use your Campaign if its Yaesha is that one. Go into the first building on the right and follow the hallway to the very end: the Dran is in a room with a broken wall and a chest.`, "red-throne", true)}
+    ${step(5, "Fractured Ingress", "Campaign", `Switch back to your Campaign. In the Labyrinth's Fractured Ingress, climb the stairs on either side of the big portal: the Dran is on the bridge above it.`, "fractured-ingress")}
+    ${step(6, "Tal'Ratha's Refuge", "Campaign", `In N'Erud, go into Tal'Ratha's Refuge through the <b>Eon Vault</b>. The Dran is in the chamber just before the Tal'Ratha fight. It's dark: bring a flashlight.`, "talratha-refuge")}
+    ${step(7, "Ashen Wasteland", "Campaign", `In Root Earth, past the trainyard: the Dran is by the fence at the small checkpoint.`, "ashen-wasteland")}
+    ${step(8, "The Tormented Asylum", "Campaign", `In Losomn's Tormented Asylum, in the small corridor left of the strange web portal (wiki.gg: "in the corner"). He gives you <b>Dran's Dream</b>.`, "tormented-asylum")}
+    ${step(9, "Forgotten Null", "Campaign", `Use Dran's Dream: it only works in your Campaign. On the shore, next to a sitting Dran, lies the <b>Occult Vessel</b>.`, "")}
+    ${step(10, "Anguish", "Ward 13", `Bring the Occult Vessel to McCabe. Anguish costs 7 Lumenite Crystal and 1,000 Scrap.`, "")}
+    <div class="hunt-box"><div class="hunt-box-title">Died on the way?</div><p>Start again at step 2: roll a Losomn Adventure with the Ethereal Manor and go through the stops again. Your Campaign stays as it is, so steps 5 to 9 are quick the second time.</p></div>
+    <p class="wk-credit">Put together from <a target="_blank" rel="noopener" href="https://remnant2.wiki.gg/wiki/Anguish">Anguish on remnant2.wiki.gg ↗</a> (CC BY-NC-SA 4.0) and <a target="_blank" rel="noopener" href="https://remnant2.wiki.fextralife.com/Lurking+Dran+Event">Lurking Dran Event on Fextralife ↗</a>.</p>`;
 }
 
 // ---------------------------------------------------------------- how to recognise a storyline (checked against Fextralife's Game Progress Route)

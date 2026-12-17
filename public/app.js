@@ -539,11 +539,12 @@ const getRun = (id) => P.runs.find((r) => r.id === id);
 const storyOf = (run) => DB.world.get(run.world).storylines.find((s) => s.id === run.storyline);
 
 /** Everything that is reachable in this run right now. */
+let huntUnveil = false; // true while the hunt check counts every place that rolled, also the ones you haven't seen yet
 function activeLocs(run) {
   const w = DB.world.get(run.world);
   const s = storyOf(run);
-  const unseen = svHidden(run); // places you haven't been to yet stay a surprise
-  const set = new Set([...s.zones.filter((z) => !unseen.includes(z) || run.locs.includes(z)), ...run.locs]);
+  const unseen = huntUnveil ? [] : svHidden(run); // places you haven't been to yet stay a surprise
+  const set = new Set([...s.zones.filter((z) => !unseen.includes(z) || run.locs.includes(z)), ...run.locs, ...(huntUnveil && run.saved ? run.saved.hidden || [] : [])]);
   for (const l of w.locations) {
     if ((l.kind === "random" || l.kind === "ward13") && l.storylines.includes(s.id) && dlcOn(l)) set.add(l.id);
   }
@@ -856,7 +857,7 @@ function runCards() {
         <div class="ch-title"><h2>${esc(campaignName(first))}</h2>
           <div class="dim">${kind ? (kind === "adventure" ? "Adventure" : "Campaign") + " · " : ""}Started ${new Date(first.created).toLocaleDateString()} · ${plural(rs.length, "world")}</div></div></header>
       <div class="ch-items"><b>${got}</b> <span class="dim">/ ${its.length} items in ${worldIds.length > 1 ? "these worlds" : "this world"}</span>${bar(got, its.length)}</div>
-      <div class="ch-runs"><div class="ch-run">${status}<span class="pill need">${plural(avail, "item")} to grab</span>${rem ? `<span class="pill remind">🔔 ${rem} to come back for</span>` : ""}${open ? `<span class="pill locked">${plural(open, "choice")} ahead</span>` : ""}
+      <div class="ch-runs"><div class="ch-run">${status}${first.campaign && huntWanted().length ? (() => { const hl = huntLine(first.campaign); return hl ? `<span class="pill hunt-pill" title="Your hunt list in this run, counting places you haven't seen yet">🎯 ${esc(hl)}</span>` : ""; })() : ""}<span class="pill need">${plural(avail, "item")} to grab</span>${rem ? `<span class="pill remind">🔔 ${rem} to come back for</span>` : ""}${open ? `<span class="pill locked">${plural(open, "choice")} ahead</span>` : ""}
         <span class="ch-worlds">${worlds}</span></div></div>
       <footer><button class="btn ch-btn" data-act="go" data-href="#/run/${now.id}">Open this run</button>
         <span class="spacer"></span>
@@ -1380,6 +1381,7 @@ function nextPanel(run, ctx) {
         ? `${esc(DB.loc.get(src.loc).name)} · you have the ${(src.needs || []).filter(owned).map((n) => esc(DB.item.get(n).name)).join(" and the ")}, and in this run ${via.map((v) => { const h = eventHost(v.src, ctx); return `the ${esc(DB.loc.get(v.src.loc).name.replace(/^The /, ""))}${h && DB.loc.get(h) ? ` in ${esc(DB.loc.get(h).name)}` : ""} gives the ${esc(v.it.name)}`; }).join(", and ")}`
         : `${esc(DB.loc.get(src.loc).name)} · with ${rareNeeds(src)}`)).join("")}</div>` : "";
   return `<div class="row"><h2 style="margin:0">Next steps</h2></div>
+    ${huntBox(run)}
     ${xtDranLit(run)}
     ${rem ? `<div class="next-group-title remind-title">🔔 Come back for</div>${rem}` : ""}
     ${rareHtml}
@@ -1721,6 +1723,72 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// ---------------------------------------------------------------- hunt check: is this campaign worth playing for your hunt list?
+// Counts every place that rolled, also the ones you haven't seen yet and worlds you haven't reached (from the game save),
+// but only ever says WHICH ITEMS are possible, never which places rolled: the surprise stays.
+const huntWanted = () => Object.keys(P.wanted || {}).filter((id) => P.wanted[id] && !owned(id) && DB.item.has(id)).map((id) => DB.item.get(id)).filter(dlcOn);
+/** Worlds of this campaign that are in the game save but not in Run Compass yet (you haven't been there), as runs to check with */
+function huntUnseenWorlds(cid) {
+  const out = [];
+  if (typeof svSeen === "undefined" || !svSeen || !svSeen.world || !svSeen.link) return out;
+  for (const mode of ["campaign", "adventure"]) {
+    const roll = svSeen.world[mode];
+    if (!roll || (P.campaigns[cid] || {}).save !== `${svSeen.link.slot}:${mode}:${roll.rollId}`) continue;
+    for (const w of roll.worlds) {
+      const x = svWorld(w, mode);
+      if (!x.world || !x.story || P.runs.some((r) => r.campaign === cid && r.world === x.world)) continue;
+      out.push({ id: "_unseen" + out.length, campaign: cid, world: x.world, storyline: x.story, locs: [...x.locs, ...x.hidden], choices: {}, done: {}, saved: { hidden: [] } });
+    }
+  }
+  return out;
+}
+/** Your hunt list in one campaign: [{ it, st: "yes" | "later" | "no", chance }]. "later": a world the campaign hasn't shown yet */
+function huntVerdict(cid) {
+  const wanted = huntWanted();
+  if (!wanted.length || !cid || !P.campaigns[cid]) return [];
+  const runs0 = P.runs;
+  huntUnveil = true; P.runs = [...runs0, ...huntUnseenWorlds(cid)];
+  try {
+    const runs = P.runs.filter((r) => r.campaign === cid), adventure = (P.campaigns[cid] || {}).kind === "adventure";
+    if (!runs.length) return [];
+    return wanted.map((it) => {
+      if (it.id === "anguish") { // the Dran stops (xtDranCheck): how many are missing, not which (that would give the places away)
+        const d = xtDranCheck(runs[0]), miss = d.filter((x) => ["no", "never"].includes(x.st)).length;
+        return { it, st: d.every((x) => ["yes", "always"].includes(x.st)) ? "yes" : miss ? "no" : "later", why: miss ? `${miss} of the ${d.length} Dran stops missing` : "" };
+      }
+      if (it.sources.every((s) => ["ward13"].includes(DB.loc.get(s.loc)?.kind))) return null; // no run needed
+      const r = runs.find((x) => x.world === it.world);
+      if (!r) return { it, st: !adventure && (["labyrinth", "root-earth"].includes(it.world) || worldCanCome(runs[0], it.world)) ? "later" : "no" };
+      const s = statusIn(it, runCtx(r));
+      return { it, st: ["available", "blocked"].includes(s.st) && canStill(r, it, s) ? "yes" : "no", chance: !!chanceOf(it) };
+    }).filter(Boolean);
+  } finally { huntUnveil = false; P.runs = runs0; }
+}
+/** One line for a campaign card or a toast: "3 of 7 hunted · ✓ Anguish" */
+function huntLine(cid) {
+  const v = huntVerdict(cid);
+  if (!v.length) return "";
+  const yes = v.filter((x) => x.st === "yes"), f = v.find((x) => x.it.id === P.huntFocus);
+  return `${yes.length} of ${v.length} hunted possible${f ? ` · ${f.st === "yes" ? "✓" : f.st === "later" ? "?" : "✗"} ${f.it.name}` : ""}`;
+}
+/** The box at the top of Next steps: keep this campaign or reroll? */
+function huntBox(run) {
+  const v = huntVerdict(run.campaign);
+  if (!v.length) return "";
+  const f = v.find((x) => x.it.id === P.huntFocus), rest = v.filter((x) => x !== f), adventure = campaignOf(run).kind === "adventure";
+  const chip = (x) => `<span class="chip link hunt-${x.st}" data-act="item" data-id="${x.it.id}" title="${x.st === "yes" ? (x.chance ? "Possible in this campaign, but it's a chance drop" : "Possible in this campaign") : x.st === "later" ? "Comes from a world this campaign hasn't shown yet" : "Not possible in this campaign"}">${x.st === "yes" ? "✓" : x.st === "later" ? "?" : "✗"} ${esc(x.it.name)}${x.chance && x.st === "yes" ? " (chance)" : ""}</span>`;
+  const yes = v.filter((x) => x.st === "yes").length;
+  const head = f ? (f.st === "yes" ? `<b>✓ ${esc(f.it.name)} is possible in this ${adventure ? "adventure" : "campaign"}.</b> Keep it.`
+    : f.st === "later" ? `<b>? ${esc(f.it.name)}</b> depends on a world this campaign hasn't shown yet.`
+    : `<b>✗ No ${esc(f.it.name)} in this ${adventure ? "adventure" : "campaign"}${f.why ? ` (${esc(f.why)})` : ""}.</b> Reroll if that's what you're after.`) : "";
+  const oneWorld = v.filter((x) => x.st !== "yes" && x.it.id !== "anguish" && ["losomn", "yaesha", "nerud"].includes(x.it.world));
+  const tip = !adventure && oneWorld.length ? `<p class="dim hunt-tip">Tip: ${oneWorld.slice(0, 4).map((x) => `${esc(x.it.name)} (${esc(worldShort(x.it.world))})`).join(", ")}${oneWorld.length > 4 ? "…" : ""} only ${oneWorld.length === 1 ? "needs" : "need"} one world. An Adventure of that world rerolls faster than a whole campaign.</p>` : "";
+  return `<div class="hunt-box ${f ? "f-" + f.st : ""}"><div class="hunt-box-title">🎯 Your hunt list here: ${yes} of ${v.length}</div>
+    ${head ? `<p>${head}</p>` : `<p class="dim">Mark one item as your focus on the <a class="lk" data-act="go" data-href="#/hunt">Hunt</a> page, and this says right away whether to keep this run or reroll.</p>`}
+    <div class="hunt-chips">${rest.map(chip).join("")}</div>${tip}
+    <p class="dim hunt-tip">Counts the places you haven't seen yet too, without telling which ones.</p></div>`;
+}
+
 // ---------------------------------------------------------------- hunt (plan a run for missing items)
 let huntCache = null;
 const WARD_KINDS = new Set(["ward13"]);
@@ -1767,7 +1835,7 @@ const thumbs = (list, n = 10) => `<div class="hunt-thumbs">${list.slice(0, n).ma
 function viewHunt() {
   const { targets, plans, ward } = huntPlans();
   const wantedIds = Object.keys(P.wanted).filter((id) => P.wanted[id] && !owned(id) && DB.item.has(id));
-  const wishlist = wantedIds.length ? `<div class="hunt-wish">${wantedIds.map((id) => `<span class="chip">${esc(DB.item.get(id).name)} <button class="x" data-act="unwant" data-id="${id}" title="Remove">✕</button></span>`).join("")}
+  const wishlist = wantedIds.length ? `<div class="hunt-wish">${wantedIds.map((id) => `<span class="chip ${P.huntFocus === id ? "focus" : ""}"><button class="x" data-act="hunt-focus" data-id="${id}" title="${P.huntFocus === id ? "Your focus: the item you're rerolling for. Click to unset" : "Make this your focus: Next steps then says right away whether a new run has it"}">${P.huntFocus === id ? "◉" : "○"}</button> ${esc(DB.item.get(id).name)} <button class="x" data-act="unwant" data-id="${id}" title="Remove">✕</button></span>`).join("")}
       <button class="btn small ghost" data-act="clear-wants">Clear list</button></div>`
     : `<p class="dim">Your hunt list is empty. Open any item (from the checklist or the search) and press <b>☆ Add to hunt list</b>.</p>`;
   const cards = plans.slice(0, 9).map((p, i) => `
@@ -2057,9 +2125,10 @@ document.addEventListener("click", (e) => {
       if (run.remind[iid]) delete run.remind[iid]; else run.remind[iid] = el.dataset.loc; save(); render(); toast(run.remind[iid] ? "Added to Come back for" : "Reminder removed"); break; }
     case "absent": e.stopPropagation(); toggleAbsent(run, el.dataset.item, el.dataset.loc); render(); break;
     case "want": if (P.wanted[id]) delete P.wanted[id]; else P.wanted[id] = true; save(); itemModal(id); toast(P.wanted[id] ? "Added to your hunt list" : "Removed from your hunt list"); if (location.hash.startsWith("#/hunt")) { render(); itemModal(id); } break;
-    case "unwant": delete P.wanted[id]; save(); render(); break;
+    case "unwant": delete P.wanted[id]; if (P.huntFocus === id) P.huntFocus = null; save(); render(); break;
     case "clear-wants": P.wanted = {}; save(); render(); break;
     case "hunt-mode": ui.hunt = id; render(); break;
+    case "hunt-focus": P.huntFocus = P.huntFocus === id ? null : id; if (P.huntFocus) P.wanted[id] = true; save(); render(); break;
     case "import-progress": importProgress(); break;
     case "reset": resetModal(id); break;
     case "theme": theme.preset = id; theme.colors = {}; saveTheme(); applyTheme(); render(); break;

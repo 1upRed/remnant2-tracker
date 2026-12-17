@@ -1607,3 +1607,6 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .hunt-tip { font-size: 12px; }
 .hunt-wish .chip.focus { border-color: var(--gold); color: var(--gold); }
 .pill.hunt-pill { color: var(--gold); border-color: rgba(217, 169, 78, .5); }
+.hunt-plan.in-now { border-color: rgba(125, 179, 111, .6); }
+.hunt-box .hunt-box { margin: 8px 0 0; }
+.pill.hunt-in { color: var(--green); border-color: rgba(125, 179, 111, .5); }

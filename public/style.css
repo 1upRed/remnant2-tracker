@@ -1625,3 +1625,5 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .pb-wf.swap::after { content: "⇄"; position: absolute; left: -8%; bottom: -8%; display: grid; place-items: center; width: 40%; height: 40%; min-width: 15px; min-height: 15px; border-radius: 50%; background: var(--green); color: #111; font: 700 10px var(--sans, sans-serif); transform: rotate(calc(-1 * var(--rot))); z-index: 2; }
 .pb-ring-link { cursor: default; border-bottom: 1px dotted var(--muted); }
 .pb-ring-link.pb-hl { color: var(--gold); border-color: var(--gold); }
+.pb-keep b.pb-do { color: var(--green); } .pb-keep b.pb-wait { color: var(--gold); }
+.pb-keep li > p.dim { margin: 0; }

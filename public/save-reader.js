@@ -345,6 +345,10 @@
       return out;
     };
     const isTaken = (e) => ((e.o.components.Loot || {}).Spawns || []).some((s) => s && (s.props || s).Destroyed);
+    // the Blood Moon (Yaesha): up right now (IsBloodMoon on the campaign or adventure), and the chance it comes
+    // in the next area you load into (the Blood Moon event keeps CurrentChance; it grows while there's none)
+    const bmEvent = events.find((e) => /^Quest_Event_Bloodmoon/.test(e.cls) && e.o.components && e.o.components.BloodMoon && "CurrentChance" in e.o.components.BloodMoon);
+    const bloodMoon = { on: !!Number((meta.components.Variables || {}).IsBloodMoon || 0), chance: bmEvent ? Number(bmEvent.o.components.BloodMoon.CurrentChance) : null };
 
     const worlds = ids.map((qid, i) => {
       const starts = zones.filter((z) => z.QuestID === qid && z.ParentZoneID === undefined);
@@ -409,6 +413,7 @@
       at,
       difficulty: ["", "Survivor", "Veteran", "Nightmare", "Apocalypse"][meta.props.Difficulty || 1] || "",
       rollId: meta.props.ID,
+      bloodMoon,
       carry: ((meta.components.RemnantPlayerInventory || {}).Items || []).filter((i) => !i.Hidden).map((i) => shortName(i.ItemBP).replace(/^Quest_Item_/, "")), // quest items
       // how many of each: the game only writes Quantity when there's more than one
       carryN: Object.fromEntries(((meta.components.RemnantPlayerInventory || {}).Items || []).filter((i) => !i.Hidden).map((i) => [shortName(i.ItemBP).replace(/^Quest_Item_/, ""), ((i.InstanceData && i.InstanceData.props) || {}).Quantity || 1])),

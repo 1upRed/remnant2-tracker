@@ -1611,3 +1611,7 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .hunt-box .hunt-box { margin: 8px 0 0; }
 .pill.hunt-in { color: var(--green); border-color: rgba(125, 179, 111, .5); }
 .hunt-rolls { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; }
+/* Blood Moon in Yaesha, from the game save */
+.moon-line { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line2); background: var(--panel2); font-size: 13px; }
+.moon-line.up { border-color: rgba(199, 80, 63, .6); background: var(--red-soft); }
+.pill.moon-up { color: #ff8a73; border-color: rgba(199, 80, 63, .6); }

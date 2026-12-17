@@ -247,7 +247,7 @@ function svApplyMode(mode, live = false) {
     const x = worlds[0], wn = worldShort(x.world);
     P.campaigns[cid] = { name: `Run ${Object.keys(P.campaigns).length + 1} · ${x.name === wn ? wn : `${wn} · ${x.name}`}`, created: now };
   }
-  P.campaigns[cid] = { ...P.campaigns[cid], save: key, kind: mode, carry: SV.worlds.get(SV.slot)[mode].carry, carryN: SV.worlds.get(SV.slot)[mode].carryN, difficulty: SV.worlds.get(SV.slot)[mode].difficulty, unseen: svWorlds(mode).filter((x) => !x.visited && !svOpenedWorld(mode, x)).map((x) => x.story) };
+  P.campaigns[cid] = { ...P.campaigns[cid], bloodMoon: SV.worlds.get(SV.slot)[mode].bloodMoon || null, save: key, kind: mode, carry: SV.worlds.get(SV.slot)[mode].carry, carryN: SV.worlds.get(SV.slot)[mode].carryN, difficulty: SV.worlds.get(SV.slot)[mode].difficulty, unseen: svWorlds(mode).filter((x) => !x.visited && !svOpenedWorld(mode, x)).map((x) => x.story) };
   let places = 0, current = null;
   const found = []; // places that were a surprise until now
   if (svSurprise()) for (const x of svWorlds(mode)) if (!x.visited && !svOpenedWorld(mode, x)) // added by an older version, or before surprises were switched on

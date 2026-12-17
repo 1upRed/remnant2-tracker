@@ -1122,7 +1122,17 @@ function chanceOf(it, src) {
   }
   return "";
 }
-const pillChance = (it, src) => { const c = chanceOf(it, src); return c ? `<span class="pill chance" title="${esc(c)}">🎲 Not guaranteed</span>` : ""; };
+const pillChance = (it, src, run) => {
+  if (src && src.chanceKey === "blood-moon" && run && (campaignOf(run).bloodMoon || {}).on) return `<span class="pill moon-up" title="Your game save says a Blood Moon is up right now">🌕 Blood Moon now</span>`;
+  const c = chanceOf(it, src); return c ? `<span class="pill chance" title="${esc(c)}">🎲 Not guaranteed</span>` : "";
+};
+/** Yaesha: is a Blood Moon up right now, or how likely at the next area you load into (from the game save) */
+function bloodMoonLine(run) {
+  const b = run && run.world === "yaesha" && campaignOf(run).bloodMoon;
+  if (!b || (!b.on && b.chance == null)) return "";
+  return b.on ? `<div class="moon-line up">🌕 <b>A Blood Moon is up right now.</b> Shoot the purple wisps for Blood Moon Essence; the Blood Moon doors are open.</div>`
+    : `<div class="moon-line">🌑 No Blood Moon right now.${b.chance != null ? ` The next area you load into in Yaesha has a <b>${b.chance}%</b> chance.` : ""}</div>`;
+}
 const remindsOf = (run) => Object.entries(run.remind || {}).filter(([id]) => DB.item.has(id) && !owned(id));
 function toggleAbsent(run, itemId, locId) {
   const it = DB.item.get(itemId);
@@ -1195,7 +1205,7 @@ function itemRow(it, s, locId, run) {
   return `<div class="item-row ${s.st}" data-act="item" data-id="${it.id}">
     ${checkBox(it.id)}${thumb(it)}
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>
-      <span class="dim" style="font-size:12px">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}${pillVerify(it)}${sure ? "" : pillChance(it, src)}</div>
+      <span class="dim" style="font-size:12px">${esc(subLabel(it) || TYPE[it.type].label.replace(/s$/, ""))}</span>${pillDlc(it)}${pillVerify(it)}${sure ? "" : pillChance(it, src, run)}</div>
       <div class="how">${svWhere(run, it, locId) || esc(src.how)}</div>${s.why ? `<div class="dim" style="font-size:12px">${esc(s.why)}.</div>` : ""}${needs}${s.st === "blocked" && run && (s.missing || []).length ? `<div class="xt-need">First get: ${s.missing.map((m) => needWhere(run, m)).join("; ")}</div>` : ""}${xtNeedLine(src, run, it)}
       ${run && ["available", "blocked", "absent"].includes(s.st) && !((run.saved || {}).closed || {})[locId] ? `<div class="row-acts">
         ${run.saved && !(run.remind || {})[it.id] ? "" : `<button class="btn tiny ${(run.remind || {})[it.id] ? "on" : "ghost"}" data-act="remind" data-id="${run.id}" data-item="${it.id}" data-loc="${locId}" title="Keep this on a list so you remember to come back for it">🔔 ${(run.remind || {})[it.id] ? "Reminding you" : "Remind me later"}</button>`}
@@ -1381,7 +1391,7 @@ function nextPanel(run, ctx) {
         ? `${esc(DB.loc.get(src.loc).name)} · you have the ${(src.needs || []).filter(owned).map((n) => esc(DB.item.get(n).name)).join(" and the ")}, and in this run ${via.map((v) => { const h = eventHost(v.src, ctx); return `the ${esc(DB.loc.get(v.src.loc).name.replace(/^The /, ""))}${h && DB.loc.get(h) ? ` in ${esc(DB.loc.get(h).name)}` : ""} gives the ${esc(v.it.name)}`; }).join(", and ")}`
         : `${esc(DB.loc.get(src.loc).name)} · with ${rareNeeds(src)}`)).join("")}</div>` : "";
   return `<div class="row"><h2 style="margin:0">Next steps</h2></div>
-    ${huntBox(run)}
+    ${huntBox(run)}${bloodMoonLine(run)}
     ${xtDranLit(run)}
     ${rem ? `<div class="next-group-title remind-title">🔔 Come back for</div>${rem}` : ""}
     ${rareHtml}

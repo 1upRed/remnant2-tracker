@@ -1810,7 +1810,7 @@ function huntBoxHtml(v, adventure, title = "Your hunt list here", read = "") {
   return `<div class="hunt-box ${f ? "f-" + f.st : ""}"><div class="hunt-box-title">🎯 ${title}: ${yes} of ${v.length}</div>
     ${head ? `<p>${head}</p>` : `<p class="dim">Mark one item as your focus on the <a class="lk" data-act="go" data-href="#/hunt">Hunt</a> page, and this says right away whether to keep this run or reroll.</p>`}
     <div class="hunt-chips">${rest.map(chip).join("")}</div>${tip}
-    <p class="dim hunt-tip">Counts the places you haven't seen yet too, without telling which ones.${read ? " After a reroll, the game only saves the new roll when you touch the first world stone in it: this updates right after that." : ""}</p>${read ? `<p class="dim hunt-tip hunt-read">${esc(read)}</p>` : ""}</div>`;
+    <p class="dim hunt-tip">Counts the places you haven't seen yet too, without telling which ones.${read ? " After a reroll, the game only saves the new roll once you load into it: this updates right after that." : ""}</p>${read ? `<p class="dim hunt-tip hunt-read">${esc(read)}</p>` : ""}</div>`;
 }
 
 // ---------------------------------------------------------------- hunt (plan a run for missing items)

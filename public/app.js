@@ -2008,29 +2008,64 @@ function viewDranGuide() {
   const PILL = { yes: ["✓ in your campaign", "nd have-it"], always: ["✓ every campaign has it", "nd have-it"], hidden: ["✓ in your campaign, not reached yet", "nd can"],
     later: ["? your campaign hasn't shown it yet", "nd can"], no: ["✗ not in your campaign", "nd no"], never: ["✗ not in an Adventure", "nd no"] };
   const pill = (id, adv) => { const s = st.get(id); if (!camp || !s) return ""; if (adv && s === "no") return `<span class="chip nd can">Adventure reroll</span>`; const [t, c] = PILL[s] || []; return t ? `<span class="chip ${c}">${t}</span>` : ""; };
-  const step = (n, title, mode, body, id, adv) => `<div class="hunt-step"><div class="step-no">${n}</div><div class="step-body">
+  // every step the same way: what to roll, where to travel, where the Dran stands, what to watch out for
+  const step = (n, title, mode, id, adv, rows) => `<div class="hunt-step"><div class="step-no">${n}</div><div class="step-body">
       <div class="row" style="flex-wrap:wrap;gap:6px"><h3>${title}</h3><span class="pill ${mode === "Adventure" ? "dlc" : "kind"}">${mode}</span>${id ? pill(id, adv) : ""}</div>
-      <div class="how">${body}</div></div></div>`;
+      <dl class="dran-rows">${rows.filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div></div>`;
   return `
     <div class="page-head"><div><a href="#/hunt" class="dim">← Hunt</a><h1>The Dranception: Anguish</h1>
       <p>Talk to the same Dran in six places, in this order, then use Dran's Dream to reach the Occult Vessel. McCabe makes Anguish from it.</p></div></div>
     <div class="hunt-box f-no" style="margin-top:0"><div class="hunt-box-title">⚠ Don't die</div>
-      <p>From the Ethereal Manor on, dying in any way starts it all over, also deaths the game forces on you (paying the Red Prince's tribute is one). Survivor difficulty is the easy way. Clear the places beforehand so you can walk straight to each Dran.</p>
-      <p class="dim hunt-tip">Every world you use has to be made after The Awakened King came out (patch 396,261): the Dran don't show up in older worlds.</p></div>
-    <div class="section-title">Get ready</div>
-    ${step(1, "A Campaign that has three of the stops", "Campaign", `Losomn has to be <b>The Nightweaver</b> (it starts in Morrow Parish and has the Tormented Asylum), and N'Erud <b>Tal Ratha</b> (the Forgotten Prison, with Tal'Ratha's Refuge through the Eon Vault). The Labyrinth and Root Earth are in every campaign. Play it until you're past the trainyard in Root Earth's Ashen Wasteland, at the small checkpoint there, so you can travel straight to it later.${camp ? ` <span class="dim">Your campaign: ${campaignRuns(camp).map((r) => runLabel(r)).join(", ")}.</span>` : ""} The Hunt page tells you right after a reroll whether a campaign has them.`, "")}
+      <p>The Dranception starts at the Consecrated Throne (step 2). From then on, <b>dying in any way ends it</b> and you start over, also deaths the game forces on you (paying the Red Prince's tribute is one). Survivor difficulty is the easy way. Clear the places beforehand so you can walk straight to each Dran.</p>
+      <p>Every world you use has to be made after The Awakened King came out (patch 396,261): the Dran don't show up in older worlds. In co-op, a player who dies is out; the others can go on.</p></div>
+    <div class="section-title">Get ready (before step 2)</div>
+    ${step(1, "A Campaign for steps 5 to 9", "Campaign", "", false, [
+      ["Roll", `A <b>Campaign</b> where Losomn is <b>The Nightweaver</b> (you start in Morrow Parish) and N'Erud is <b>Tal Ratha</b> (you start in the Forgotten Prison). The Labyrinth and Root Earth come in every campaign. The Hunt page says right after a reroll whether you have them (load into the new world first).${camp ? ` <span class="dim">Your campaign now: ${campaignRuns(camp).map((r) => runLabel(r)).join(", ")}.</span>` : ""}`],
+      ["Play to", `Root Earth's <b>Ashen Wasteland</b>, past the trainyard fight, to the <b>second small checkpoint</b>. Then you can travel straight there in step 7. On the way, make sure you can get into the <b>Tormented Asylum</b> (Losomn: it opens with the Soulkey Tribute in the Nightweaver story) and into <b>Tal'Ratha's Refuge</b> (N'Erud: far left of the Eon Vault's world stone).`],
+      ["Bring", `<b>Liquid Escape</b> on your quick-use bar (you've had it since the start; in Hardcore there's none, use something that hurts yourself, like an explosive). A <b>flashlight</b> helps in step 6.`],
+    ])}
     <div class="section-title">The route</div>
-    ${step(2, "Ethereal Manor", "Adventure", `Reroll a <b>Losomn</b> Adventure until the Ethereal Manor event rolls. It shows up in a Burning City dungeon: Cotton's Kiln, Butcher's Quarter, the Sunken Haunt or the Derelict Lighthouse. Inside, the Dran grabs you into a dream: use a <b>Liquid Escape</b> there to get to the <b>Consecrated Throne</b>, and take its small checkpoint stone back to Ward 13. This starts the Dranception. <span class="dim">If your campaign's Losomn has it, you can do this one in the Campaign too.</span>`, "ethereal-manor", true)}
-    ${step(3, "Ward 13", "Any", `Talk to the Dran by the fire next to the gate to the Old Ward, where Ford took you at the very start.`, "")}
-    ${step(4, "The Red Throne", "Adventure", `Reroll a <b>Yaesha</b> Adventure until it's <b>The Eternal Empress</b> (you start at the Red Throne), or use your Campaign if its Yaesha is that one. Go into the first building on the right and follow the hallway to the very end: the Dran is in a room with a broken wall and a chest.`, "red-throne", true)}
-    ${step(5, "Fractured Ingress", "Campaign", `Switch back to your Campaign. In the Labyrinth's Fractured Ingress, climb the stairs on either side of the big portal: the Dran is on the bridge above it.`, "fractured-ingress")}
-    ${step(6, "Tal'Ratha's Refuge", "Campaign", `In N'Erud, go into Tal'Ratha's Refuge through the <b>Eon Vault</b>. The Dran is in the chamber just before the Tal'Ratha fight. It's dark: bring a flashlight.`, "talratha-refuge")}
-    ${step(7, "Ashen Wasteland", "Campaign", `In Root Earth, past the trainyard: the Dran is by the fence at the small checkpoint.`, "ashen-wasteland")}
-    ${step(8, "The Tormented Asylum", "Campaign", `In Losomn's Tormented Asylum, in the small corridor left of the strange web portal (wiki.gg: "in the corner"). He gives you <b>Dran's Dream</b>.`, "tormented-asylum")}
-    ${step(9, "Forgotten Null", "Campaign", `Use Dran's Dream: it only works in your Campaign. On the shore, next to a sitting Dran, lies the <b>Occult Vessel</b>.`, "")}
-    ${step(10, "Anguish", "Ward 13", `Bring the Occult Vessel to McCabe. Anguish costs 7 Lumenite Crystal and 1,000 Scrap.`, "")}
-    <div class="hunt-box"><div class="hunt-box-title">Died on the way?</div><p>Start again at step 2: roll a Losomn Adventure with the Ethereal Manor and go through the stops again. Your Campaign stays as it is, so steps 5 to 9 are quick the second time.</p></div>
-    <p class="wk-credit">Put together from <a target="_blank" rel="noopener" href="https://remnant2.wiki.gg/wiki/Anguish">Anguish on remnant2.wiki.gg ↗</a> (CC BY-NC-SA 4.0) and <a target="_blank" rel="noopener" href="https://remnant2.wiki.fextralife.com/Lurking+Dran+Event">Lurking Dran Event on Fextralife ↗</a>.</p>`;
+    ${step(2, "Ethereal Manor → Consecrated Throne", "Adventure", "ethereal-manor", true, [
+      ["Roll", `In Ward 13 at the World Stone: <b>Adventure</b>, <b>Losomn</b>. Reroll until the <b>Ethereal Manor</b> event rolls: it's in a Burning City dungeon, so <b>Cotton's Kiln, Butcher's Quarter, the Sunken Haunt or the Derelict Lighthouse</b>. <span class="dim">If your Campaign's Losomn already has it, you can do this step there.</span>`],
+      ["Go to", `That dungeon. Find the manor and go in.`],
+      ["Do", `Walk upstairs to the Dran and talk to him: he pulls you into the dream version of the manor. There, use <b>Liquid Escape</b>. You wake up at the <b>Consecrated Throne</b> (pick up the Crimson Dreamstone from the throne). Then use the <b>small checkpoint stone</b> there to go to Ward 13. <b>From here on: don't die.</b>`],
+    ])}
+    ${step(3, "Ward 13", "Any", "", false, [
+      ["Go to", `You land in Ward 13 from the Consecrated Throne.`],
+      ["Find the Dran", `By the fire next to the gate to the Old Ward: the spot where Ford took you at the very start of the game.`],
+    ])}
+    ${step(4, "The Red Throne", "Adventure", "red-throne", true, [
+      ["Roll", `In Ward 13: <b>Adventure</b>, <b>Yaesha</b>. Reroll until it's <b>The Eternal Empress</b> (you start at the Red Throne). <span class="dim">If your Campaign's Yaesha is The Eternal Empress, use that instead.</span>`],
+      ["Go to", `The Red Throne world stone.`],
+      ["Find the Dran", `Go into the <b>first building on the right</b> and follow the corridor to the very end: a room with a broken wall and a treasure chest.`],
+    ])}
+    ${step(5, "Fractured Ingress", "Campaign", "fractured-ingress", false, [
+      ["Roll", `Nothing. In Ward 13 switch to your <b>Campaign</b> (World Stone, World Settings).`],
+      ["Go to", `The Labyrinth: the <b>Fractured Ingress</b> world stone.`],
+      ["Find the Dran", `Climb the stairs on either side of the big portal all the way up: he's on the catwalk on top, above and behind the portal.`],
+    ])}
+    ${step(6, "Tal'Ratha's Refuge", "Campaign", "talratha-refuge", false, [
+      ["Go to", `N'Erud: the <b>Eon Vault</b> world stone, then the far left of it into <b>Tal'Ratha's Refuge</b> (the second half of the Forgotten Prison).`],
+      ["Find the Dran", `In the chamber just before the Tal'Ratha fight. It's dark there: he's hard to spot without a flashlight. Don't start the boss fight.`],
+    ])}
+    ${step(7, "Ashen Wasteland", "Campaign", "ashen-wasteland", false, [
+      ["Go to", `Root Earth: <b>Ashen Wasteland</b>, past the trainyard fight.`],
+      ["Find the Dran", `By the fence, right at the <b>second small checkpoint</b>.`],
+    ])}
+    ${step(8, "The Tormented Asylum", "Campaign", "tormented-asylum", false, [
+      ["Go to", `Losomn: into <b>The Tormented Asylum</b> (the dream side of the Morrow Sanatorium, where the Nightweaver lives). <span class="dim">This stop can also be a Losomn Adventure that starts in Morrow Parish, but step 9 needs your Campaign again.</span>`],
+      ["Find the Dran", `In the small corridor to the left of the Strange Web (the web that works as a portal between the two realms). He gives you <b>Dran's Dream</b>.`],
+    ])}
+    ${step(9, "Forgotten Null", "Campaign", "", false, [
+      ["Do", `Put <b>Dran's Dream</b> on your quick-use bar and use it. <b>Dreams only work in Campaign mode.</b> You're taken to the Forgotten Null, a shore.`],
+      ["Find", `The <b>Occult Vessel</b>, on the shore next to a sitting Dran. Pick it up.`],
+    ])}
+    ${step(10, "Anguish", "Ward 13", "", false, [
+      ["Go to", `McCabe in Ward 13, Crafting.`],
+      ["Make", `Anguish: the Occult Vessel, 7 Lumenite Crystal and 1,000 Scrap.`],
+    ])}
+    <div class="hunt-box"><div class="hunt-box-title">Died on the way?</div><p>Start again at step 2: a Losomn Adventure with the Ethereal Manor, the Consecrated Throne, then all the stops in order. Your Campaign stays as it is, so steps 5 to 9 go quickly the second time.</p></div>
+    <p class="wk-credit">Put together from <a target="_blank" rel="noopener" href="https://remnant2.wiki.gg/wiki/Anguish">Anguish</a>, <a target="_blank" rel="noopener" href="https://remnant2.wiki.gg/wiki/Ethereal_Manor">Ethereal Manor</a> and <a target="_blank" rel="noopener" href="https://remnant2.wiki.gg/wiki/Dran%27s_Dream">Dran's Dream on remnant2.wiki.gg ↗</a> (CC BY-NC-SA 4.0) and <a target="_blank" rel="noopener" href="https://remnant2.wiki.fextralife.com/Lurking+Dran+Event">Lurking Dran Event on Fextralife ↗</a>.</p>`;
 }
 
 // ---------------------------------------------------------------- how to recognise a storyline (checked against Fextralife's Game Progress Route)

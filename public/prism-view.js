@@ -207,7 +207,7 @@ document.addEventListener("mouseover", (e) => {
 
 function pbFeed(g, p, feed) {
   const me = (P.prisms || {})[P.char] || {}, have = me.fragments, dust = (me.materials || {}).RelicDust;
-  const real = pbPrisms().find((x) => x.id === p.id), used = new Set([...loFrags(), ...loBestFrags(loParts(), real ? real.parts : [])].map(([fid]) => fid));
+  const real = pbPrisms().find((x) => x.id === p.id), worn = new Set(loFrags().map(([fid]) => fid)), used = new Set([...worn, ...loBestFrags(loParts(), real ? real.parts : []).map(([fid]) => fid)]);
   const all = g.segs.flatMap((id) => (PR.row.get(id).parts || [id]).map((x) => [x, PR.row.get(id).parts ? id : ""]));
   const nums = {}, marks = {};
   all.forEach(([id], i) => { nums[id] = i + 1; });
@@ -215,7 +215,7 @@ function pbFeed(g, p, feed) {
     const x = PR.row.get(id), lv = have && have[x.fid], mine = p.mine[id], fed = mine || (p.fed[id] || 0) >= 31, need = feed.includes(id);
     const later = !need && !fed && !whole && !(id in p.S);
     const text = mine ? "Click again if you didn't" : fed ? "Your save says it's fed" : later ? "Not yet, there's no room for it" : !need ? "Not needed anymore"
-      : !have ? `${PB_WORDS[x.color]} fragment` : lv && used.has(x.fid) ? `Keep yours, get another ${PB_WORDS[x.color]} one` : lv ? `You have it, level ${lv}` : `Get a ${PB_WORDS[x.color]} one`;
+      : !have ? `${PB_WORDS[x.color]} fragment` : lv && used.has(x.fid) ? `${worn.has(x.fid) ? "In your relic" : "My loadout wants it in your relic"}: keep it, feed a second one` : lv ? `You have it, level ${lv}` : `You don't have one yet (it's ${PB_WORDS[x.color]})`;
     marks[id] = { n: nums[id], cls: fed ? "fed" : need ? "need" : "later", act: need || mine ? "pb-fed" : "", tip: text };
     return `<button class="pb-frag ${fed ? "fed" : ""}" data-ring="${id}" data-act="pb-fed" data-id="${id}" ${need || mine ? "" : "disabled"}><span class="pb-frag-n c${x.color}">${nums[id]}</span><span><b>${esc(x.frag)}</b><small>${whole ? `for ${esc(pbName(whole))}` : "on its own"}</small><em class="${need && lv ? (used.has(x.fid) ? "keep" : "have") : ""}">${esc(text)}</em></span><u>${fed ? "✓ Fed" : need ? "Fed it" : later ? "Later" : "✓"}</u></button>`;
   };

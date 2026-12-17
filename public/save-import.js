@@ -174,14 +174,16 @@ function svOwned(slot = SV.slot) {
   for (const [arch, trait] of Object.entries((window.TRAITS || {}).arch || {})) if (ids.has(arch) && DB.item.has(trait)) ids.add(trait);
   return ids;
 }
-/** Gone from your game because something you have used it up (the Profane Soul Stone became the Profane Heart): not a difference */
-const svUsedUp = (id) => consumedBy(id).some((x) => owned(x.id));
+/** Gone from your game because something you have used it up (the Profane Soul Stone became the Profane Heart).
+    It's unticked by itself, so the checklist shows you can get it again in another run. have: what the save says you own */
+const svUsedUp = (id, have) => consumedBy(id).some((x) => owned(x.id) || (have && have.has(x.id)));
 const SV_KNOWN = new Set([...Object.values(SAVE_MAP.items), ...Object.keys(SAVE_MAP.sets)]);
 function svItemPlan() {
   const have = svOwned();
   const add = DB.items.filter((i) => have.has(i.id) && !owned(i.id));
-  const extra = DB.items.filter((i) => owned(i.id) && SV_KNOWN.has(i.id) && !have.has(i.id) && !builtInWeapon(i) && !svUsedUp(i.id));
-  return { have, add, extra };
+  const gone = DB.items.filter((i) => owned(i.id) && SV_KNOWN.has(i.id) && !have.has(i.id) && !builtInWeapon(i));
+  const used = gone.filter((i) => svUsedUp(i.id, have)), extra = gone.filter((i) => !used.includes(i));
+  return { have, add, extra, used };
 }
 
 // ---------------------------------------------------------------- windows
@@ -229,6 +231,7 @@ function svModal() {
         <p class="dim sv-small">Maybe another character has ${plan.extra.length === 1 ? "it" : "them"}, or it got used up. Nothing is unticked unless you ask for it.</p>
         <div class="sv-names">${plan.extra.map((i) => `<span class="chip">${esc(i.name)}</span>`).join("")}</div>
         <label class="sv-check"><input type="checkbox" data-sv="untick" ${o.untick ? "checked" : ""}/> Untick ${plan.extra.length === 1 ? "it" : "these"}</label></details>` : ""}
+      ${plan.used.length ? `<p class="dim sv-small">Used up, so they'll be unticked and you can get them again: ${plan.used.map((i) => esc(i.name)).join(", ")}.</p>` : ""}
     </section>
     <div class="modal-actions"><button class="btn ghost" data-act="sv-pick">Other save files…</button><span class="spacer"></span><button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-act="sv-apply" ${o.items || o.campaign || o.adventure ? "" : "disabled"}>Fill it in</button></div></div>`);
 }
@@ -340,9 +343,11 @@ function svFill() {
   if (o.items) {
     for (const i of plan.add) P.owned[i.id] = true;
     if (o.untick) for (const i of plan.extra) delete P.owned[i.id];
+    for (const i of plan.used) delete P.owned[i.id]; // used up: you can get it again
     syncBuiltIns();
     if (plan.add.length) said.push(`${plural(plan.add.length, "item")} ticked`);
     if (o.untick && plan.extra.length) said.push(`${plural(plan.extra.length, "item")} unticked`);
+    if (plan.used.length) said.push(`${plan.used.map((i) => i.name).join(", ")} unticked: used up`);
   }
   svNews(plan.add);
   const w = SV.worlds.get(SV.slot);
@@ -409,7 +414,7 @@ function svDiffs() {
   for (const i of visibleItems()) {
     if (builtInWeapon(i)) continue;
     if (have.has(i.id) && !owned(i.id)) out.add.push(i);
-    if (!have.has(i.id) && owned(i.id) && SV_KNOWN.has(i.id) && !svUsedUp(i.id)) out.extra.push(i);
+    if (!have.has(i.id) && owned(i.id) && SV_KNOWN.has(i.id) && !svUsedUp(i.id, have)) out.extra.push(i);
   }
   for (const mode of ["campaign", "adventure"]) {
     const roll = svSeen.world && svSeen.world[mode];
@@ -677,10 +682,12 @@ function svTake(link, world, away) {
   const shot = () => JSON.stringify([P.bag, P.owned, P.campaigns, P.runs.map((r) => ({ ...r, saved: { ...r.saved, at: 0 } }))]);
   const before = shot(), said = [];
   let jump = null;
-  const stuck = svStuck(), carried = svCarried(), news = svItemPlan().add;
+  const plan = svItemPlan(), stuck = svStuck(), carried = svCarried(), news = plan.add;
   if (link.items) {
     const add = news;
     for (const i of add) P.owned[i.id] = true;
+    for (const i of plan.used) delete P.owned[i.id]; // used up (the Profane Soul Stone for the Profane Heart): you can get it again
+    if (plan.used.length) said.push(`${plan.used.map((i) => i.name).join(", ")} used up: unticked, so you can get ${plan.used.length === 1 ? "it" : "them"} again`);
     syncBuiltIns();
     if (add.length) said.push(add.length > 3 ? `${add.length} items ticked` : `Got ${add.map((i) => i.name).join(", ")}`);
   }

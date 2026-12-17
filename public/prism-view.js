@@ -207,7 +207,7 @@ document.addEventListener("mouseover", (e) => {
 
 function pbFeed(g, p, feed) {
   const me = (P.prisms || {})[P.char] || {}, have = me.fragments, dust = (me.materials || {}).RelicDust;
-  const real = pbPrisms().find((x) => x.id === p.id), worn = new Set(loFrags().map(([fid]) => fid)), used = new Set([...worn, ...loBestFrags(loParts(), real ? real.parts : []).map(([fid]) => fid)]);
+  const real = pbPrisms().find((x) => x.id === p.id), worn = new Set(loFrags().map(([fid]) => fid)), st = pbWornStyle(g, real), used = new Set([...worn, ...loBestFrags(loWorn(), real ? real.parts : [], st).map(([fid]) => fid)]);
   const all = g.segs.flatMap((id) => (PR.row.get(id).parts || [id]).map((x) => [x, PR.row.get(id).parts ? id : ""]));
   const nums = {}, marks = {};
   all.forEach(([id], i) => { nums[id] = i + 1; });
@@ -215,42 +215,49 @@ function pbFeed(g, p, feed) {
     const x = PR.row.get(id), lv = have && have[x.fid], mine = p.mine[id], fed = mine || (p.fed[id] || 0) >= 31, need = feed.includes(id);
     const later = !need && !fed && !whole && !(id in p.S);
     const text = mine ? "Click again if you didn't" : fed ? "Your save says it's fed" : later ? "Not yet, there's no room for it" : !need ? "Not needed anymore"
-      : !have ? `${PB_WORDS[x.color]} fragment` : lv && used.has(x.fid) ? `${worn.has(x.fid) ? "It's in your relic" : "My loadout wants it in your relic"}: read below ↓` : lv ? `You have it, level ${lv}` : `You don't have one yet (it's ${PB_WORDS[x.color]})`;
+      : !have ? `${PB_WORDS[x.color]} fragment` : lv && used.has(x.fid) ? `${worn.has(x.fid) ? "It's in your relic" : "One of your best for your relic"}: read below ↓` : lv ? `You have it, level ${lv}` : `You don't have one yet (it's ${PB_WORDS[x.color]})`;
     marks[id] = { n: nums[id], cls: fed ? "fed" : need ? "need" : "later", act: need || mine ? "pb-fed" : "", tip: text };
     return `<button class="pb-frag ${fed ? "fed" : ""}" data-ring="${id}" data-act="pb-fed" data-id="${id}" ${need || mine ? "" : "disabled"}><span class="pb-frag-n c${x.color}">${nums[id]}</span><span><b>${esc(x.frag)}</b><small>${whole ? `for ${esc(pbName(whole))}` : "on its own"}</small><em class="${need && lv ? (used.has(x.fid) ? "keep" : "have") : ""}">${esc(text)}</em></span><u>${fed ? "✓ Fed" : need ? "Fed it" : later ? "Later" : "✓"}</u></button>`;
   };
   return `<p>Put these relic fragments into the prism. From then on those upgrades show up far more often. <span class="dim">You lose the fragments. One Mythic of each is enough, or a few weaker ones.</span></p>
     <div class="pb-feedgrid"><div class="pb-frags">${all.map(card).join("")}</div>
       ${pbWheel(marks, have, `<b>${feed.length || "✓"}</b><span>${feed.length ? `to feed` : "all fed"}</span>`)}</div>
-    ${pbKeepers(feed, have, worn, used, real)}
+    ${pbKeepers(feed, have, worn, used, real, st, all.filter(([id, whole]) => feed.includes(id) || (!whole && !(id in p.S) && !p.mine[id] && (p.fed[id] || 0) < 31)).map(([id]) => PR.row.get(id).fid))}
     <p class="dim pb-note">The wheel is laid out like the game's Fragments screen, so you can find them in the same spot. Numbered ones go into this prism. A small dot means you have it.</p>
     <div class="row lo-do"><button class="btn small" data-act="pb-fedall" ${feed.length ? "" : "disabled"}>I fed them all</button><button class="btn small primary" data-act="pb-skip">Next: level it up</button></div>
     <p class="dim pb-note">Missing some? Dwell in Ward 13 sells a random one per color for Relic Dust${dust ? `, you have ${dust.toLocaleString("en")}` : ""}. Chests and strong enemies drop them too.</p>`;
 }
 /** Fragments to feed that you'd rather keep in your relic: what to do instead, and which fragment you own could take its place. */
-function pbKeepers(feed, have, worn, used, real) {
+/** The way of fighting that what you wear now fits best. A tie goes to this prism's plan, then to My loadout's setting. */
+function pbWornStyle(g, real) {
+  const parts = loWorn(), prism = real ? real.parts : [], prefer = [pbStyleOf(g), loSet().style];
+  const rate = (st) => loRate(parts, prism, { style: st }) + (prefer.indexOf(st) < 0 ? 0 : 0.6 - 0.3 * prefer.indexOf(st)); // within 1%: the tie-break decides
+  return LO_STYLES.map(([st]) => st).filter((st) => st !== "tank").sort((a, b) => rate(b) - rate(a))[0];
+}
+function pbKeepers(feed, have, worn, used, real, style, planned) {
   const keep = feed.map((id) => PR.row.get(id)).filter((x) => have && have[x.fid] && used.has(x.fid));
   if (!keep.length) return "";
-  const parts = loParts(), prism = real ? real.parts : [], best = loBestFrags(parts, prism), feeding = new Set(feed.map((id) => PR.row.get(id).fid));
+  const parts = loWorn(), prism = real ? real.parts : [], best = loBestFrags(parts, prism, style), feeding = new Set(planned); // everything this prism still has to eat, now or later
   const named = (fid, lv) => `<b>${esc((loFragOf(fid) || { frag: xtWords(fid) }).frag)}</b> (level ${lv})`;
   const taken = new Set(); // two keepers shouldn't both be told to swap in the same fragment
   const rows = keep.map((x) => {
     const inRelic = worn.has(x.fid), full = inRelic ? loFrags() : best, base = full.filter(([f]) => f !== x.fid);
-    const now = loRate(parts, prism, { frags: full }), without = loRate(parts, prism, { frags: base }), pct = (r) => Math.round((100 * (now - r)) / now);
+    const now = loRate(parts, prism, { style, frags: full }), without = loRate(parts, prism, { style, frags: base }), pct = (r) => Math.round((100 * (now - r)) / now);
     let pick = null, top = without; // the best fragment you own that isn't in the relic already, about to be fed, or suggested for another one
     for (const f of Object.entries(have)) {
       if (f[0] === x.fid || feeding.has(f[0]) || taken.has(f[0]) || base.some(([b]) => b === f[0])) continue;
-      const r = loRate(parts, prism, { frags: [...base, f] });
+      const r = loRate(parts, prism, { style, frags: [...base, f] });
       if (r > top + 1e-6) { top = r; pick = f; }
     }
     if (pick) taken.add(pick[0]);
-    const swap = pct(without) < 1 ? `My loadout says it adds almost nothing to your build, so you can just feed it. ${pick ? `Put ${named(...pick)} in its place: that one does help.` : "Put any fragment you like in its place."}`
-      : pick ? `Put ${named(...pick)} in your relic instead (you have it), then feed this one. ${pct(top) >= 1 ? `My loadout rates your build about ${pct(top)}% lower that way (${pct(without)}% lower with the slot empty).` : "Your build stays about as strong."}`
-      : `None of your other fragments makes up for it: without it My loadout rates your build about ${pct(without)}% lower.`;
-    return `<li><p>${named(x.fid, have[x.fid])} ${inRelic ? "is in your relic" : "is one My loadout wants in your relic"}. Feeding uses a fragment up, so ${inRelic ? "it would be gone from your relic" : "it couldn't go there anymore"}. Two ways:</p>
+    const swap = pct(without) < 1 ? `It adds almost nothing to what you wear now, so you can just feed it. ${pick ? `Put ${named(...pick)} in its place: that one does help.` : "Put any fragment you like in its place."}`
+      : pick ? `Put ${named(...pick)} in your relic instead (you have it), then feed this one. ${pct(top) >= 1 ? `That makes you about ${pct(top)}% weaker (${pct(without)}% with the slot empty).` : "You stay about as strong."}`
+      : `None of your other fragments makes up for it: without it you're about ${pct(without)}% weaker.`;
+    return `<li><p>${named(x.fid, have[x.fid])} ${inRelic ? "is in your relic" : "isn't in your relic, but it's one of your best for it"}. Feeding uses a fragment up, so ${inRelic ? "it would be gone from your relic" : "it couldn't go there anymore"}. Two ways:</p>
       <ul><li>${swap}</li><li>Or keep it, and feed a second ${esc(x.frag)} fragment when you find one.</li></ul></li>`;
   }).join("");
-  return `<div class="hunt-box pb-keep"><div class="hunt-box-title">Fragments you'd rather keep</div><ul>${rows}</ul></div>`;
+  return `<div class="hunt-box pb-keep"><div class="hunt-box-title">Fragments you'd rather keep</div>
+    <p class="dim">Worked out for what you're wearing now${loSaved() ? "" : " (read your game save first)"}, which fits <b>${esc(loStyleName(style))}</b> best.</p><ul>${rows}</ul></div>`;
 }
 /** The upgrades worth taking now, best first. */
 const pbWanted = (g, p) => PR.pool(p.S).map((x) => ({ id: x.id, w: PR.worth(p.S, x.id, g.segs) })).filter((x) => x.w > 5).sort((a, b) => b.w - a.w).map((x) => x.id);

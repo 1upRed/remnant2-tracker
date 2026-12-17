@@ -132,12 +132,12 @@ function loBestPrism(parts, style = loSet().style) {
   return { segs, leg, parts: [...segs, ...(leg ? [leg] : [])].map((id) => [id, 10]) };
 }
 /** The three relic fragments you own that help most. */
-function loBestFrags(parts, prism) {
+function loBestFrags(parts, prism, style = loSet().style) {
   const mine = Object.entries(((P.prisms || {})[P.char] || {}).fragments || {}).filter(([fid]) => { const x = loFragOf(fid); return x && LO.prism[x.id]; });
   const out = [];
   for (let i = 0; i < 3; i++) {
-    let top = loRate(parts, prism, { frags: out }) + 0.01, pick = null;
-    for (const f of mine) if (!out.includes(f)) { const r = loRate(parts, prism, { frags: [...out, f] }); if (r > top) { top = r; pick = f; } }
+    let top = loRate(parts, prism, { style, frags: out }) + 0.01, pick = null;
+    for (const f of mine) if (!out.includes(f)) { const r = loRate(parts, prism, { style, frags: [...out, f] }); if (r > top) { top = r; pick = f; } }
     if (pick) out.push(pick);
   }
   return out;

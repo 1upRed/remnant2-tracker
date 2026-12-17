@@ -97,24 +97,33 @@ async function wkAsk(params, again = true) {
   if (!r.ok) throw new Error("wiki " + r.status);
   return (await r.json()).query || {};
 }
-/** A page from the wiki: { title, text }, or null when there is none. Throws when the wiki can't be reached. */
+/** A page from the wiki: { title, text }, or null when there is none. The wiki comes first; when it can't be reached
+    (it's down, or doing a security check against bots), the copy saved earlier is used, however old. Throws when there's none. */
+let wkOldHits = 0; // how often a saved copy stood in for the wiki: wkFill says so in the box
 function wkPage(title) {
   if (wkMem.has(title)) return wkMem.get(title);
+  let old = false;
   const job = (async () => {
     const had = wkStore()[title];
     if (had && Date.now() - had.at < WK_DAYS * 864e5) return had.page;
-    const get = async (t) => { const p = ((await wkAsk(`&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=${encodeURIComponent(t)}`)).pages || [])[0]; return p && p.revisions ? { title: p.title, text: p.revisions[0].slots.main.content } : null; };
-    let page = await get(title);
-    if (!page) { // written a bit differently there?
-      const hit = ((await wkAsk(`&list=search&srlimit=1&srsearch=${encodeURIComponent(title)}`)).search || [])[0], k = (x) => svKey(x).replace(/^the/, "");
-      if (hit && [k(title), k(title) + "s"].includes(k(hit.title) + (k(title).endsWith("s") && !k(hit.title).endsWith("s") ? "s" : ""))) page = await get(hit.title);
+    try {
+      const get = async (t) => { const p = ((await wkAsk(`&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=${encodeURIComponent(t)}`)).pages || [])[0]; return p && p.revisions ? { title: p.title, text: p.revisions[0].slots.main.content } : null; };
+      let page = await get(title);
+      if (!page) { // written a bit differently there?
+        const hit = ((await wkAsk(`&list=search&srlimit=1&srsearch=${encodeURIComponent(title)}`)).search || [])[0], k = (x) => svKey(x).replace(/^the/, "");
+        if (hit && [k(title), k(title) + "s"].includes(k(hit.title) + (k(title).endsWith("s") && !k(hit.title).endsWith("s") ? "s" : ""))) page = await get(hit.title);
+      }
+      if (page) page.text = wkSlim(page.text);
+      wkRemember(title, page);
+      return page;
+    } catch (err) {
+      if (had) { old = true; wkOldHits++; return had.page; }
+      err.title = title;
+      throw err;
     }
-    if (page) page.text = wkSlim(page.text);
-    wkRemember(title, page);
-    return page;
   })();
   wkMem.set(title, job);
-  job.catch(() => wkMem.delete(title)); // try again next time
+  job.then(() => { if (old) wkMem.delete(title); }, () => wkMem.delete(title)); // try the wiki again next time
   return job;
 }
 /** Drop what we never show, so it takes less room. */
@@ -252,10 +261,15 @@ const wkAgain = new Map(); // key -> how to fill it, for "Try again"
 async function wkFill(key, make) {
   const at = () => { const el = document.getElementById("wkSpot"); return el && el.dataset.key === key ? el : null; };
   let html;
-  try { html = await make(); } catch (err) {
+  const hits = wkOldHits;
+  try {
+    html = await make();
+    if (wkOldHits > hits && html) html = `<p class="dim wk-old">remnant2.wiki.gg can't be reached right now, so this is the copy Run Compass saved earlier.</p>${html}`;
+  } catch (err) {
     rpNote("note", `the wiki didn't answer (${(err && err.message) || err})`);
     wkAgain.set(key, make);
-    html = `<p class="dim">The wiki didn't answer. <a class="lk" data-act="wk-again" data-id="${esc(key)}">Try again</a></p>`;
+    const open = err && err.title ? ` · <a target="_blank" rel="noopener" href="${esc(wkUrl(err.title))}">Open it on the wiki ↗</a>` : "";
+    html = `<p class="dim">remnant2.wiki.gg can't be reached right now (it may be doing a security check against bots), so there's no wiki text here. What Run Compass knows itself is still shown. <a class="lk" data-act="wk-again" data-id="${esc(key)}">Try again</a>${open}</p>`;
   }
   const el = at();
   if (el) el.innerHTML = html;

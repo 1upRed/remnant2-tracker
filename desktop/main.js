@@ -1,5 +1,5 @@
 // Run Compass desktop app: starts the local server and shows it in its own window.
-const { app, BrowserWindow, Menu, dialog, ipcMain, net, shell } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, session, shell } = require("electron");
 const { execFile, execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -308,6 +308,10 @@ if (!app.requestSingleInstanceLock()) {
     buildMenu();
     const isNew = !fs.existsSync(PROGRESS);
     origin = `http://127.0.0.1:${await startServer(FIRST_PORT)}`;
+    // say who's asking when Run Compass reads remnant2.wiki.gg, as MediaWiki asks tools to, so its admins can see it and reach us.
+    // Added here and not in the page: there it would need the wiki's permission for an extra header.
+    session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ["https://remnant2.wiki.gg/api.php*"] }, (d, done) =>
+      done({ requestHeaders: { ...d.requestHeaders, "Api-User-Agent": `RunCompass/${VERSION} (https://github.com/${REPO})` } }));
     await createWindow();
     if (SMOKE) await smokeTest();
     else if (isNew) await firstRun();

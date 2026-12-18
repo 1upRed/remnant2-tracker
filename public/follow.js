@@ -1,6 +1,5 @@
 "use strict";
-/* Full screen: one big page for a second screen. It shows where you are in the game and what to do there, and goes along by itself. */
-const flShown = new Set(); // puzzles that were opened for you once
+const flShown = new Set();
 function flNow() {
   const live = svSeen && P.char === "s" + svSeen.link.slot ? svNowRun() : null, last = P.lastRun && P.lastRun.key === P.char ? P.lastRun : null;
   const run = live || (last && getRun(last.run)) || (P.activeRun && getRun(P.activeRun)) || null;
@@ -32,7 +31,6 @@ function flView() {
   const wait = its.filter((it) => st.get(it.id).st === "blocked" && !dropAt(it) && toGet(run, it, st.get(it.id))).map((it) => ({ it, loc: placeOf(it), missing: st.get(it.id).missing }));
   const all = svSplit(run, can), waitHere = loc ? wait.filter((x) => svInside(x.loc, loc)) : [];
 
-  // the place you're in
   const choices = loc ? openChoices(ctx).filter((c) => c.locs.some((x) => svInside(x, loc))).map((c) => ({ c, counts: choiceNeeds(c, ctx) })).filter((x) => x.counts.some((y) => y.need.length)) : [];
   const choice = ({ c, counts }) => {
     const top = Math.max(...counts.map((x) => x.need.length)), best = counts.filter((x) => x.need.length === top);
@@ -45,12 +43,11 @@ function flView() {
       <p>${missing ? `First get ${missing.map((m) => esc((DB.item.get(m) || { name: m }).name)).join(", ")}.` : drop ? "Lies somewhere in this area." : esc(src.how)}</p></div></div>`;
   };
   const puzzles = loc ? [...new Map([...DB.loc.values()].filter((x) => svInside(x.id, loc) && ctx.active.has(x.id)).flatMap((x) => puzzlesAt(x.id)).map((z) => [z.id, z])).values()].filter((z) => (z.rewards || []).some((x) => DB.item.has(x) && !owned(x))) : [];
-  for (const z of puzzles) if (!flShown.has(z.id)) { flShown.add(z.id); openPuzzles.add(z.id); } // the answer, without having to ask for it
+  for (const z of puzzles) if (!flShown.has(z.id)) { flShown.add(z.id); openPuzzles.add(z.id); }
   const pic = l ? locImg(l) : "";
   const title = l ? l.name : town ? "Ward 13" : worldShort(run.world);
   const here = [...all.here, ...waitHere];
 
-  // the rest of the run, by place
   const group = (list) => { const m = new Map(); for (const x of list) { if (!m.has(x.loc)) m.set(x.loc, []); m.get(x.loc).push(x.it); } return [...m]; };
   const keys = XT.quest.filter((q) => xtGot(run, q)), keyFor = (it) => keys.find((q) => q.gives.includes(it.id));
   const row = ([at, items]) => `<li><b>${esc(L(at).name)}</b><span>${items.map((it) => `${esc(it.name)}${keyFor(it) ? ` <em>🗝 you have ${esc(keyFor(it).name)}</em>` : ""}`).join(", ")}</span></li>`;
@@ -85,9 +82,8 @@ document.addEventListener("click", (e) => {
   if (!el) return;
   e.preventDefault();
   if (el.dataset.act === "fl-close") flClose();
-  else if (el.dataset.act === "fl-go-full") { location.hash = "#/follow"; flFull(true); } // the button on other pages: open the page and fill the screen
+  else if (el.dataset.act === "fl-go-full") { location.hash = "#/follow"; flFull(true); }
   else flFull(!document.fullscreenElement);
 });
-// the button always says what it does now, also after Esc or F11
 document.addEventListener("fullscreenchange", () => { const b = document.querySelector("[data-act=fl-full]"); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && /^#\/follow/.test(location.hash) && $("#modal").hidden && !svFading && !document.fullscreenElement) flClose(); });

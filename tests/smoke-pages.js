@@ -1,9 +1,6 @@
-/* Page check for the smoke test (desktop/main.js --smoke-test, run by GitHub on every build).
-   Runs inside the app: opens every page without a save, then again for each character in tests/fixture-save.json,
-   and reports any page that throws an error or comes up empty. FIX is that file (null without it). */
 async (FIX) => {
   const fails = [], seen = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const errorsAfter = (n) => rpLog().filter((x) => x.kind === "error" && x.n > n); // numbered, so none is missed when old ones drop off
+  const errorsAfter = (n) => rpLog().filter((x) => x.kind === "error" && x.n > n);
   P.settings.saveFade = false;
   async function visit(hash, what) {
     const before = rpCount;
@@ -28,7 +25,6 @@ async (FIX) => {
   await box(() => itemModal(DB.items[0].id), "no save, an item box");
 
   if (FIX) {
-    // the game save, already read: only game progress (items, worlds, archetypes), made from a real save
     SaveReader.parse = async (d) => d;
     SaveReader.characters = () => JSON.parse(JSON.stringify(FIX.profile));
     SaveReader.world = (d) => JSON.parse(JSON.stringify(FIX.worlds[d.slot]));

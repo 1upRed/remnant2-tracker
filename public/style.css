@@ -40,7 +40,6 @@ h1 { font-size: 26px; }
 h2 { font-size: 19px; }
 h3 { font-size: 15px; }
 
-/* ---------- top bar ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 24px;
@@ -65,9 +64,8 @@ h3 { font-size: 15px; }
 .zoom span { font-size: 12px; color: var(--muted); min-width: 40px; text-align: center; }
 .save-state { font-size: 12px; color: var(--dim); min-width: 70px; text-align: right; }
 
-main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get the room: grids fill up, so there is less to scroll */
+main { padding: 24px; max-width: 2400px; margin: 0 auto; }
 
-/* ---------- shared bits ---------- */
 .bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
 .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); border-radius: 99px; }
 .btn {
@@ -101,7 +99,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .section-title { font-family: var(--serif); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
 .empty { color: var(--dim); padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); }
 
-/* item thumbnails */
 .thumb {
   width: 72px; height: 72px; flex: none;
   border-radius: 8px; background: var(--well, #0a0b0d); border: 1px solid var(--line);
@@ -112,7 +109,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .thumb.lg { width: 220px; height: 220px; border-radius: 14px; }
 .thumb.lg .fallback { font-size: 90px; }
 
-/* ---------- runs list ---------- */
 .page-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
 .page-head p { margin: 4px 0 0; color: var(--muted); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
@@ -129,7 +125,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .story-card .count small { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-left: 6px; }
 .story-card p { margin: 0; color: var(--muted); }
 
-/* ---------- run view: 3 columns ---------- */
 .run-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
 .run-name-wrap { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; cursor: text; }
 .run-head input.run-name {
@@ -162,7 +157,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .route-item .warn { color: var(--red); font-size: 13px; }
 .route-item.child { margin-left: 18px; }
 
-/* location detail */
 .loc-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 4px; }
 .loc-head p { margin: 6px 0 0; color: var(--muted); }
 .item-list { display: flex; flex-direction: column; gap: 6px; }
@@ -185,7 +179,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .check:hover { border-color: var(--green); }
 .check.on { background: var(--green); border-color: var(--green); color: #0c0d10; }
 
-/* choice cards */
 .choice {
   border: 1px solid rgba(199, 80, 63, 0.5); background: linear-gradient(180deg, var(--red-soft), transparent 70%);
   border-radius: var(--radius); padding: 14px; margin: 10px 0;
@@ -214,7 +207,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .chip.have { color: var(--dim); text-decoration: line-through; }
 .chip.link { cursor: pointer; }
 
-/* puzzles */
 .puzzle {
   border: 1px solid rgba(106, 166, 214, 0.5); background: linear-gradient(180deg, rgba(106, 166, 214, 0.12), transparent 70%);
   border-radius: var(--radius); padding: 14px; margin: 10px 0;
@@ -227,7 +219,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .puzzle-tip { margin-top: 8px; font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--blue); padding-left: 8px; }
 .route-item .puz { font-size: 13px; }
 
-/* next steps */
 .step { padding: 10px 0; border-top: 1px solid var(--line); }
 .step:first-child { border-top: 0; }
 .step .t { font-weight: 600; }
@@ -241,7 +232,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .mini-item .nm { font-weight: 500; }
 .mini-item .sub { font-size: 11.5px; color: var(--dim); }
 
-/* ---------- checklist ---------- */
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
 .filters input[type="search"] {
   background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; color: var(--text);
@@ -261,7 +251,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .type-block-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .type-block-head .bar { width: 140px; }
 
-/* ---------- modal ---------- */
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 50; background: rgba(5, 6, 8, 0.72);
   display: grid; place-items: start center; padding: 6vh 16px; overflow: auto;
@@ -285,7 +274,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .verify-note { margin-top: 12px; font-size: 12.5px; color: var(--gold); background: var(--gold-soft); padding: 8px 10px; border-radius: 8px; }
 .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
 
-/* picker inside modal */
 .picker-group { margin-top: 14px; }
 .picker-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
 .pick {
@@ -298,7 +286,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
 .pick .n { font-size: 12px; font-weight: 600; color: var(--gold); }
 .pick .n.zero { color: var(--dim); font-weight: 400; }
 
-/* toast */
 .toast {
   position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 60;
   background: var(--panel2); border: 1px solid var(--line2); border-radius: 10px; padding: 10px 16px;
@@ -317,7 +304,6 @@ main { padding: 24px; max-width: 2400px; margin: 0 auto; } /* wide screens get t
   .run-grid { grid-template-columns: 1fr; }
 }
 
-/* same breakpoints, driven by the zoomed width (set from app.js) */
 body.narrow .run-grid { grid-template-columns: 260px minmax(0, 1fr); }
 body.narrow .run-grid > .next-col { grid-column: 1 / -1; }
 body.narrow .panel.sticky { position: static; max-height: none; }
@@ -326,7 +312,6 @@ body.mobile .topbar { flex-wrap: wrap; gap: 10px; padding: 10px 14px; }
 body.mobile .overall { margin-left: 0; width: 100%; }
 body.mobile .run-grid { grid-template-columns: 1fr; }
 
-/* global search */
 .search-wrap { position: relative; flex: 0 1 380px; min-width: 200px; }
 .search-wrap input {
   width: 100%; background: var(--panel); border: 1px solid var(--line2); border-radius: 8px;
@@ -349,17 +334,14 @@ body.mobile .run-grid { grid-template-columns: 1fr; }
 .sr-row .ic { width: 56px; height: 56px; flex: none; display: grid; place-items: center; font-size: 24px; border-radius: 8px; background: var(--well, #0a0b0d); border: 1px solid var(--line); }
 .sr-empty { padding: 14px; color: var(--dim); text-align: center; }
 
-/* topbar no-wrap */
 .brand-text, .overall span, .save-state { white-space: nowrap; }
 .overall .bar { width: 110px; }
 .topbar { gap: 18px; }
 
-/* checklist sub-filters */
 .sub-tabs { margin-bottom: 20px; padding-left: 14px; border-left: 2px solid var(--line2); }
 .sub-tabs .type-tab { font-size: 12.5px; }
 .world-sel { background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: 8px; padding: 7px 10px; font: inherit; }
 
-/* items that get used up */
 .lockbox.consume { border-color: #c98a2c; background: rgba(201,138,44,.10); }
 .lockbox.consume > div { margin-top: 6px; color: var(--muted); }
 .consume-modal h2 { margin: 0 0 10px; }
@@ -369,7 +351,6 @@ body.mobile .run-grid { grid-template-columns: 1fr; }
 .built-in { color: var(--gold); }
 .built-in b { color: var(--text); font-weight: 600; }
 
-/* hunt */
 .hunt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 14px; margin-bottom: 24px; }
 .hunt-plan { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .hunt-plan.best { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
@@ -408,11 +389,9 @@ body.mobile .nav { flex-wrap: wrap; row-gap: 4px; }
 .pick[hidden], .picker-group[hidden] { display: none !important; }
 .hidden-note { margin: -8px 0 16px; padding: 8px 12px; border: 1px dashed var(--line2); border-radius: 8px; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-/* two-column layout: keep the route list in view with its own scrollbar */
 body.narrow:not(.mobile) .run-grid > aside.panel.sticky:first-child { position: sticky; top: 76px; max-height: calc(var(--vh, 100vh) - 96px); overflow: auto; }
 .run-grid > section.panel { scroll-margin-top: 80px; }
 
-/* campaign chain */
 .camp-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: -4px 0 16px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .camp-title { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
 .camp-step { padding: 4px 10px; border: 1px solid var(--line2); border-radius: 99px; color: var(--muted); text-decoration: none; font-size: 13.5px; }
@@ -427,7 +406,6 @@ body.narrow:not(.mobile) .run-grid > aside.panel.sticky:first-child { position: 
 .camp-note { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
 .camp-warn { color: #e0a54a; font-size: 13px; line-height: 1.45; }
 
-/* storyline recognition */
 .story-signs { margin: 6px 0 0 18px; padding: 0; color: var(--text); font-size: 13.5px; line-height: 1.5; }
 .story-signs li::marker { color: var(--gold); }
 .story-areas { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12.5px; margin-top: 6px; }
@@ -437,7 +415,6 @@ body.narrow:not(.mobile) .run-grid > aside.panel.sticky:first-child { position: 
 .find-miss { opacity: .28; }
 .find-hit { border-color: var(--gold) !important; box-shadow: 0 0 0 1px var(--gold) inset; }
 
-/* recognisable places */
 .pick { align-items: flex-start !important; text-align: left; }
 .pick-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .pick-desc { font-size: 12.5px; color: var(--muted); line-height: 1.4; white-space: normal; }
@@ -445,7 +422,6 @@ body.narrow:not(.mobile) .run-grid > aside.panel.sticky:first-child { position: 
 .look { background: var(--panel2); border-left: 3px solid var(--gold); padding: 8px 10px; border-radius: 6px; line-height: 1.45; }
 .picker-list { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)) !important; }
 
-/* Place pictures + injectable label */
 .pill.inj { background: rgba(170, 120, 255, .18); border-color: rgba(170, 120, 255, .5); color: #d6c2ff; }
 .pick { align-items: center; }
 .pick-pic { width: 64px; height: 44px; object-fit: cover; border-radius: 4px; flex: none; margin-right: 10px; border: 1px solid rgba(255,255,255,.12); }
@@ -453,7 +429,6 @@ body.narrow:not(.mobile) .run-grid > aside.panel.sticky:first-child { position: 
 .place-pic { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,.15); }
 @media (max-width: 640px) { .loc-head .loc-pic { width: 96px; height: 64px; } }
 
-/* Reminders, not-guaranteed items, run summary */
 .btn.tiny { padding: 3px 8px; font-size: 11.5px; border-radius: 6px; }
 .btn.tiny.on { background: rgba(232, 177, 74, .18); border-color: rgba(232, 177, 74, .6); color: #f3cf86; }
 .row-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
@@ -470,20 +445,17 @@ body.narrow:not(.mobile) .run-grid > aside.panel.sticky:first-child { position: 
 .run-summary .sum-sect.remind .next-group-title { color: #f3cf86; }
 .sum-choices { margin: 4px 0 8px; padding-left: 18px; color: var(--muted); }
 
-/* Other names and world stones */
 .aka { font-size: 12.5px; color: var(--muted); margin-top: 3px; font-style: italic; }
 .stones { font-size: 12.5px; color: #e9c983; margin-top: 3px; }
 .stones .ws, .chip.stone { color: #e9c983; }
 .chip.stone { border-color: rgba(233, 201, 131, .4); }
 .pick-aka { display: block; font-size: 11.5px; color: var(--muted); font-style: italic; margin-top: 1px; }
 
-/* picture strip (puzzle answers) */
 .thumb-strip { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 4px; scroll-snap-type: x proximity; }
 .thumb-strip img { flex: none; width: 118px; height: 76px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,.12); cursor: zoom-in; scroll-snap-align: start; transition: transform .12s, border-color .12s; }
 .thumb-strip img:hover { transform: translateY(-2px); border-color: var(--gold, #e9c983); }
 .pz-note { font-size: 11.5px; margin-top: 2px; }
 
-/* ---- Lightbox */
 #lightbox { position: fixed; inset: 0; z-index: 200; background: rgba(3, 4, 6, .94); display: grid; grid-template-rows: 1fr auto auto; height: var(--vh, 100vh); }
 #lightbox[hidden] { display: none; }
 .lb-stage { display: grid; place-items: center; overflow: auto; padding: 48px 64px 8px; min-height: 0; }
@@ -502,7 +474,6 @@ body.narrow:not(.mobile) .run-grid > aside.panel.sticky:first-child { position: 
 .lb-strip img { flex: none; width: 92px; height: 60px; object-fit: cover; border-radius: 5px; opacity: .55; cursor: pointer; border: 2px solid transparent; }
 .lb-strip img.on, .lb-strip img:hover { opacity: 1; border-color: var(--gold, #e9c983); }
 
-/* ---- Puzzle cards: click to open */
 details.puzzle { padding: 0; }
 details.puzzle > summary { list-style: none; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; cursor: pointer; padding: 12px 14px; user-select: none; }
 details.puzzle > summary::-webkit-details-marker { display: none; }
@@ -518,7 +489,6 @@ details.puzzle[open] > summary { border-bottom: 1px solid rgba(255,255,255,.08);
 .pz-body .btn { margin-top: 8px; }
 details.puzzle.compact > summary { padding: 9px 12px; }
 
-/* peg grids (Water Harp) */
 .peg-grids { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0; }
 .peg-grid { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 8px 10px; }
 .pg-label { font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #e9c983; }
@@ -533,22 +503,18 @@ details.puzzle.compact { padding: 0; }
 .lb-stage { padding: 52px clamp(4px, 5vw, 64px) 6px; }
 @media (max-width: 700px) { .lb-prev, .lb-next { width: 34px; height: 48px; font-size: 26px; background: rgba(0,0,0,.55); } }
 
-/* remove the newest campaign step (misclick) */
 .camp-step-wrap { display: inline-flex; align-items: center; gap: 2px; }
 .camp-x { width: 22px; height: 22px; border-radius: 99px; border: 1px solid var(--line2); background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
 .camp-x:hover { color: #ff8a80; border-color: #ff8a80; background: rgba(255,138,128,.08); }
 
-/* a run = a whole campaign */
 .run-card .run-worlds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0; }
 .run-card .run-worlds .camp-step { font-size: 12.5px; }
 
-/* zoom control: fixed bottom-right, same size at every zoom level */
 .zoom-fixed { position: fixed; right: 16px; bottom: 16px; z-index: 60; background: var(--panel); box-shadow: 0 6px 20px rgba(0,0,0,.45); }
 .zoom-fixed button { width: 34px; height: 32px; font-size: 18px; }
 .zoom-fixed span { font-size: 13px; min-width: 48px; }
 .zoom-fixed { transform-origin: bottom right; }
 
-/* desktop app: "a new version is available" card, bottom-left so it never covers the zoom control */
 .update-card { position: fixed; left: 16px; bottom: 16px; z-index: 60; width: min(620px, calc(100% - 32px)); background: var(--panel2); border: 1px solid var(--gold); border-radius: 14px; padding: 20px 24px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
 .update-card b { font-family: var(--serif); font-size: 21px; }
 .update-card .update-notes { margin: 12px 0 18px; max-height: calc(var(--vh, 100vh) * .55); overflow: auto; color: var(--text); font-size: 15.5px; line-height: 1.6; }
@@ -558,12 +524,9 @@ details.puzzle.compact { padding: 0; }
 .update-notes p { margin: 0 0 10px; }
 .update-card .update-btns { display: flex; gap: 8px; }
 
-
-/* test version of the desktop app */
 body.test-build .brand-mark { color: #28beb4; }
 body.test-build .brand-text small::after { content: " · TEST"; color: #e88228; font-weight: 700; }
 
-/* "Where is my progress.json?" on the Runs page */
 .progress-help { margin: -6px 0 20px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255,255,255,.02); }
 .progress-help > summary { cursor: pointer; padding: 10px 14px; color: var(--muted); user-select: none; }
 .progress-help > summary:hover { color: inherit; }
@@ -575,7 +538,6 @@ body.test-build .brand-text small::after { content: " · TEST"; color: #e88228; 
 .progress-help-body kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 12px; }
 .progress-help-body .row { gap: 8px; margin-top: 10px; }
 
-/* Settings page */
 .set-sect { margin-bottom: 16px; padding: 16px 18px; }
 .set-sect h2 { margin: 0 0 8px; font-family: var(--serif); font-size: 18px; }
 .set-sect p { margin: 4px 0; }
@@ -598,7 +560,6 @@ body.test-build .brand-text small::after { content: " · TEST"; color: #e88228; 
 .reset-typed { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .reset-typed input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; letter-spacing: .1em; }
 
-/* Look: themes, colours, background picture */
 .set-sub { margin: 16px 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .theme-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .theme-swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 10px; background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 12.5px; color: var(--muted); }
@@ -619,7 +580,6 @@ body.test-build .brand-text small::after { content: " · TEST"; color: #e88228; 
 .set-slider input { accent-color: var(--red); }
 body.has-bg-image .panel, body.has-bg-image .card, body.has-bg-image .progress-help { backdrop-filter: var(--panel-blur); }
 
-/* Reading the Remnant 2 save */
 .sv h2 { margin: 0 0 2px; }
 .sv-small { font-size: 12.5px; margin: 4px 0; }
 .sv-sect { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
@@ -634,7 +594,6 @@ body.has-bg-image .panel, body.has-bg-image .card, body.has-bg-image .progress-h
 .sv summary { cursor: pointer; color: var(--dim); font-size: 13px; }
 .sv details .sv-names { max-height: 150px; overflow: auto; margin-bottom: 10px; }
 
-/* live updating from the game save, and "which file do I need?" */
 .sv-live { font-size: 12px; color: var(--dim); white-space: nowrap; }
 .sv-live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #6fbf73; }
 .sv-live.flash { color: var(--text); }
@@ -645,7 +604,6 @@ body.has-bg-image .panel, body.has-bg-image .card, body.has-bg-image .progress-h
 .which-card .which-by { color: var(--dim); font-size: 13px; margin-bottom: 8px; }
 .which-card .row { margin-top: auto; padding-top: 12px; gap: 8px; flex-wrap: wrap; }
 
-/* "Now in game" */
 .sv-live.idle::before, .sv-now .sv-now-badge::before { background: var(--dim); }
 .sv-live:not(.idle)::before, .sv-now.on .sv-now-badge::before { background: #6fbf73; animation: sv-pulse 2s infinite; }
 @keyframes sv-pulse { 0% { box-shadow: 0 0 0 0 rgba(111,191,115,.6); } 70% { box-shadow: 0 0 0 8px rgba(111,191,115,0); } 100% { box-shadow: 0 0 0 0 rgba(111,191,115,0); } }
@@ -666,7 +624,6 @@ body.has-bg-image .panel, body.has-bg-image .card, body.has-bg-image .progress-h
 .sv-diff { margin: 8px 0; }
 .sv-nowpill { border-color: rgba(111,191,115,.6); color: #8fd694; }
 
-/* Characters */
 .topbar { box-shadow: inset 0 2px 0 var(--ch, transparent); }
 .ch-chip { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 4px 12px 4px 5px; border: 1px solid var(--ch); border-radius: 999px; color: var(--text); text-decoration: none; white-space: nowrap; font-size: 13px; }
 .ch-chip[hidden] { display: none; }
@@ -745,7 +702,6 @@ body.narrow .nav a { padding: 7px 9px; }
 body.narrow .overall .bar, body.narrow .save-state { display: none; }
 @media (max-width: 1650px) { .topbar .save-state { display: none; } }
 
-/* fading to where you are in game */
 .sv-fade { position: fixed; left: 0; right: 0; top: 50%; z-index: 2000; display: flex; justify-content: center; overflow: hidden; padding: 30px 24px 34px;
   transform: translateY(-50%); opacity: 0; transition: opacity 350ms ease-out; cursor: pointer; will-change: opacity;
   background: linear-gradient(90deg, rgba(6,6,8,0) 0%, rgba(6,6,8,.93) 22%, rgba(6,6,8,.93) 78%, rgba(6,6,8,0) 100%); }
@@ -770,7 +726,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 @keyframes sv-line { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
 .sv-fade.calm .sv-fade-text > * { animation: none !important; opacity: 1; }
 
-/* places you haven't been to yet in this run */
 .route-item.veil { opacity: .55; cursor: pointer; }
 .route-item.veil .dot { border-style: dashed; }
 .route-item.veil .veil-text { display: inline-block; filter: blur(5px); user-select: none; transition: filter .3s; }
@@ -788,7 +743,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .sv-now:not(.on) .sv-now-badge::before { background: #e0b25a; }
 .sv-lastpill { border-color: rgba(224,178,90,.6); color: #e0b25a; }
 
-/* the small stuff: quest items, Tomes, prisms, achievements */
 .xt-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 10px 0; font-size: 12px; }
 .xt-line > span:first-child { color: var(--dim); margin-right: 3px; }
 .xt-chip { border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -811,7 +765,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .xt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 4px 18px; font-size: 13px; }
 .xt-list span { display: block; color: var(--muted); font-size: 12.5px; }
 
-/* prism builder */
 .pb-slots { display: grid; gap: 6px; margin-top: 12px; }
 .pb-slot { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); text-align: left; }
 .pb-slot > div { flex: 1; min-width: 0; }
@@ -841,7 +794,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .pb-opt small { font-size: 12px; }
 .pb-opt em { font-size: 11.5px; color: var(--gold); font-style: normal; }
 
-/* loadouts */
 .lo-style { gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .lo-rate { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 12px; }
 .lo-rate b { font: 700 34px var(--serif); color: var(--gold); }
@@ -893,7 +845,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .pill.xt-reward { color: var(--gold); border-color: rgba(217, 169, 78, .4); font-weight: 500; }
 .lockbox.xt-rewardbox { border-color: rgba(217, 169, 78, .5); background: var(--gold-soft); margin-bottom: 12px; }
 
-/* bosses */
 .bs-line { display: flex; align-items: flex-start; gap: 9px; margin: 10px 0; font-size: 13px; }
 .bs-line > div { flex: 1; min-width: 0; }
 .bs-mark { color: var(--red); }
@@ -902,7 +853,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .bs-grid .xt-row .btn { align-self: center; white-space: nowrap; }
 .lo-need:disabled { opacity: .45; }
 
-/* the tabs on top of a page */
 .ptabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 22px; padding: 5px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg2); width: fit-content; max-width: 100%; }
 .ptabs button { display: flex; align-items: center; gap: 8px; padding: 9px 20px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer; }
 .ptabs button i { font-style: normal; color: var(--gold); font-size: 15px; line-height: 1; }
@@ -910,7 +860,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .ptabs button.on { background: var(--gold); color: #14110a; }
 .ptabs button.on i { color: #14110a; }
 
-/* how you fight */
 .lo-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .lo-styles { display: flex; flex-wrap: wrap; gap: 6px; }
 .lo-styles button { display: flex; align-items: center; gap: 7px; padding: 7px 13px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
@@ -920,7 +869,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .lo-styles button.on i { color: var(--gold); }
 .lo-mine { margin-left: auto; }
 
-/* Your fights */
 .panel.lo-side { padding: 0 0 12px; border: 1px solid var(--gold); background: linear-gradient(180deg, var(--gold-soft), transparent 220px), var(--panel); overflow: hidden; }
 .lo-side header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--gold); color: #14110a; }
 .lo-side header h2 { color: inherit; font-size: 18px; }
@@ -952,7 +900,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .lo-adv > div { padding: 14px 0; border-top: 1px solid var(--line); }
 .lo-adv > div:first-child { border-top: 0; }
 
-/* builds */
 .bd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 16px; }
 .bd { display: flex; flex-direction: column; gap: 10px; }
 .bd.best { border-color: var(--gold); }
@@ -971,7 +918,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .bd-gear .thumb { width: 24px; height: 24px; }
 .bd-gear .thumb .fallback { font-size: 12px; }
 
-/* prism */
 .pb-exp { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
 .pb-exp > div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .pb-exp svg { display: block; width: 150px; height: 56px; margin-bottom: 8px; }
@@ -1026,7 +972,6 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .pb-frag:disabled { opacity: .5; cursor: default; }
 .pb-frag.fed { border-color: rgba(112, 173, 108, .5); background: var(--green-soft); opacity: 1; }
 .pb-frag.fed > u { color: var(--green); border-color: transparent; }
-/* the four steps: always in the same place */
 .pb-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 8px; margin-bottom: 10px; }
 .pb-nav button { display: flex; align-items: center; gap: 11px; min-height: 58px; padding: 8px 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .pb-nav button:hover:not(:disabled) { border-color: var(--gold); }
@@ -1074,12 +1019,10 @@ body.narrow .overall .bar, body.narrow .save-state { display: none; }
 .mobile .pb-line > s { display: none; }
 .mobile .pb-line > :last-child, .mobile .pb-alone { grid-column: 1 / -1; text-align: left; }
 
-/* next steps: where it is */
 .here-title { color: var(--gold); border-color: var(--gold); }
 .behind-title { color: #ef9a6c; border-color: rgba(239, 154, 108, .5); }
 .sv-fade-left { display: block; margin-top: 6px; color: #ef9a6c; font-size: 15px; }
 
-/* follow me */
 body.follow .topbar { display: none; }
 body.follow main#view { max-width: none; padding: 0; }
 .fl { font-size: 18px; min-height: 100vh; }
@@ -1129,7 +1072,6 @@ body.follow main#view { max-width: none; padding: 0; }
 .fl-empty { padding: 18vh 28px; text-align: center; }
 @media (max-width: 900px) { .fl-grid { grid-template-columns: minmax(0, 1fr); } }
 
-/* clickable names, and what the wiki says */
 a.lk { color: inherit; text-decoration: underline; text-decoration-color: rgba(217, 169, 78, .6); text-underline-offset: 3px; cursor: pointer; }
 a.lk:hover { color: var(--gold); text-decoration-color: var(--gold); }
 a.chip.link { color: var(--gold); border-color: rgba(217, 169, 78, .5); text-decoration: none; }
@@ -1148,7 +1090,6 @@ a.chip.link { color: var(--gold); border-color: rgba(217, 169, 78, .5); text-dec
 .wk-credit a { color: inherit; }
 .wk .xt-fold { margin-top: 10px; }
 
-/* Ward 13 page */
 a.camp-step.ward { cursor: pointer; }
 a.camp-step.ward:hover { color: var(--text); border-color: var(--gold); }
 a.camp-step.ward.cur { border-style: solid; border-color: var(--gold); color: var(--text); }
@@ -1159,7 +1100,6 @@ a.camp-step.ward.cur { border-style: solid; border-color: var(--gold); color: va
 .next-town span { color: var(--muted); font-size: 12.5px; }
 .next-town:hover { border-color: var(--gold); }
 
-/* traits */
 .tr-list { display: grid; gap: 4px; margin-top: 6px; }
 .tr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
 .tr-row.zero { opacity: .78; }
@@ -1191,12 +1131,10 @@ a.camp-step.ward.cur { border-style: solid; border-color: var(--gold); color: va
 .tr-side .lo-rate { margin: 12px 16px 0; }
 .tr-side .section-title { margin: 16px 16px 2px; }
 .tr-side > p.pb-good, .tr-side > p.tr-over { font-size: 13.5px; }
-/* a loadout's name: looks like a heading, click to rename */
 input.pb-name { background: transparent; border: 1px solid transparent; border-radius: 6px; font: 700 20px var(--serif); color: var(--text); padding: 2px 6px; margin-left: -6px; field-sizing: content; min-width: 6ch; max-width: 100%; }
 input.pb-name:hover, input.pb-name:focus { border-color: var(--line2); outline: none; }
 input.pb-name:focus { background: var(--bg2); }
 
-/* prism: the game's fragment wheel */
 .pb-feedgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 470px); gap: 18px; align-items: start; margin: 10px 0; }
 .pb-feedgrid .pb-frags { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
 @media (max-width: 1100px) { .pb-feedgrid { grid-template-columns: minmax(0, 1fr); } .pb-wheel { max-width: 470px; margin: 0 auto; } }
@@ -1228,7 +1166,6 @@ input.pb-name:focus { background: var(--bg2); }
 .pb-wheel-mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--muted); font-size: 12.5px; pointer-events: none; }
 .pb-wheel-mid b { display: block; font: 700 34px var(--serif); color: var(--gold); line-height: 1; }
 .pb-frag > span.pb-frag-n { flex: none; }
-/* traits: every row has the same columns, so names, levels, bars and buttons line up */
 .tr-row { grid-template-columns: minmax(0, 1fr) 28px 108px 66px; min-height: 52px; gap: 12px; }
 .tr-row.ro { grid-template-columns: minmax(0, 1fr) 28px 108px; }
 .tr-row > b.tr-lv { text-align: right; font: 700 19px var(--serif); color: var(--gold); }
@@ -1244,20 +1181,17 @@ input.pb-name:focus { background: var(--bg2); }
 .tr-head h2 { margin: 0; }
 .tr-note { min-height: 38px; }
 
-/* reporting */
 a.rp-wrong { align-self: center; color: var(--dim); font-size: 11.5px; text-decoration: none; white-space: nowrap; }
 a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
 .rp-oops { position: fixed; left: 16px; bottom: 16px; z-index: 1500; display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 14px; border: 1px solid rgba(224, 123, 106, .5); border-radius: 10px; background: var(--panel); color: var(--text); font-size: 13px; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
 .rp-oops a { color: var(--gold); font-weight: 600; }
 .rp-oops button { border: 0; background: none; color: var(--dim); cursor: pointer; font-size: 13px; }
-/* boss card at a place: how to fight, from the wiki */
 .bs-here { padding: 10px 12px; border: 1px solid rgba(199, 80, 63, .35); border-radius: 10px; background: rgba(199, 80, 63, .05); }
 .bs-here .xt-fold, .bs-grid .xt-fold { margin-top: 8px; }
 .bs-fight { margin-top: 6px; font-size: 13.5px; }
 .bs-fight .wk-text { max-height: 420px; overflow-y: auto; padding-right: 6px; }
 .fl .bs-fight { font-size: 16px; }
 .fl .bs-fight .wk-text { max-height: none; }
-/* Stats */
 .st-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
 .st-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .st-tile b { font-size: 32px; line-height: 1.1; font-weight: 700; }
@@ -1288,28 +1222,23 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
 .st-sub { margin: 16px 0 8px; font-size: 14px; }
 .st-latest { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .st-latest > div { display: flex; align-items: center; gap: 6px; }
-/* A run on a big screen: use the whole width, and put the items of a place side by side so they fit without scrolling */
 @media (min-width: 1800px) {
   body[data-view="run"] main#view { max-width: min(2400px, 100%); }
   body[data-view="run"] .run-grid { grid-template-columns: 300px minmax(0, 1fr) 360px; }
   body[data-view="run"] .run-grid .item-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); align-items: stretch; }
 }
-/* Before you reroll: what you carry can't get you anymore, dimmed */
 .xt-gone .mini-item { opacity: .55; }
-/* events inside a dungeon or area: listed under it, with a line that shows they belong to it */
 .route-host .route-kids { position: relative; margin: -2px 0 4px; }
 .route-host .route-kids::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 14px; border-left: 1px solid var(--line2); }
 .route-host .route-kids .route-item.child { position: relative; }
 .route-host .route-kids .route-item.child::before { content: ""; position: absolute; left: -4px; top: 50%; width: 9px; border-top: 1px solid var(--line2); }
 .src-link { margin: 4px 0 6px; }
-/* Scrollbars: thin and quiet, like on a phone. Just a rounded handle without a track; a bit brighter when you point at it */
 ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-button { display: none; }
 ::-webkit-scrollbar-thumb { min-height: 40px; border: 3px solid transparent; border-radius: 999px; background: rgba(255, 255, 255, .16); background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: rgba(255, 255, 255, .32); }
 ::-webkit-scrollbar-thumb:active { background-color: rgba(255, 255, 255, .42); }
-/* Boss Rush: dark textured cards with thin light frames, like the game's Boss Rush and Select a buff screens */
 .br-stone { position: relative; padding: 24px 22px 16px; border: 1px solid #1e1f22; border-radius: 6px; margin-bottom: 16px;
   background: radial-gradient(90% 80% at 50% 45%, #141416, #050506 80%); }
 .br-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; max-width: 1100px; margin: 0 auto; }
@@ -1388,9 +1317,7 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
 .br-r.last { color: #f0a196; }
 .br-r.done { background: var(--green-soft); color: var(--green); }
 .br-r.now { background: var(--red); color: #fff; }
-/* Tabs above a loadout (My loadout, Traits): a little room below, so they don't touch the boxes */
 .pb-goals { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
-/* Wide screens: long single columns split up, so there is less to scroll */
 @media (min-width: 1700px) {
   .set-cols { columns: 2; column-gap: 16px; }
   .set-cols > * { break-inside: avoid; }
@@ -1400,16 +1327,13 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
   .tr-grid .tr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
 }
 @media (min-width: 1500px) { .br-rounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); } }
-/* Rare chance: items that need quest items from more than one random dungeon, and they all rolled */
 .rare-box { margin: 12px 0 6px; padding: 10px 12px 6px; border: 1px solid var(--gold); border-radius: 10px; background: linear-gradient(180deg, var(--gold-soft), transparent); box-shadow: 0 0 18px rgba(217, 169, 78, .12); }
 .rare-box p { margin: 2px 0 6px; color: var(--muted); font-size: 12.5px; }
 .rare-title { font: 700 13px var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 .pill.rare { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); font-weight: 600; }
 .xt-chip.rare { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); font-weight: 600; }
 .kv.rare-kv { color: var(--gold); }
-/* a dream you can't catch yet: you don't have the Dreamcatcher */
 .xt-chip.dim { opacity: .55; }
-/* wiki pictures with their captions, in the order of the way there */
 .wk-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 8px 0 12px; }
 .wk-gal figure { margin: 0; display: flex; flex-direction: column; gap: 5px; }
 .wk-gal img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 7px; border: 1px solid rgba(255, 255, 255, .12); cursor: zoom-in; transition: border-color .12s; }
@@ -1417,7 +1341,6 @@ a.rp-wrong:hover { color: var(--muted); text-decoration: underline; }
 .wk-gal figcaption { display: flex; gap: 6px; align-items: baseline; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .wk-gal figcaption b { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-size: 11px; }
 
-/* left behind in the other worlds of the campaign: one fold per world, the count always in sight */
 details.elsewhere { border: 1px solid var(--line, #2a2a2a); border-radius: 8px; margin: 6px 0; background: rgba(255,255,255,0.02); }
 details.elsewhere > summary { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; list-style: none; font-size: 13.5px; }
 details.elsewhere > summary::-webkit-details-marker { display: none; }
@@ -1427,9 +1350,6 @@ details.elsewhere > summary > span:first-child { flex: 1; }
 details.elsewhere .elsewhere-list { padding: 0 8px 4px; }
 details.elsewhere > .btn { margin: 0 10px 8px; }
 
-/* ---------- world colours ----------
-   Each world keeps one colour everywhere it shows up: world cards, the campaign trail and the run's world tag.
-   Only used as small marks (a dot, a top edge, a bar) so they never compete with the status colours. */
 [data-world="losomn"] { --w: #a586d8; }
 [data-world="nerud"] { --w: #3fb5c6; }
 [data-world="yaesha"] { --w: #79b56b; }
@@ -1452,30 +1372,20 @@ details.elsewhere > .btn { margin: 0 10px 8px; }
 .camp-step.cur[data-world] { border-color: var(--w); background: color-mix(in srgb, var(--w) 12%, transparent); }
 .pill.world-pill { color: var(--text); border-color: color-mix(in srgb, var(--w) 55%, transparent); }
 
-/* ---------- keyboard focus ---------- */
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
 [role="button"][data-act]:focus-visible { outline-offset: -1px; }
 
-/* ---------- less motion when the system asks for it ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
   .card:hover { transform: none; }
 }
 
-/* ---------- zoom control in the top bar ---------- */
 .topbar { padding-right: calc(24px + var(--zoom-room, 0px)); }
 .zoom-fixed.in-bar { transform-origin: top right; box-shadow: none; background: transparent; }
 
-
-/* ---------- card grids: a handful of cards sits in the middle, a full grid keeps using the whole width ----------
-   With three cards or fewer (a storyline pick, your runs) the cards keep a sensible width and the leftover
-   space goes evenly to both sides. More cards fill the width as before. */
 .cards:not(:has(> :nth-child(4))) { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 460px)); justify-content: center; }
 
-/* ---------- cards that line up ----------
-   Cards next to each other share their rows (subgrid), so the same part of every card starts at the same height:
-   a longer title or an extra line of text in one card moves that row down in all cards of that row together. */
 .story-card { display: grid; grid-row: span 8; grid-template-rows: subgrid; row-gap: 8px; align-content: start; }
 .story-card .count { align-self: end; }
 .story-card .aka:empty, .story-card .story-areas:empty { display: block; }
@@ -1493,30 +1403,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 .bs-row > .btn { grid-column: 2; grid-row: 1 / -1; align-self: center; }
 .bs-row > .xt-info > span { display: block; color: var(--muted); font-size: 12.5px; }
 
-/* characters: the line under the name always takes two lines, so the item count and bar sit at the same height */
 .ch-title { min-width: 0; }
 .ch-title h2 { line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-/* the name may take two lines (long run names), the line under it up to two: the block always has room for
-   both, so the item count below starts at the same height on every card */
 .ch-title { min-height: 70px; display: flex; flex-direction: column; justify-content: center; }
 .ch-title .dim { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
-/* ---------- Your fights: on a wide screen the switches go in two columns, so the whole card fits ----------
-   Left: "What you do" and "The enemy". Right: "Your health" and "What you have". Both start at the same height. */
 body.wide .lo-grid { grid-template-columns: 450px minmax(0, 5fr) minmax(0, 6fr); }
 body.wide .lo-fights { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4px; padding: 0 6px; align-items: start; }
 body.wide .lo-fights .lo-need { width: 100%; margin: 0 0 3px; padding: 4px 8px; }
 body.wide .lo-fights .section-title { margin: 12px 10px 5px; }
 
-/* ---------- runs and characters: the same card ----------
-   Both pages use one card: emblem, name, a two-line subtitle and the status at the top, then the item count with
-   its bar, then a box with the details, and the actions at the bottom. Same width, centred, as many as you have. */
 .run-cards, .ch-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
-/* the same width and the same height for both: five fit next to each other on a 1920 screen. The height is
-   what the fullest card on either page needs (set by app.js), so nothing scrolls inside a card and a card on
-   the Runs page is exactly as big as one on the Characters page. */
 .run-cards > .ch-card, .ch-grid > .ch-card { flex: 0 0 360px; max-width: 100%; min-height: var(--card-h, 360px); }
-/* out of sight: the cards of the other page, drawn only to measure the shared height (app.js syncCardHeight) */
 .card-probe { position: absolute; left: -10000px; top: 0; width: 1900px; visibility: hidden; pointer-events: none; }
 .ch-card .ch-run { flex: none; }
 .run-card { cursor: pointer; }
@@ -1528,39 +1426,32 @@ a.ch-world { color: var(--text); text-decoration: none; }
 a.ch-world:hover { color: var(--gold); }
 a.ch-world small { color: var(--dim); margin-left: 4px; }
 .ch-world.cur { font-weight: 600; }
-/* the world colours from the top of this file, also on the character cards */
 .ch-world.w-losomn { border-color: #a586d8; } .ch-world.w-nerud { border-color: #3fb5c6; } .ch-world.w-yaesha { border-color: #79b56b; }
 .ch-world.w-labyrinth { border-color: #6b98e2; } .ch-world.w-root-earth { border-color: #cf5a6e; }
 .ch-world.done { color: var(--muted); }
 
-/* ---------- tick boxes: the tick is drawn, not a ✓ character, so it sits exactly in the middle ---------- */
 .check { font-size: 0; line-height: 0; padding: 0; }
 .check::after {
   content: ""; width: 5px; height: 10px;
   border: solid currentColor; border-width: 0 2px 2px 0;
-  transform: translate(-0.5px, -2.75px) rotate(45deg); /* the turned tick sits low, this moves it to the middle */
+  transform: translate(-0.5px, -2.75px) rotate(45deg);
 }
 
-/* runs page: drag a card to move it */
 .run-cards > .run-card { cursor: grab; touch-action: none; }
 .run-cards > .run-card.dragging { position: relative; z-index: 10; cursor: grabbing; box-shadow: 0 18px 40px rgba(0, 0, 0, .55); border-color: var(--ch); }
 body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: none; }
 .runs-tip { margin: 10px 0 0; font-size: 13px; text-align: center; }
 .run-cards { position: relative; }
 
-/* run cards: one world per line, in the order you played them */
 .run-card .ch-worlds { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 5px; }
 .run-card .ch-world { margin-right: 0; }
-/* the quest item a way to get an item needs: do you carry it, and where to get it */
 .xt-need { margin-top: 3px; color: var(--muted); font-size: 12.5px; }
 .xt-need.got { color: #8fd694; }
 .xt-need b { color: var(--text); font-weight: 600; }
-/* Prism: which prism the level ups follow */
 .pb-following { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 10px; font-size: 13px; }
 .pb-following > span:first-child { color: var(--muted); }
 .pb-warn { margin: 0 0 12px; padding: 9px 12px; border: 1px solid rgba(239, 154, 108, .5); border-radius: 10px; background: rgba(239, 154, 108, .08); font-size: 13px; line-height: 1.5; }
 .pb-warn .btn { margin-left: 6px; }
-/* the Dranception checklist (Occult Vessel for Anguish), and the gold box when a campaign has every stop */
 .dran { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); font-size: 13px; }
 .dran.ok { border-color: var(--gold); background: var(--gold-soft); box-shadow: 0 0 18px rgba(224, 166, 60, .18); }
 .dran ol { margin: 6px 0; padding-left: 0; list-style: none; display: grid; gap: 3px; }
@@ -1569,10 +1460,8 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .dran li.no > span, .dran li.never > span { color: #ef8a7a; }
 .dran li small { color: var(--dim); }
 .dran p { margin: 4px 0 0; font-size: 12px; }
-/* Anguish lights up when your campaign has every Dran stop */
 .dran-lit .mini-item, .item-row.lit { border: 1px solid var(--gold); border-radius: 10px; background: var(--gold-soft); box-shadow: 0 0 16px rgba(224, 166, 60, .28); }
 .dran-lit { margin: 6px 0 10px; }
-/* events inside a place: on the place's page, and listed (not opened) in the sidebar */
 .route-item.inner { cursor: default; }
 .route-item.inner:hover { background: transparent; }
 .inner-note { margin: 2px 0 12px; padding: 8px 12px; border-left: 3px solid var(--gold); background: var(--gold-soft); border-radius: 6px; font-size: 13px; }
@@ -1582,10 +1471,8 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .inner-head h3 { margin: 6px 0 2px; font-size: 18px; }
 .inner-head p { margin: 2px 0 0; font-size: 13px; }
 .inner-pic { width: 150px; height: 90px; flex: none; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
-/* "First get" when this campaign can't give it to you */
 .need-no { color: #ef9a6c; }
 
-/* what an item needs: have it / this run can give it / it can't */
 .chip.nd.have-it { color: var(--green); border-color: rgba(125, 179, 111, .5); background: var(--green-soft); text-decoration: none; }
 .chip.nd.can { color: var(--blue); border-color: rgba(106, 166, 214, .5); text-decoration: none; }
 .chip.nd.no { color: var(--red); border-color: rgba(199, 80, 63, .55); background: var(--red-soft); text-decoration: none; }
@@ -1594,7 +1481,6 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 #saveLive { cursor: pointer; border-radius: 999px; padding: 2px 8px; }
 #saveLive:hover { color: var(--text); background: var(--panel2); }
 .pill.coop { color: #e9a36a; border-color: rgba(233, 163, 106, .5); }
-/* hunt check: is this run worth playing for your hunt list */
 .hunt-box { margin: 10px 0 14px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel2); font-size: 13px; }
 .hunt-box.f-yes { border-color: rgba(125, 179, 111, .55); background: var(--green-soft); }
 .hunt-box.f-no { border-color: rgba(199, 80, 63, .55); background: var(--red-soft); }
@@ -1611,7 +1497,6 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .hunt-box .hunt-box { margin: 8px 0 0; }
 .pill.hunt-in { color: var(--green); border-color: rgba(125, 179, 111, .5); }
 .hunt-rolls { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; }
-/* Blood Moon in Yaesha, from the game save */
 .moon-line { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line2); background: var(--panel2); font-size: 13px; }
 .moon-line.up { border-color: rgba(199, 80, 63, .6); background: var(--red-soft); }
 .pill.moon-up { color: #ff8a73; border-color: rgba(199, 80, 63, .6); }

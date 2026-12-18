@@ -1,16 +1,13 @@
-# Builds the TEST version of the app on every push to the dev branch.
-# Nobody else gets it: it isn't a release, and the real app never offers it as an update.
-# Get it from the Actions tab: open the run, scroll down to "Artifacts", download RunCompass-Test.
 name: Build the test app
 
 on:
   push:
     branches: [dev]
-  workflow_dispatch: # "Run workflow" button on the Actions tab
+  workflow_dispatch:
 
 concurrency:
   group: test-build-${{ github.ref }}
-  cancel-in-progress: true # a newer push replaces a build that's still running
+  cancel-in-progress: true
 
 jobs:
   test-build:

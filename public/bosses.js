@@ -1,5 +1,4 @@
 "use strict";
-/* Bosses and aberrations: the Bosses tab of the checklist, the line at a place, and which loadout you use where. */
 const BS = window.BOSSES;
 const BS_EL = { shock: "shock", fire: "fire", bleed: "bleed" };
 const bsOf = (id) => BS.bosses.find((b) => b.id === id) || null;
@@ -9,13 +8,11 @@ const bsTags = (b) => [b.weak && `<span class="xt-chip gold">weak to ${BS_EL[b.w
 const bsLoads = () => (P.bossLoads = P.bossLoads || {});
 const bsLoad = (id) => loadouts().find((l) => l.id === bsLoads()[id]) || null;
 const bsButton = (b) => { const l = bsLoad(b.id); return `<button class="btn tiny ghost" data-act="bs-load" data-id="${b.id}" title="See what's best for this boss">${l ? `★ ${esc(l.name)}` : "Loadout"}</button>`; };
-/** Things at a boss's place that you don't have yet. */
 const bsDrops = (b) => visibleItems().filter((it) => !owned(it.id) && !builtInWeapon(it) && it.sources.some((s) => s.loc === b.loc));
 const bsChoice = (b) => [...DB.choice.values()].some((c) => c.locs.includes(b.loc) && c.options.filter((o) => o.gives.length).length > 1);
 
-// ---------------------------------------------------------------- how to fight them, from remnant2.wiki.gg (like the item explanations)
-const BS_WIKI = { kelroth: "The Amalgam Duo" }; // where a boss is on the wiki, if it's not simply its name
-const bsWikiHad = new Map(); // boss id -> Promise of { title, els, spot, fight }
+const BS_WIKI = { kelroth: "The Amalgam Duo" };
+const bsWikiHad = new Map();
 const BS_RES = [["bleed", "bleed_res"], ["fire", "fire_res"], ["shock", "shock_res"], ["acid", "corrosive_res"]];
 function bsWiki(b) {
   if (bsWikiHad.has(b.id)) return bsWikiHad.get(b.id);
@@ -29,22 +26,19 @@ function bsWiki(b) {
     return { title: page.title, els, fight: how && wkHtml(how + (notes ? "\n\n=== Good to know ===\n" + notes : ""), "bs:" + b.id) };
   })();
   bsWikiHad.set(b.id, job);
-  job.catch(() => bsWikiHad.delete(b.id)); // try again next time
+  job.catch(() => bsWikiHad.delete(b.id));
   return job;
 }
-// the wiki's numbers: negative is extra damage, 100 is immune
 const bsEls = (els) => els.map(([n, v]) => v < 0 ? `<span class="xt-chip gold">takes ${-v}% more ${n}</span>` : v >= 100 ? `<span class="xt-chip">immune to ${n}</span>` : `<span class="xt-chip">resists ${v}% ${n}</span>`).join("");
-/** "How to fight", folded. At a place it's filled straight away (for the resistances too); in the Bosses tab when you open it. */
-const bsReady = new Map(); // boss id -> { html, els } once the wiki answered, so a redraw doesn't flash "Getting the fight…" again
+const bsReady = new Map();
 function bsFold(b, now = false) {
   const r = bsReady.get(b.id);
   if (now && !r) bsSoon(b.id);
   return xtFold("bsf-" + b.id, "How to fight", `<div class="wk bs-fight" data-bs-fight="${b.id}" ${r ? `data-done="1"` : ""}>${r ? r.html : `<p class="dim">Getting the fight from the wiki…</p>`}</div>`);
 }
-/** The weak and strong elements: the wiki's numbers when we have them, else what boss-data.js says. */
 const bsElsNow = (b) => { const r = bsReady.get(b.id); return r && r.els.length ? bsEls(r.els) : bsTags(b); };
 const bsWaiting = new Set();
-function bsSoon(id) { // after the page is drawn
+function bsSoon(id) {
   if (!bsWaiting.size) setTimeout(() => { const ids = [...bsWaiting]; bsWaiting.clear(); ids.forEach(bsFill); });
   bsWaiting.add(id);
 }
@@ -64,7 +58,6 @@ async function bsFill(id) {
   for (const el of spots()) if (el.dataset.done !== "1") { el.innerHTML = html; if (w) el.dataset.done = "1"; }
   if (w && w.els.length) for (const el of document.querySelectorAll(`[data-bs-els="${id}"]`)) el.innerHTML = bsEls(w.els);
 }
-// opening "How to fight" in the Bosses tab gets it; "Try again" asks the wiki once more
 document.addEventListener("toggle", (e) => { const k = e.target.dataset && e.target.dataset.xt; if (k && e.target.open && k.startsWith("bsf-")) bsFill(k.slice(4)); }, true);
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act=bs-again]");
@@ -74,7 +67,6 @@ document.addEventListener("click", (e) => {
   bsFill(el.dataset.id);
 });
 
-/** The line at a place in your run: who you meet there. */
 function bsHere(run, locId) {
   const bosses = BS.bosses.filter((b) => b.loc === locId && bsShown(b)), abs = BS.aberrations.filter((a) => a.loc === locId && DB.item.has(a.item));
   return bosses.map((b) => { const drops = bsDrops(b); return `<div class="bs-line bs-here"><span class="bs-mark">☠</span><div><b>${esc(b.name)}</b>${bsDone(b) ? ` <span class="pill" title="This character killed it before">✓ beaten</span>` : ""}${b.spot ? ` <span class="muted">Weak spot: ${esc(b.spot.charAt(0).toLowerCase() + b.spot.slice(1))}</span>` : ""}
@@ -106,10 +98,8 @@ function bsView() {
   return xtHead("bosses", "Bosses", "Where to hit them, what they leave behind and which loadout you use.") + blocks;
 }
 
-// ---------------------------------------------------------------- in the Loadouts tab
 const loBoss = () => bsOf(loSet().boss);
 const bsUseless = () => { const b = loBoss(); return (b && BS.useless[b.immune || b.resist]) || []; };
-/** Bosses you can run into in the run you're looking at. */
 function bsInRun() {
   const run = P.activeRun && getRun(P.activeRun);
   if (!run) return [];

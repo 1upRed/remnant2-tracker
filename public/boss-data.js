@@ -1,6 +1,4 @@
-/* Bosses and aberrations. Weak spots come from the wikis, the aberrations from lib.remnant2.analyzer (MIT licence). */
 window.BOSSES = {
-  // weak / resist / immune: an element. nostatus: status effects do nothing. done: the challenge in the profile that says you killed it once
   bosses: [
     {"id":"nightweaver","name":"The Nightweaver","loc":"tormented-asylum","spot":"Her heart. Break it and she stops summoning spiders, but then that weak spot is gone.","done":"686A7F08-495846E7-1D2225B5-D35817AD"},
     {"id":"faelin","name":"Faelin","loc":"beatific-gallery","spot":"The sword hilt floating behind his head.","done":"4E87628C-4B61F8F0-09E0F988-1D2E0B9A"},
@@ -38,7 +36,6 @@ window.BOSSES = {
     {"id":"annihilation","name":"Annihilation","loc":"blackened-citadel","spot":"The head.","done":"38454571-49A3C942-36466797-0BBF4F34"},
     {"id":"root-nexus-boss","name":"Root Nexus","loc":"root-nexus","spot":"The glowing core."},
   ],
-  // the ones with a place and a mutator of their own
   aberrations: [
     {"name":"The Progeny","loc":"aerary-glyph-door","item":"disengage"},
     {"name":"Firth: The Oathkeeper","loc":"malefic-palace","item":"misfortune"},
@@ -78,9 +75,7 @@ window.BOSSES = {
     {"name":"Inverted Shambler","loc":"crop-lab","item":"repercussion"},
     {"name":"V. Sentinel-23","loc":"stagnant-manufactory","item":"superheated"},
   ],
-  // the ones that can turn up anywhere in a world
   pool: {"losomn":["Arcanum Diviner","Blightspawn","Emberkeeper","Emberwatcher","Flintblade Marauder","Flintblade Prowler","Grimshot","Highborn Stalker","Maleficent Glimmer","Malpractitioner","Mournshot","Scorchslinger","Scorchstrike","Seer of the Veil","Shadowrend Warden","Sliverwing Marauder","Tortured Flame","Vilethorn Brawler","Vilethorn Scrapper"],"yaesha":["Deathsower","Deceitful Augur","Desolate Stalker","Goreglut","Lichwing","Plaguebringer","Ruinweaver","Sorrow Weaver","Squalid Creeper","Talonscythe","Veilstalker","Venomspine","Voidmaw"],"nerud":["Abyssal Dreadnought","Befouled Larva","C.E. Sigma","C.E. Theta","E.D.V.A.","S.D. 0C1","S.D.R. 17","Severed Husk","Soulshrieker","Void Illusion","Voidmite","Wretched Crawler"]},
-  // what makes an element stronger, and what's useless when a boss can't be hurt by it
   helps: { shock: ["shock-device", "grounding-stone"], fire: ["talisman-of-the-sun", "fire-stone"] },
   useless: { fire: ["singed-ring"], bleed: ["ravagers-mark", "abrasive-whetstone"] },
 };

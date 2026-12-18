@@ -1,4 +1,3 @@
-// Prints the part of CHANGELOG.md for one version. Used for the release page and the update card.
 const fs = require("fs");
 const path = require("path");
 

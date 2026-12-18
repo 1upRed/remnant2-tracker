@@ -1,13 +1,10 @@
 "use strict";
-/* Boss Rush: its tab in the checklist, laid out like the game's Boss Rush screen at the World Stone.
-   Which kind you're doing, every boss of your run in order (from the game save), and what the end of a run can give you. */
 const BR = window.BOSSRUSH;
 const brS = () => {
   const s = (P.bossRush = P.bossRush || {});
   s.mode = s.mode || "trial"; s.diff = s.diff || "survivor";
   return s;
 };
-/** The Boss Rush in the save of the character you're looking at: { kind, rounds: [{ code, done }] }, or null. */
 function brLive() {
   if (typeof SV === "undefined" || !SV.worlds || !P.char || P.char === "m") return null;
   const w = SV.worlds.get(chSlot(P.char));
@@ -19,25 +16,18 @@ const brDiff = () => BR.diffs.find((d) => d[0] === brS().diff) || BR.diffs[0];
 const brXp = (m, d) => Math.round((m.xpBoss * m.rounds + m.xpDone) * d[2]);
 const brNum = (n) => (Math.round(n * 10) / 10).toLocaleString("en");
 
-// ---------------------------------------------------------------- pictures from remnant2.wiki.gg, with a mark when there's none
 const brFile = (f) => `https://remnant2.wiki.gg/wiki/Special:FilePath/${encodeURIComponent(f.replace(/ /g, "_"))}`;
 function brPic(file, mark) {
   return `<span class="br-pic"><em>${mark}</em>${file ? `<img src="${brFile(file)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
 }
 const brLootPic = (k) => brPic(BR.loot[k][0], BR.loot[k][1]);
 
-// ---------------------------------------------------------------- rounds and who you meet
-// Boss, Boss, World Boss, over and over. The last round of the long ones is Annihilation.
 const BR_KIND = { boss: ["☠", "Boss"], world: ["♛", "World boss"], last: ["✹", "Annihilation"] };
 const brKind = (m, n) => (m.last && n === m.rounds ? "last" : n % 3 === 0 ? "world" : "boss");
 const brIn = (b) => !BR.notIn.includes(b.id) && bsShown(b);
-/** The boss for the name the game uses in the save. */
 const brBossOf = (code) => bsOf(BR.codes[code] || BR.codes[code.split("_")[0]]) || null;
 const brName = (code, b) => (b ? b.name : code === "FaelinFaerin" ? "Faelin or Faerin" : code.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2"));
 
-// ---------------------------------------------------------------- what the end of a run can give you
-// Rings and amulets: random world drops and the Ward 13 stock you don't have to unlock.
-// Weapons and mods: the ones crafted from what bosses drop, and McCabe's mods for Scrap.
 const BR_SHOP = /^(Random stock from Cass$|Buy from (Reggie|Whispers) in Ward 13)/;
 function brCan(it) {
   if (!it || BR.never.includes(it.id)) return "";
@@ -45,19 +35,17 @@ function brCan(it) {
     return it.sources.some((s) => { const l = DB.loc.get(s.loc); return (l && l.kind === "random") || (BR_SHOP.test(s.how || "") && !/after|once|unlock/i.test(s.how) && !s.steps); }) ? "trinket" : "";
   }
   if (it.type === "weapon" || it.type === "mod") {
-    if (it.sources.some((s) => s.comesWith)) return ""; // comes with its weapon
+    if (it.sources.some((s) => s.comesWith)) return "";
     return it.sources.some((s) => { const l = DB.loc.get(s.loc); return (l && (l.kind === "boss" || l.kind === "world-boss") && s.craft) || /^Buy from Ava McCabe/.test(s.how || ""); }) ? "gear" : "";
   }
   return "";
 }
-/** The line in an item box. */
 function brItemNote(id) {
   const k = brCan(DB.item.get(id));
   if (!k) return "";
   return `<div class="br-note"><span>⚔</span><span>Boss Rush can give you this as a reward at the end of a run${k === "gear" ? ", in Trial by Fire or The Gauntlet" : ""}. It favors things you don't have yet. <a class="lk" data-act="br-open">See Boss Rush</a></span></div>`;
 }
 
-// ---------------------------------------------------------------- the page
 function brView() {
   const live = brLive(), m = brMode(live), d = brDiff();
   return xtHead("bossrush", "Boss Rush", "Boss after boss, with a fight against waves of enemies in between. Free for everyone, no DLC needed: start it at the World Stone in Ward 13, under World Settings.")
@@ -83,7 +71,6 @@ function brLoot(m, d) {
     <p class="dim br-small">Rewards wait for you back in Ward 13. Die halfway and you still get a ring or amulet and a Corrupted Shard for every world boss you beat. The XP comes at the end too, also when you die.</p>`;
 }
 
-/** Every boss of your run, in order, from the game save. Without a save: who can show up. */
 function brLineup(m, live) {
   if (!live) {
     const pool = (kind) => BS.bosses.filter((b) => brIn(b) && b.id !== "annihilation" && (DB.loc.get(b.loc).kind === "world-boss") === (kind === "world"));
@@ -109,7 +96,6 @@ function brLineup(m, live) {
     <div class="br-rounds">${live.rounds.map(row).join("")}</div></section>`;
 }
 
-/** What it can still give you, from what you don't have yet. */
 function brWants(m) {
   const left = visibleItems().filter((it) => !owned(it.id)), all = visibleItems();
   const t = left.filter((it) => brCan(it) === "trinket"), g = left.filter((it) => brCan(it) === "gear");
@@ -122,7 +108,6 @@ function brWants(m) {
     ${g.length ? xtFold("br-g", `Weapons and mods: ${g.length} of ${gAll} still to get${gearOk ? "" : " (not in Triple Threat)"}`, (gearOk ? "" : `<p class="dim">Triple Threat never gives these. Trial by Fire and The Gauntlet do.</p>`) + list(g)) : `<p>✓ You have every weapon and mod it can give.</p>`}</section>`;
 }
 
-// ---------------------------------------------------------------- clicks
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act^=br-]");
   if (!el) return;

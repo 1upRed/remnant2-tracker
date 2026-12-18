@@ -1,9 +1,5 @@
-/* The small stuff: quest items, prisms and achievements. Shown by extras.js.
-   Game ids and names come from lib.remnant2.analyzer by Andrew Savinykh (MIT licence). */
 window.EXTRAS = {
-  // quest items. game: their names in the save, loc: where you find them (null: no fixed place), gives: what they can get you
   quest: [
-    // dreams: caught with the Dreamcatcher from someone sleeping. They're consumables in your inventory, so they stay after a reroll
     {"id":"Dream_Nimue","game":["Consumable_NimuesDream"],"dream":true,"name":"Nimue's Dream","loc":"nimues-retreat","use":"Hit Nimue with the Dreamcatcher while she sleeps. Is she awake? Travel away and back until she sleeps. Use the dream to reach Retreat's Horizon and find Anamy's Echo at the far end.","gives":["crescent-moon"]},
     {"id":"Dream_Huntress","game":["Consumable_HuntersDream"],"dream":true,"name":"Huntress's Dream","loc":"briellas-garden","use":"Don't kill the Huntress when you first meet her. Find her sleeping in Briella's Garden and hit her with the Dreamcatcher. Use the dream to fight her in Briella's Reverie for the Sacred Hunt Feather.","gives":["familiar"]},
     {"id":"Dream_RootWalker","game":["Consumable_RootWalkerDream"],"dream":true,"name":"Walker's Dream","loc":"corrupted-harbor","use":"Near Venom's arena in the Corrupted Harbor lies a dead Root Walker with blue mist over its head. Hit it with the Dreamcatcher. Use the dream to reach the Twilight Vale and beat Bane for the Wooden Shiv.","gives":["invader","supercharger"]},
@@ -138,7 +134,6 @@ window.EXTRAS = {
     {"id":"MeleeDamageMeleeSpeed","name":"Warrior","parts":["MeleeDamage","MeleeAttackSpeed"],"o":48,"r":3,"top":[15,15]},
     {"id":"ModCriticalSkillCritical","name":"Wizard","parts":["ModCriticalChance","SkillCriticalChance"],"o":47,"r":3,"top":[7.5,7.5]},
   ],
-  // the bonuses a prism can roll. o: place in the game's own list, r: rarity, top: what it gives at +10, fid: its relic fragment in the save
   slots: [
     {"id":"CriticalDamage","name":"Critical Damage","frag":"Critical Damage","fid":"CriticalDamage","color":"R","o":1,"r":2,"lo":1,"hi":7.5,"top":10,"unit":"%"},
     {"id":"WeakspotDamage","name":"Weakspot Damage","frag":"Weakspot Damage","fid":"WeakspotDamage","color":"R","o":2,"r":2,"lo":1,"hi":10,"top":15,"unit":"%"},
@@ -186,7 +181,6 @@ window.EXTRAS = {
     {"id":"ConsumableSpeed","name":"Use Speed","frag":"Use Speed","fid":"ConsumableSpeed","color":"Y","o":44,"r":1,"lo":1,"hi":10,"top":15,"unit":"%"},
     {"id":"ConsumableDuration","name":"Consumable Duration","frag":"Consumable Duration","fid":"ConsumableDuration","color":"Y","o":45,"r":1,"lo":2,"hi":15,"top":20,"unit":"%"},
   ],
-  // n: how much you need. loc or item: where to read more
   achievements: [
     {"id":"95D6799E-449077F7-0969C7AB-8CD29A2C","name":"Blue Goddess","text":"Meet Nimue","n":1,"loc":"nimues-retreat"},
     {"id":"F72E913A-47822819-53313CB6-C6581803","name":"Familiar Face","text":"Meet the Flautist","n":1,"loc":"root-nexus"},
@@ -254,7 +248,6 @@ window.EXTRAS = {
     {"id":"4FF54C3D-4E422E31-9C11AD9A-42CC45D9","name":"Master of Technology","text":"Acquire the Warden Archetype","n":1,"item":"warden"},
     {"id":"EDBEEF35-49EB3241-14341B81-D5D92498","name":"Still Not a Janitor","text":"Hear the Custodian's Confession","n":1},
   ],
-  // what you get for finishing the campaign, or with a Hardcore character. award: its name in the profile
   rewards: {
     "realmwalker-set": {"tag":"Campaign","text":"Finish the campaign once","buy":"Whispers","award":"any"},
     "bandit-set": {"tag":"Campaign","text":"Finish the campaign once","buy":"Whispers","award":"any"},
@@ -281,6 +274,5 @@ window.EXTRAS = {
     "drzyr-sniper-sigil": {"tag":"Hardcore","text":"Kill an N'Erud world boss with a Hardcore character","buy":"Reggie","award":"AccountAward_HardcoreNerud"},
     "provisioner-ring": {"tag":"Hardcore","text":"Kill the Labyrinth Sentinel with a Hardcore character","buy":"Reggie","award":"AccountAward_HardcoreLabyrinth"},
   },
-  // the bosses that count for it
   challenges: {"AccountAward_FinishCampaign_Veteran":[["CF080EC5-4624C541-27ED12B3-4266F172","Yaesha world boss"],["EBA4EB4E-452F49A3-527DDC9A-8A784005","Losomn world boss"],["F8E52CFE-4257CD33-40F2DF9B-A062A1EF","N'Erud world boss"],["9EA379FB-416FB280-E03734A8-B0710CA7","Labyrinth Sentinel"],["C387CCC0-49E47FC8-982653A7-AF028280","Annihilation"]],"AccountAward_FinishCampaign_Nightmare":[["85714765-4385A092-269FC387-05F2CEED","Yaesha world boss"],["998893F4-4EDB91C4-062836A3-B96B45EB","Losomn world boss"],["80DC90B3-4E744298-7377EC8A-D200F4D4","N'Erud world boss"],["33CB9FB5-4C17EBD1-74603EB6-DC98C1DA","Labyrinth Sentinel"],["591A3BBD-44DA5522-769D9A83-F7527CA5","Annihilation"]],"AccountAward_FinishCampaign_Apocalypse":[["395BA5BA-494A225A-046D668C-B9514B86","Yaesha world boss"],["632D3390-43FDAC4C-E977EA94-11A6175A","Losomn world boss"],["ADC39805-4881F728-5B706583-409157AA","N'Erud world boss"],["3C213F97-44B0694E-9582EF82-F167080E","Labyrinth Sentinel"],["D7DC551D-4A2A05B4-44B79798-7EDC0A7D","Annihilation"]],"AccountAward_FinishCampaign_Hardcore":[["7D57C8EC-4C12B1A6-72737F90-80703BC3","Yaesha world boss"],["A96B0583-4AF213A8-E2134599-E5907BB1","Losomn world boss"],["C0791D74-4560C013-5609FC9A-C36D397C","N'Erud world boss"],["90C248AE-470530A0-29453DB7-C09E1DCB","Labyrinth Sentinel"],["06099657-48EE26F3-B14160AE-69D540C5","Annihilation"]],"AccountAward_FinishCampaign_Hardcore_Veteran":[["20DB617A-448F41B9-F197B997-F7E835DE","Yaesha world boss"],["D83F4DDB-4C1710D7-A4F02CBE-A1EFCA42","Losomn world boss"],["EF395D15-4B2200BC-3A79C7B0-8F02FE51","N'Erud world boss"],["CAF078B3-4B433782-7F1E9381-8A62BB97","Labyrinth Sentinel"],["14D89A62-43D6EDAB-D9CC37AB-FA537B7B","Annihilation"]]},
 };

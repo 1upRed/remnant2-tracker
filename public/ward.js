@@ -1,7 +1,5 @@
 "use strict";
-/* Ward 13: the hub, as a page of its own. Everything you can get there, by the person who gives it,
-   plus what you can make right now with the materials in your bag (from the game save). */
-const WD_SKIP = new Set(["cass", "aberration-event", "labyrinth"]); // not in Ward 13 itself
+const WD_SKIP = new Set(["cass", "aberration-event", "labyrinth"]);
 const WD_NPCS = [
   ["McCabe", /McCabe/, "Makes weapons from boss materials and sells mods."],
   ["Dwell", /Dwell/, "Corrupted weapons and mutators."],
@@ -16,7 +14,6 @@ const WD_NPCS = [
 ];
 const WD_COMMON = /^(\d|scrap|lumenite|relic dust|.*alloy$|.*iron$)/i;
 
-/** Who gives it: the crafter if there is one, else the first person named. */
 function wdNpc(src) {
   const text = `${src.craft || ""} ${src.how}`;
   if (/McCabe/.test(src.craft || "") || /→\s*McCabe/.test(src.how)) return "McCabe";
@@ -30,9 +27,8 @@ function wdAll() {
   const out = [];
   for (const it of DB.items) {
     if (builtInWeapon(it) || it.sources.every((s) => /unlocked from the start/.test(s.how))) continue;
-    // bought or found in Ward 13, or made there by someone (McCabe, Wallace's engrams, ...) from something you bring
     const src = it.sources.find((s) => (DB.loc.get(s.loc)?.kind === "ward13" && !WD_SKIP.has(s.loc)) || /McCabe|Ward 13/.test(s.craft || ""));
-    if (!src || /^(Starting|Tutorial|Story unlock|Level the)|archetype trait/.test(src.how)) continue; // nothing to go and get
+    if (!src || /^(Starting|Tutorial|Story unlock|Level the)|archetype trait/.test(src.how)) continue;
     out.push({ it, src, npc: wdNpc(src) });
   }
   return (wdHad = out);
@@ -40,7 +36,6 @@ function wdAll() {
 let wdIdsHad = null;
 const wdIds = () => wdIdsHad || (wdIdsHad = new Set(wdAll().map((x) => x.it.id)));
 const wdUnique = (src) => (src.mats || []).map((m) => m.replace(/\s*\(.*?\)/g, "")).filter((m) => !WD_COMMON.test(m.trim()));
-/** True when your bag has every special material it takes (and you have what it needs). */
 function wdReady(x) {
   if (!P.bag || owned(x.it.id) || !dlcOn(x.it)) return false;
   const u = wdUnique(x.src), bag = new Set(P.bag);
@@ -56,7 +51,6 @@ function wdRow({ it, src, npc }, ready) {
       <div class="how">${ready ? `Bring ${wdUnique(src).map((m) => `<b>${esc(m)}</b>`).join(" + ")} to ${esc(npc)}. You have ${wdUnique(src).length > 1 ? "them" : "it"}.` : lk(src.how, it.id)}</div>
       ${needs.length ? `<div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap"><span class="dim" style="font-size:11.5px">Needs</span>${needs.map((n) => needChip(n)).join("")}</div>` : ""}</div></div>`;
 }
-/** Just the "ready to make" list, for the Full screen page when you're back in town. */
 function wdReadyHtml(title = "You can make these now") {
   const r = wdReadyList();
   return r.length ? `<div class="section-title">${title}</div><div class="item-list">${r.map((x) => wdRow(x, true)).join("")}</div>` : "";
@@ -65,7 +59,6 @@ function wdReadyHtml(title = "You can make these now") {
 const wdSlug = (n) => n.toLowerCase().replace(/[^a-z]/g, "");
 const WD_NAMES = () => [...WD_NPCS.map(([n, , blurb]) => [n, blurb]), ["Other", "Unlocks and the rest."]];
 
-/** Ward 13 as a page like a world in your run: people on the left, the one you picked in the middle, what you can do now on the right. */
 function wdView(pick) {
   const all = wdAll().filter((x) => dlcOn(x.it));
   const ready = wdReadyList();

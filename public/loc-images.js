@@ -1,5 +1,3 @@
-// Pictures of places, from remnant2.wiki.gg (https://remnant2.wiki.gg). Each one is a file name there.
-// Places without a picture on wiki.gg simply show none.
 (() => {
   const gg = (f) => "https://remnant2.wiki.gg/images/" + encodeURIComponent(f.replace(/ /g, "_")).replace(/%28/g, "(").replace(/%29/g, ")").replace(/%2C/g, ",");
   window.LOC_IMG = {

@@ -1,5 +1,3 @@
-// Root Earth — the final campaign world (not available in Adventure Mode).
-// Format: see the header of losomn.js.
 const MCCABE = "Ava McCabe, Ward 13";
 const it = (id, name, type, loc, how, extra = {}) => {
   const { src = {}, ...rest } = extra;
@@ -31,14 +29,11 @@ module.exports = {
   choices: [],
 
   items: [
-    // weapons
     it("alpha-omega", "Alpha-Omega", "weapon", "blackened-citadel", "Annihilation → Forgotten Memory", { sub: "Long Gun", src: { mats: ["Forgotten Memory"], craft: MCCABE } }),
     it("hellfire", "Hellfire", "weapon", "ashen-wasteland", "Just before the building with the first checkpoint in the Ashen Wasteland", { sub: "Hand Gun" }),
     it("steel-katana", "Steel Katana", "weapon", "ashen-wasteland", "Secret area (same as the Dendroid Set)", { sub: "Melee" }),
     it("decayed-claws", "Decayed Claws", "weapon", "corrupted-harbor", "Found in the Corrupted Harbor", { sub: "Melee", verify: true }),
-    // armor
     it("dendroid-set", "Dendroid Set", "armor", "ashen-wasteland", "Secret area with the Steel Katana", { img: "Dendroid_Mask.png" }),
-    // rings & amulets (the wiki doesn't say which is which for most; types are best guesses)
     it("reaping-stone", "Reaping Stone", "ring", "ashen-wasteland", "Jump through the secret gap, then go to the end of that area"),
     it("haymakers-ring", "Haymaker's Ring", "ring", "ashen-wasteland", "Found in the Ashen Wasteland"),
     it("zanias-malice", "Zania's Malice", "ring", "ashen-wasteland", "Secret area in the Ashen Wasteland", { verify: true }),
@@ -48,22 +43,17 @@ module.exports = {
     it("flyweights-sting", "Flyweight's Sting", "ring", "corrupted-harbor", "Secret area in the Corrupted Harbor", { verify: true }),
     it("kinetic-cycle-stone", "Kinetic Cycle Stone", "ring", "corrupted-harbor", "Secret area in the Corrupted Harbor", { verify: true }),
     it("probability-cord", "Probability Cord", "ring", "corrupted-harbor", "Secret area in the Corrupted Harbor", { verify: true }),
-    // relics
     it("resonating-heart", "Resonating Heart", "relic", "ashen-wasteland", "Secret passage: from the small checkpoint, turn back and enter the left room"),
     it("decayed-heart", "Decayed Heart", "relic", "corrupted-harbor", "Found in the Corrupted Harbor", { verify: true }),
-    // mods
     it("beta-ray", "Beta Ray", "mod", "blackened-citadel", "Comes with Alpha-Omega", { src: { comesWith: "alpha-omega" } }),
     it("defrag", "Defrag", "mod", "ashen-wasteland", "Cancer → Necrocyte Strand", { src: { mats: ["Necrocyte Strand", "5 Lumenite Crystal", "500 Scrap"], craft: MCCABE } }),
     it("skewer", "Skewer 2.0", "mod", "corrupted-harbor", "Venom → Dread Core", { img: "Skewer.png", src: { mats: ["Dread Core", "5 Lumenite Crystal", "650 Scrap"], craft: MCCABE } }),
-    // mutator & trait
     it("supercharger", "Supercharger", "mutator", "root-earth-random", "Location not confirmed yet", { verify: true }),
     it("handling", "Handling", "trait", "ashen-wasteland", "Found in the Ashen Wasteland", { verify: true }),
-    // archetype
     it("explorer", "Explorer", "archetype", "blackened-citadel", "Defeat Annihilation → Broken Compass", { src: { mats: ["Broken Compass"], craft: "Wallace, Ward 13 (Golden Compass engram)" } }),
   ],
 };
 
-// ---- Added 2026-12-08: items that were still missing ----
 (() => {
   const X = module.exports;
   const add = (id, name, type, loc, how, extra = {}) => {
@@ -75,7 +65,6 @@ module.exports = {
   add("scholar", "Scholar", "trait", "blackened-citadel", "Beat Annihilation (any difficulty, campaign)");
 })();
 
-// ---- Fixes 2026-12-08: picture file names and item types checked against wiki.gg ----
 (() => {
   const X = module.exports;
   const IMG = {"alpha-omega": "Alpha_Omega.png", "skewer": "Skewer_2.0.png"};
@@ -86,21 +75,18 @@ module.exports = {
   }
 })();
 
-// ---- Added 2026-12-08: archetype traits ----
 (() => {
   const X = module.exports;
   const arch = (id) => X.items.find((i) => i.id === id);
   X.items.push({ id: "swiftness", name: "Swiftness", type: "trait", dlc: "base", sources: [{ loc: arch("explorer").sources[0].loc, how: "Explorer archetype trait: active while you play Explorer, usable with any build once Explorer reaches level 10", needs: ["explorer"] }] });
 })();
 
-// Wiki audit 2026-12-08 (wiki.gg): Supercharger is in the Twilight Vale dream
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
   h.move("supercharger", "root-earth-random", { loc: "twilight-vale", how: "Found in the Twilight Vale (Clementine's dream)" });
 })();
 
-// Wiki audit: spots confirmed on remnant2.wiki.gg location pages, so these no longer need the "verify" flag
 (() => {
   const W = module.exports;
   const items = ["hellfire","steel-katana","dendroid-set","resonating-heart","haymakers-ring","zanias-malice","dying-ember","reaping-stone","ankh-of-power","escalation-protocol","flyweights-sting","kinetic-cycle-stone","probability-cord","decayed-claws","decayed-heart","supercharger","chakra","skewer"];
@@ -109,7 +95,6 @@ module.exports = {
   for (const l of W.locations) if (locs.includes(l.id)) delete l.verify;
 })();
 
-// Exact spots, written from the step-by-step pictures on remnant2.wiki.gg (2026-12-15). Most of these only said "found in ..." or "secret area".
 (() => {
   const W = module.exports;
   const HOW = {
@@ -130,8 +115,6 @@ module.exports = {
   for (const it of W.items) if (HOW[it.id]) { it.sources[0].how = HOW[it.id]; delete it.verify; }
 })();
 
-// The Invader comes from Bane in the Twilight Vale here; the Dreamcatcher you need for the dream is from Losomn.
-// (It used to be listed in Losomn at the Nightweaver's Web, so it never showed up in a Root Earth run.)
 (() => {
   const W = module.exports;
   W.items.push({ id: "invader", name: "Invader", type: "archetype", dlc: "base", img: "Invader.png",

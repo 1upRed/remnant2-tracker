@@ -1,13 +1,8 @@
-# The TEST version of the installer. Used by .github/workflows/test-build.yml (pushes to dev).
-# Different name, icon and appId than the real app, so both can be installed side by side
-# and the test version keeps its progress separately (%APPDATA%\Run Compass Test).
 appId: com.red.runcompass.test
 productName: Run Compass (Test)
 electronVersion: 45.6.1
 npmRebuild: false
 extraMetadata:
-  # own internal name = own install folder (AppData\Local\Programs\remnant2-run-compass-test).
-  # Without it, the test installer overwrites the real app, which lives in ...\remnant2-run-compass.
   name: remnant2-run-compass-test
   main: desktop/main.js
   runCompassChannel: test

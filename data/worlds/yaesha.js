@@ -1,13 +1,6 @@
-// Yaesha — Remnant 2 world data
-// Base storylines (The Eternal Empress, The Ravager) + The Forgotten Kingdom DLC.
-// The BASE block below holds the base-game content; the main export adds the DLC.
-// Format: see the header of losomn.js.
-// alsoLocs on a source = those places must ALSO be in your run.
-
 const MCCABE = "Ava McCabe, Ward 13";
 
-// ======================= BASE GAME =======================
-const B = ["empress", "ravager"]; // base storylines
+const B = ["empress", "ravager"];
 const ev = (id, name, blurb, extra = {}) => ({ id, name, kind: "event", storylines: B, blurb, ...extra });
 const it = (id, name, type, loc, how, extra = {}) => ({ id, name, type, dlc: "base", ...extra, sources: [{ loc, how, ...(extra.src || {}) }] });
 const clean = (o) => { delete o.src; return o; };
@@ -80,7 +73,6 @@ const BASE = {
       ] },
   ],
   items: [
-    // weapons
     it("stonebreaker", "Stonebreaker", "weapon", "great-bole", "Kill the Corruptor before it revives the Guardian → Hollow Heart", { sub: "Melee", src: { choice: "c-corruptor:no-revive", mats: ["Hollow Heart"], craft: MCCABE } }),
     it("twisted-arbalest", "Twisted Arbalest", "weapon", "great-bole", "Kill the Corruptor after it revived the Guardian → Twisted Lazurite", { sub: "Long Gun", src: { choice: "c-corruptor:revive", mats: ["Twisted Lazurite"], craft: MCCABE } }),
     it("red-doe-staff", "Red Doe Staff", "weapon", "ravagers-lair", "Heal the Doe before the fight → Doe's Antler", { sub: "Melee", src: { choice: "c-ravager:heal-doe", mats: ["Doe's Antler"], craft: MCCABE } }),
@@ -96,11 +88,9 @@ const BASE = {
     it("sagittarius", "Sagittarius", "weapon", "cathedral-of-omens", "Solve the cathedral puzzle", { sub: "Long Gun" }),
     it("sorrow", "Sorrow", "weapon", "meidres-sorrow", "Trade the Tear of Kaeula to Meidre", { sub: "Hand Gun", src: { needs: ["tear-of-kaeula"], consumes: ["tear-of-kaeula"] } }),
     it("blade-of-gul", "Blade of Gul", "weapon", "bloodmoon-altar", "Craft at the Bloodmoon Altar with Blood Moon Essence", { sub: "Melee", src: { mats: ["Blood Moon Essence"], craft: "Bloodmoon Altar" } }),
-    // armor
     it("knotted-set", "Knotted Set", "armor", "bloodmoon-altar", "Craft at the Bloodmoon Altar", { img: "Knotted_Helm.png", src: { mats: ["Blood Moon Essence"], craft: "Bloodmoon Altar" } }),
     it("red-widow-set", "Red Widow Set", "armor", "the-lament", "Found in The Lament", { img: "Red_Widow_Headdress.png" }),
     it("lodestone-crown", "Lodestone Crown", "armor", "the-lament", "Hidden in The Lament"),
-    // rings
     it("band-band", "Band Band", "ring", "wind-tower", "Co-op puzzle at the Wind Tower", { coop: true }),
     it("blood-tinged-ring", "Blood Tinged Ring", "ring", "the-lament", "Consort's Puzzle"),
     it("frivolous-band", "Frivolous Band", "ring", "forbidden-grove", "From Bedel of the Vaunnt", { verify: true }),
@@ -113,7 +103,6 @@ const BASE = {
     it("tempest-conduit", "Tempest Conduit", "ring", "endairas-end", "Found in Endaira's End"),
     it("tomb-dwellers-ring", "Tomb Dweller's Ring", "ring", "collapsed-tomb", "Collapsed Tomb event"),
     it("zohees-ring", "Zohee's Ring", "ring", "great-bole", "Kill the Corruptor after completing the Arrest event", { verify: true }),
-    // amulets
     it("archers-crest", "Archer's Crest", "amulet", "endairas-end", "Injectable event in Endaira's End"),
     it("berserkers-crest", "Berserker's Crest", "amulet", "the-coffin", "The Coffin event"),
     it("blood-jewel", "Blood Jewel", "amulet", "lost-temple", "Found in the Lost Temple"),
@@ -138,11 +127,9 @@ const BASE = {
     it("talisman-of-the-sun", "Talisman of the Sun", "amulet", "altar-of-the-sun", "Altar of the Sun event"),
     it("tear-of-kaeula", "Tear of Kaeula", "amulet", "kaeulas-rest", "Found in Kaeula's Rest"),
     it("wind-hollow-circlet", "Wind Hollow Circlet", "amulet", "wind-tower", "Wind Tower event"),
-    // relics
     it("blooming-heart", "Blooming Heart", "relic", "tower-puzzle", "Yaesha Tower Puzzle"),
     it("lifeless-heart", "Lifeless Heart", "relic", "forbidden-grove", "Wear Ravager's Mark at the Doe statue → Fruit of Death, then eat it", { src: { needs: ["ravagers-mark"], choice: "c-ravager:kill-doe-first", mats: ["Fruit of Death"] } }),
     it("pulsing-heart", "Pulsing Heart", "relic", "endairas-end", "Illusion wall after the puzzle"),
-    // mutators
     it("bandit", "Bandit", "mutator", "forgotten-field", "Weald Stalker & Gnarled Archer"),
     it("bulletweaver", "Bulletweaver", "mutator", "endairas-end", "Dropped by Atrophy"),
     it("extender", "Extender", "mutator", "the-chimney", "Dropped by Rot"),
@@ -151,7 +138,6 @@ const BASE = {
     it("overdrive", "Overdrive", "mutator", "the-lament", "Dropped by Wither"),
     it("reinvigorate", "Reinvigorate", "mutator", "forgotten-field", "Dropped by Defiler"),
     it("vampire-blade", "Vampire Blade", "mutator", "endairas-end", "Dropped by Fester"),
-    // mods
     it("faultline", "Faultline", "mod", "great-bole", "Comes with Stonebreaker", { src: { comesWith: "stonebreaker", choice: "c-corruptor:no-revive" } }),
     it("guardians-call", "Guardian's Call", "mod", "great-bole", "Comes with Twisted Arbalest", { src: { comesWith: "twisted-arbalest", choice: "c-corruptor:revive" } }),
     it("lifeline", "Lifeline", "mod", "ravagers-lair", "Comes with the Red Doe Staff", { src: { comesWith: "red-doe-staff", choice: "c-ravager:heal-doe" } }),
@@ -166,21 +152,16 @@ const BASE = {
     it("rootlash", "Rootlash", "mod", "kaeulas-rest", "Kaeula's Shadow → Twilight Dactylus", { src: { mats: ["Twilight Dactylus"], craft: MCCABE } }),
     it("soulbinder", "Soulbinder", "mod", "the-chimney", "Heart Seed", { src: { mats: ["Heart Seed"], craft: MCCABE } }),
     it("tremor", "Tremor", "mod", "nameless-nest", "Mother Mind → Cordyceps Gland", { src: { mats: ["Cordyceps Gland", "5 Lumenite Crystal", "650 Scrap"], craft: MCCABE } }),
-    // traits
     it("rugged", "Rugged", "trait", "forgotten-field", "From Laemir"),
     it("bloodstream", "Bloodstream", "trait", "meidres-sorrow", "Meidre's Sorrow", { verify: true }),
     it("barkskin", "Barkskin", "trait", "meidres-sorrow", "Meidre's Sorrow", { verify: true }),
     it("blood-bond", "Blood Bond", "trait", "root-nexus", "Destroy the Root Nexus"),
-    // archetype
     it("summoner", "Summoner", "archetype", "bloodmoon-altar", "Craft the Faded Grimoire at a Bloodmoon Altar", { src: { mats: ["15 Blood Moon Essence", "5 Lumenite Crystal", "1500 Scrap"], craft: "Bloodmoon Altar → Wallace (engram)",
       steps: ["Find a Bloodmoon Altar in a Yaesha forest area.", "During a blood moon, shoot the purple orbs (Root Wisps) in the sky for Blood Moon Essence.", "Craft the Faded Grimoire at the altar.", "Hand it to Wallace in Ward 13."] } }),
-    // random drops (types for a few may be off, the wiki lists them together)
     ...["Brawler's Pride", "Celerity Stone", "Guardian's Ring", "Heart of the Wolf", "Ring of the Forest Spirit", "Sagestone", "Scavenger's Bauble", "Soul Link", "Spirit Stone", "Stalker's Brand", "Stone of Balance", "Vengeance Idol", "Vestige of Power", "Wax Sealed Ring"].map((name) =>
       it(name.toLowerCase().replace(/'/g, "").replace(/ /g, "-"), name, /Idol|Brand|Bauble|Heart of/.test(name) ? "amulet" : "ring", "yaesha-random", "Random world drop in Yaesha", { verify: /Idol|Brand|Bauble|Heart of|Stone|Sagestone|Soul Link|Vestige/.test(name) })),
   ].map(clean),
 };
-
-// ======================= EXPORT (base + DLC) =======================
 
 module.exports = {
   world: {
@@ -240,7 +221,7 @@ module.exports = {
     },
     {
       id: "c-soulstone", locs: ["infested-abyss", "labyrinth"], title: "What to do with the Profane Soul Stone", verify: true,
-      after: "profane-soul-stone", // only a choice once you have it
+      after: "profane-soul-stone",
       blurb: "Both conversions transform the amulet.",
       options: [
         { id: "keep", label: "Keep it", gives: ["profane-soul-stone"], text: "Stays a Profane Soul Stone." },
@@ -315,7 +296,6 @@ module.exports = {
   ],
   items: [
     ...BASE.items,
-    // ---------------- weapons
     { id: "monolith", name: "Monolith", type: "weapon", sub: "Long Gun", dlc: "tfk",
       sources: [{ loc: "bloodless-throne", how: "Offer the Fractured Chalice and defeat Lydusa → Eye of Lydusa", choice: "c-lydusa:throne", mats: ["Eye of Lydusa", "7 Lumenite Crystal", "1000 Scrap"], craft: MCCABE }] },
     { id: "mirage", name: "Mirage", type: "weapon", sub: "Melee", dlc: "tfk",
@@ -335,7 +315,6 @@ module.exports = {
     { id: "shovel", name: "Shovel", type: "weapon", sub: "Melee", dlc: "tfk", verify: true,
       sources: [{ loc: "yaesha-ward13", how: "Broken Compass (Annihilation) → Brabus makes the Golden Compass, then sells the Shovel", mats: ["Broken Compass", "Golden Compass"], craft: "Brabus, Ward 13" }] },
 
-    // ---------------- armor
     { id: "disciple-set", name: "Disciple Set", type: "armor", dlc: "tfk", img: "Disciple_Headpiece.png",
       sources: [{ loc: "ancient-canopy", how: "Body at the far end of the sand arrow-trap tunnel, below the rotating statue", steps: ["Beat the area boss and lower the statue staircase.", "Take the elevator to the lowest level.", "Go through the sand-filled arrow-trap tunnel. The set is on a body at the end."] }] },
     { id: "battle-set", name: "Battle Set", type: "armor", dlc: "tfk", img: "Battle_Helmet.png",
@@ -344,7 +323,6 @@ module.exports = {
       sources: [{ loc: "goddess-rest", how: "Defeat the Bloodless Heir. The crown lies in front of the statue at the end of the temple" }] },
     { id: "mudtooths-hat", name: "Mudtooth's Hat", type: "armor", dlc: "tfk", sources: [{ loc: "yaesha-ward13", how: "Exhaust all of Mudtooth's new dialogue in Ward 13" }] },
     
-    // ---------------- rings
     { id: "bloodless-kings-vow", name: "Bloodless King's Vow", type: "ring", dlc: "tfk", verify: true, sources: [{ loc: "goddess-rest", how: "Altar surrounded by water behind a hidden wall in the king's castle (some guides say: Bloodless Heir drop)" }] },
     { id: "burden-of-the-mason", name: "Burden of the Mason", type: "ring", dlc: "tfk", sources: [{ loc: "luminous-vale", how: "Hidden room in the mural temple; look for an opening in an elevator shaft" }] },
     { id: "burden-of-the-mesmer", name: "Burden of the Mesmer", type: "ring", dlc: "tfk", sources: [{ loc: "ancient-canopy", how: "Buy from Walt: 100,000 Scrap, or 1,000 after finishing the DLC" }] },
@@ -359,13 +337,11 @@ module.exports = {
     { id: "tear-of-lydusa", name: "Tear of Lydusa", type: "ring", dlc: "tfk", verify: true, sources: [{ loc: "bloodless-throne", how: "Lydusa's chamber, after defeating her" }] },
     { id: "thalos-eyelet", name: "Thalos Eyelet", type: "ring", dlc: "tfk", sources: [{ loc: "luminous-vale", how: "Random ground loot in the Luminous Vale" }] },
     { id: "token-of-favor", name: "Token of Favor", type: "ring", dlc: "tfk", sources: [{ loc: "deserted-atelier", how: "Hidden path next to a deer statue" }] },
-    // Listed for the DLC by the wiki, source not confirmed:
     ...["Black Spinel", "Closed Loop", "Conjurer's Circle", "Dark Sea Armada Crest", "Floodlit Diamond", "Gul Signet", "Kolket Eyelet", "Leaking Gemstone", "Sealed Resin Loop"].map((name) => ({
       id: name.toLowerCase().replace(/'/g, "").replace(/ /g, "-"), name, type: "ring", dlc: "tfk", verify: true,
       sources: [{ loc: "yaesha-random", how: "Probably a random world drop. Source not confirmed yet" }],
     })),
 
-    // ---------------- amulets
     { id: "echo-of-the-forest", name: "Echo of the Forest", type: "amulet", dlc: "tfk", sources: [{ loc: "luminous-vale", how: "Collect all 3 Trinity Mementos and bring them to Dwell", mats: ["3 Trinity Mementos"], craft: "Dwell, Ward 13" }] },
     { id: "cervine-keepsake", name: "Cervine Keepsake", type: "amulet", dlc: "tfk", sources: [{ loc: "doe-sanctuary", how: "Under the Protector of the Grove statue, while wearing the Red Doe Sigil", needs: ["red-doe-sigil"] }] },
     { id: "moon-stone", name: "Moon Stone", type: "amulet", dlc: "tfk", sources: [{ loc: "earthen-coliseum", how: "After the Moon Tile puzzle, drop down to a specific spot" }] },
@@ -381,11 +357,9 @@ module.exports = {
     { id: "empowering-loop", name: "Empowering Loop", type: "ring", dlc: "tdh", sources: [{ loc: "yaesha-random", how: "Random world drop in Yaesha (added with The Dark Horizon)" }] },
     { id: "canine-keepsake", name: "Canine Keepsake", type: "amulet", dlc: "tdh", sources: [{ loc: "yaesha-random", how: "Random world drop in Yaesha (added with The Dark Horizon)" }] },
 
-    // ---------------- relics
     { id: "bloodless-heart", name: "Bloodless Heart", type: "relic", dlc: "tfk", sources: [{ loc: "goddess-rest", how: "On the large golden decoration in the king's room" }] },
     { id: "profane-heart", name: "Profane Heart", type: "relic", dlc: "tfk", sources: [{ loc: "infested-abyss", how: "Refuse the Keeper's cleansing and bring the Profane Soul Stone back to the Root", needs: ["profane-soul-stone"], consumes: ["profane-soul-stone"], choice: "c-soulstone:root" }] },
 
-    // ---------------- mutators
     { id: "near-sighted", name: "Near-Sighted", type: "mutator", dlc: "tfk", sources: [{ loc: "infested-abyss", how: "Refuse the Emissary and defeat it", choice: "c-emissary:fight" }] },
     { id: "far-sighted", name: "Far-Sighted", type: "mutator", dlc: "tfk", sources: [{ loc: "luminous-vale", how: "Defeat the Stonewing Lurker (shoot it once to start the fight)" }] },
     { id: "thousand-cuts", name: "Thousand Cuts", type: "mutator", dlc: "tfk", sources: [{ loc: "doe-sanctuary", how: "Dropped by the Protector of the Grove" }] },
@@ -396,7 +370,6 @@ module.exports = {
       sources: [{ loc: "yaesha-random", how: "Source not confirmed yet (boss/aberration drop or Dwell). Check the wiki" }],
     })),
 
-    // ---------------- mods
     { id: "sandstorm", name: "Sandstorm", type: "mod", dlc: "tfk", sources: [{ loc: "bloodless-throne", how: "Comes with Monolith", comesWith: "monolith", choice: "c-lydusa:throne" }] },
     { id: "cyclone", name: "Cyclone", type: "mod", dlc: "tfk", sources: [{ loc: "goddess-rest", how: "Comes with Mirage", comesWith: "mirage", choice: "c-lydusa:goddess", alsoLocs: ["bloodless-throne"] }] },
     { id: "deadwood", name: "Deadwood", type: "mod", dlc: "tfk", sources: [{ loc: "ancient-canopy", how: "Comes with Thorn", comesWith: "thorn", choice: "c-kuri:leave" }] },
@@ -405,7 +378,6 @@ module.exports = {
     { id: "heatwave", name: "Heatwave", type: "mod", dlc: "tfk", sources: [{ loc: "deserted-atelier", how: "Cinderclad Monolith → Forge Ember", mats: ["Forge Ember", "5 Lumenite Crystal", "650 Scrap"], craft: MCCABE }] },
     { id: "flying-bomb-trap", name: "Flying Bomb Trap", type: "mod", dlc: "tfk", sources: [{ loc: "proving-grounds", how: "Finish the 5th room, take the Ceramic Flask from the altar", mats: ["Ceramic Flask"], craft: MCCABE }] },
 
-    // ---------------- traits & archetype
     { id: "invoker", name: "Invoker", type: "archetype", dlc: "tfk",
       sources: [{ loc: "ancient-canopy", how: "Sink in the quicksand of the arrow-trap room → Old Flute (needs Lydusa's curse)", mats: ["Old Flute", "5 Lumenite Crystal"], craft: "Wallace, Ward 13 (Spirit Flute engram)",
         steps: ["Progress until Lydusa curses you.", "In the Ancient Canopy, lower the statue and take the lift down to the sand arrow-trap room.", "Stand in the quicksand and let it pull you under (takes a few minutes).", "You wake up in a secret room: take the Old Flute from the altar.", "Bring it to Wallace for the Spirit Flute."] }] },
@@ -413,7 +385,6 @@ module.exports = {
   ],
 };
 
-// ---- Added 2026-12-08: items that were still missing ----
 (() => {
   const X = module.exports;
   const add = (id, name, type, loc, how, extra = {}) => {
@@ -432,7 +403,6 @@ module.exports = {
   add("starfall", "Starfall", "mod", "cathedral-of-omens", "Comes with the Sagittarius", { src: { comesWith: "sagittarius" } });
 })();
 
-// ---- Fixes 2026-12-08: picture file names and item types checked against wiki.gg ----
 (() => {
   const X = module.exports;
   const IMG = {"burden-of-the-rebel": "Burden_Of_The_Rebel.png", "burden-of-the-follower": "Burden_Of_The_Follower.png", "heart-of-the-wolf": "Heart_Of_The_Wolf.png"};
@@ -444,14 +414,12 @@ module.exports = {
   X.items.push({ id: "polygun-mod", name: "Polygun (mod)", type: "mod", dlc: "tfk", img: "Polygun.png", sources: [{ loc: X.items.find((i) => i.id === "polygun").sources[0].loc, how: "Comes with the Polygun", comesWith: "polygun" }] });
 })();
 
-// ---- Added 2026-12-08: archetype traits ----
 (() => {
   const X = module.exports;
   const arch = (id) => X.items.find((i) => i.id === id);
   X.items.push({ id: "regrowth", name: "Regrowth", type: "trait", dlc: "base", sources: [{ loc: arch("summoner").sources[0].loc, how: "Summoner archetype trait: active while you play Summoner, usable with any build once Summoner reaches level 10", needs: ["summoner"] }] });
 })();
 
-// ---- Added 2026-12-08: dungeons and events without items (so you can log them in a run) ----
 module.exports.locations.push(
   { id: "dappled-glade", name: "The Dappled Glade", kind: "event", storylines: ["empress", "ravager"], blurb: "Random field spot. Meidre's glowing tree." },
   { id: "hall-of-rain", name: "Hall of Rain", kind: "event", storylines: ["empress", "ravager"], blurb: "Yaesha event." },
@@ -460,7 +428,6 @@ module.exports.locations.push(
   { id: "lydusas-temple", name: "Lydusa's Temple", kind: "special", dlc: "tfk", within: "goddess-rest", storylines: ["tfk"], blurb: "Forgotten Kingdom story location." },
 );
 
-// ---- Added 2026-12-08: "what you'll see" so you can recognise events (paraphrased from Fextralife) ----
 (() => {
   const LOOK = {
     "altar-of-the-sun": "A root bridge with a ledge at each end and a big ruin in the distance. Jumping sections guarded by Root Flyers.",
@@ -481,12 +448,10 @@ module.exports.locations.push(
   for (const l of module.exports.locations) if (LOOK[l.id]) l.look = LOOK[l.id];
 })();
 
-// ---- Fix 2026-12-08: DLC dungeons and events also roll in the base storylines (once you own the DLC) ----
 for (const l of module.exports.locations)
   if (["infested-abyss", "proving-grounds", "doe-sanctuary", "treasure-room"].includes(l.id))
     for (const s of ["empress", "ravager"]) if (!l.storylines.includes(s)) l.storylines.push(s);
 
-// Added 2026-12-08: Blood Moon items aren't guaranteed (checked on Fextralife)
 (() => {
   const W = module.exports;
   const text = "Needs a Blood Moon. It only happens some of the time in Yaesha, and even then the door doesn't always open.";
@@ -497,14 +462,11 @@ for (const l of module.exports.locations)
   if (tof && !tof.sources.some((s) => s.loc === "doe-sanctuary")) tof.sources.push({ loc: "doe-sanctuary", how: "Fextralife: found at the Doe Sanctuary random event" });
 })();
 
-// ---------------------------------------------------------------------------
-// Wiki audit 2026-12-08: checked against remnant2.wiki.gg and remnant2.wiki.fextralife.com.
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
   h.story0("empress", { aka: ["The Empress"], start: "red-throne", zones: ["red-throne", "withering-weald", "far-woods", "widows-court", "great-bole"] });
 
-  // names
   h.set("far-woods", { name: "The Far Woods" });
   h.set("widows-court", { name: "The Widow's Court" });
   h.aka("withering-weald", "The Withering Weald");
@@ -524,24 +486,19 @@ for (const l of module.exports.locations)
   h.aka("root-nexus", "Root Nexus (Jungles)");
   h.aka("the-lament", "Consort's Puzzle");
 
-  // Meidra (both wikis spell it with an a) lives in the Dappled Glade: one place, not two
   h.set("meidres-sorrow", { name: "Meidra's Sorrow", aka: ["The Dappled Glade", "Dappled Glade", "Meidre's Sorrow"], blurb: "Jungle overworld event: Meidra's glowing tree. She asks five questions and trades for the Tear of Kaeula." });
   h.merge("dappled-glade", "meidres-sorrow");
   for (const it of W.items) for (const s of it.sources) { s.how = s.how.replace(/Meidre/g, "Meidra"); if (s.steps) s.steps = s.steps.map((x) => x.replace(/Meidre/g, "Meidra")); }
-  // Collapsed Crypt was a duplicate of the Collapsed Tomb (wiki.gg: Hidden Crypt); Hall of Rain isn't on either wiki
   h.merge("collapsed-crypt", "collapsed-tomb");
   h.merge("hall-of-rain", "collapsed-tomb");
 
-  // the Lost Temple is the fixed second half of the Forbidden Grove (Ravager), with its own world stone; the Water Harp is in it
   h.set("lost-temple", { name: "The Lost Temple", kind: "special", within: "forbidden-grove", storylines: ["ravager"], blurb: "Main path of the Forbidden Grove: temple with a World Stone and the Water Harp." });
   h.set("water-harp", { name: "Water Harp", aka: ["Musician's Terrace", "Music Box puzzle"], kind: "special", within: "lost-temple", storylines: ["ravager"] });
   h.move("blood-jewel", "lost-temple", { how: "Climb down the ladder next to the World Stone in the Lost Temple" });
   h.stones("lost-temple", "The Lost Temple");
   h.stones("red-throne", "The Red Throne");
-  // the Arrest event is in the Red Throne
   h.set("arrest", { kind: "special", within: "red-throne", storylines: ["empress"] });
 
-  // rewards that sit in an injectable, not in the dungeon around it
   h.move("bandit", "forgotten-field", { loc: "root-raiders", how: "Dropped by the Aberrations The Weald Stalker and The Gnarled Archer at the bottom of the ruin" });
   h.move("extender", "the-chimney", { loc: "the-coffin", how: "Dropped by the Aberration Rot, up the stairs after the flooded chamber" });
   h.move("bulletweaver", "endairas-end", { loc: "hidden-library", how: "Dropped by the Aberration Atrophy, through the hole in the left niche" });
@@ -555,23 +512,17 @@ for (const l of module.exports.locations)
   h.move("mark-of-the-destroyer", "earthen-coliseum", { loc: "phases-of-the-moon", how: "Walk the tiles from the blank one: left, forward, right, forward, right, back, right, back" });
   h.move("moon-stone", "earthen-coliseum", { loc: "phases-of-the-moon", how: "Secret room below the tiles: left, forward, forward, left, then forward again" });
 
-  // fixed vs random dungeons (wiki.gg): The Chimney and The Lament are side dungeons;
-  // Deserted Atelier, Earthen Coliseum and Goddess's Rest are random DLC dungeons that also roll in the base storylines
   h.set("the-chimney", { kind: "side" });
   h.set("the-lament", { kind: "side" });
   h.set("deserted-atelier", { kind: "boss", storylines: ["empress", "ravager", "tfk"] });
   h.set("earthen-coliseum", { kind: "boss", storylines: ["empress", "ravager", "tfk"] });
   h.set("goddess-rest", { kind: "side", storylines: ["empress", "ravager", "tfk"] });
   h.story0("tfk", { zones: ["ancient-canopy", "luminous-vale", "bloodless-throne"] });
-  // base dungeons that also roll in the Ancient Canopy / Luminous Vale
   h.story(["cathedral-of-omens", "endairas-end", "forgotten-field", "imperial-gardens", "kaeulas-rest", "the-chimney", "expanding-glade", "the-lament", "nameless-nest", "twisted-chantry"], "tfk");
-  // their injectables follow them
   h.story(["altar-of-the-sun", "tower-puzzle", "root-raiders", "living-stone", "collapsed-tomb", "the-coffin", "the-waterfall", "hidden-library", "wind-tower"], "tfk");
-  // Pillar Hall / Treasure Room needs The Forgotten Kingdom DLC
   h.set("treasure-room", { dlc: "tfk" });
 })();
 
-// Wiki audit, part 2: items the site had as "source not confirmed" (wiki.gg location pages)
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
@@ -582,7 +533,6 @@ for (const l of module.exports.locations)
   h.move("searing-wounds", "yaesha-random", { loc: "goddess-rest", how: "Dropped by the Aberration The Bloodless Heir (it also gives the Bloodless King's Vow)" });
 })();
 
-// Wiki audit: spots confirmed on remnant2.wiki.gg location pages, so these no longer need the "verify" flag
 (() => {
   const W = module.exports;
   const items = ["full-moon-circlet","crossbow","edge-of-the-forest","momentum","ravagers-mark","feral-judgement","red-doe-staff","merciless","barkskin","bloodstream","sorrow","tear-of-kaeula","worn-dog-tags","rally-band","burden-of-the-mason","far-sighted","reinvigorate","necklace-of-supremacy","laemir-censer","rugged","overdrive","red-widow-set","lodestone-crown","ring-of-diversion","blood-tinged-ring","bolt-driver","rebellion-spear","lodestone-ring","frivolous-band","blood-jewel","twisted-arbalest","stonebreaker","downward-spiral","hallowed-egg","blood-bond","stoneshapers-chisel","trinity-crossbow","disciple-set","pressure-point","matriarchs-insignia","ghost-shell","burden-of-the-rebel","red-doe-sigil","seal-of-the-empress","fords-scattergun","royal-broadsword","kuri-kuri-charm","profane-soul-stone","crystal-staff","conjurers-circle","profane-heart","near-sighted","flying-bomb-trap","floodlit-diamond","gladiator","dark-sea-armada-crest","battle-set","captains-insignia","endairas-endless-loop","tempest-conduit","pulsing-heart","krell-axe","vampire-blade","sagittarius","ring-of-omens","bloodless-crown","bloodless-kings-vow","bloodless-heart","searing-wounds","monolith","tear-of-lydusa","berserkers-crest","extender","tomb-dwellers-ring","necklace-of-flowing-life","lithic-signet","token-of-favor","cervine-keepsake","thousand-cuts","mark-of-the-destroyer","moon-stone","hardened-coil","bandit","talisman-of-the-sun","ring-of-spirits","pan-war-band","burden-of-the-follower","bulletweaver","slayers-crest","blooming-heart","band-band","wind-hollow-circlet","archers-crest"];
@@ -594,8 +544,6 @@ for (const l of module.exports.locations)
   h.set("lost-temple", { kind: "area", verify: undefined });
   for (const id of ["water-harp", "arrest"]) h.set(id, { kind: "fixed-event" }); })();
 
-// ---------------------------------------------------------------------------
-// Puzzle answers, checked on both wikis (2026-12-08). images: "gg:<file>" = remnant2.wiki.gg picture.
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
@@ -744,7 +692,6 @@ for (const l of module.exports.locations)
     images: ["gg:Shrine of the Doe 02.jpg", "gg:Shrine of the Doe 04.jpg", "gg:Shrine of the Doe 05.jpg"] });
 })();
 
-// Pictures for the Island Jump door, with what each one shows.
 (() => {
   const p = module.exports.puzzles.find((x) => x.id === "p-island");
   p.images = [
@@ -754,7 +701,6 @@ for (const l of module.exports.locations)
   ];
 })();
 
-// Puzzle pictures in the order of the steps, each with what it shows. Checked against remnant2.wiki.gg and Fextralife (Dec 2026).
 (() => {
   const X = module.exports;
   const set = (id, steps, pics) => { const p = X.puzzles.find((z) => z.id === id); if (steps) p.steps = steps; p.images = pics.map(([f, c]) => `gg:${f}|${c}`); };

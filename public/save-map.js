@@ -1,15 +1,10 @@
-/* What the game calls things in its save files -> what Run Compass calls them.
-   Game names come from lib.remnant2.analyzer by Andrew Savinykh (MIT licence).
-   Something not recognised after a game update? Add it here. Item names are in lower case. */
 (function (root) {
   const map = {
-  // the storyline of a world
   stories: {
     "Quest_Story_AllFather":"imposter", "Quest_Story_Asylum":"asylum", "Quest_Story_OneTrueKing":"otk", "Quest_Story_TheCore":"alepsis",
     "Quest_Story_IAmLegend":"talratha", "Quest_Story_DLC3":"tdh", "Quest_Story_Empress":"empress", "Quest_Story_Ravager":"ravager", "Quest_Story_DLC2":"tfk",
     "Quest_Story_Labyrinth":"labyrinth-run",
   },
-  // events and dungeons. Dungeons that have their own name in the save ("The Hatchery") don't need a line here
   events: {
     "Quest_Injectable_FieryGraveyard":["burnt-tree"], "Quest_Injectable_Oink":["grime-crawler-event"], "Quest_Injectable_BurningCity_Rookery":["rookery"],
     "Quest_Injectable_Crypt_LivingStone":["living-stone"], "Quest_Injectable_Crypt_Sarcophagus":["the-coffin"], "Quest_Injectable_CryptHidden":["collapsed-tomb"],
@@ -33,21 +28,15 @@
     "Quest_OverworldPOI_TheHunter":["briellas-garden"], "Quest_Event_Bloodmoon":["bloodmoon-altar"], "Quest_SideD_Extraction":["dark-conduit","supply-ship"],
     "Quest_Miniboss_Harvester":["reaper-fight"], "Quest_Miniboss_Amalgam":["kelroth-fight"],
   },
-  // a finished boss fight that tells which choice you made: [choice, option]
   choices: { "Quest_Boss_Faelin":["c-imposter","faelin"], "Quest_Boss_Faerlin":["c-imposter","faerin"] },
-  // choices the game notes on the event itself, so they're known the moment they happen: [event, { note: value, ... }, choice, option]
   choiceNotes: [
-    // not { Flawless: 0 } for "caught": a clean first try that gave Burden of the Protector still had Flawless 0 (Red's save, Dec 2026).
-    // Whether you got the ring is read from what you picked up instead (svGuess).
     ["Quest_Injectable_SecurityDrone_DLC", { IsChallengeComplete: 1, Flawless: 1 }, "c-stealth", "clean"],
     ["Quest_SideD_FaeCouncil", { Council1AccuseCorrectly: 1 }, "c-council", "present"],
     ["Quest_SideD_FaeCouncil", { Council2AccuseCorrectly: 1 }, "c-council", "present"],
     ["Quest_SideD_FaeCouncil", { Council3AccuseCorrectly: 1 }, "c-council", "present"],
-    ["Quest_SideD_FaeCouncil", { CouncilDead: 1, Council1AccuseCorrectly: 0, Council2AccuseCorrectly: 0, Council3AccuseCorrectly: 0 }, "c-council", "keep"], // fought them: the dagger wasn't used
+    ["Quest_SideD_FaeCouncil", { CouncilDead: 1, Council1AccuseCorrectly: 0, Council2AccuseCorrectly: 0, Council3AccuseCorrectly: 0 }, "c-council", "keep"],
   ],
-  // nothing to collect in Run Compass: not worth a warning
   ignore: ["Quest_Injectable_OverworldFog"],
-  // rings and amulets that lie in one fixed spot per area, rolled with the world
   worldDrops: [
     "a-taerii-booster", "alchemy-stone", "beads-of-the-valorous", "birthright-of-the-lost", "black-spinel", "booster-ring", "brawlers-pride", "brewmasters-cork",
     "canine-keepsake", "celerity-stone", "chains-of-amplification", "closed-loop", "conservation-seal", "crisis-core", "deep-pocket-ring", "defensive-action-loop",
@@ -61,7 +50,6 @@
     "stream-coupler", "targeting-jewel", "thalos-eyelet", "tolerance-band", "transient-cord", "vacuum-seal", "vengeance-idol", "vestige-of-power", "wax-sealed-ring",
     "weightless-weight", "whispering-marble", "wood-ring", "zero-divide", "zero-hour",
   ],
-  // armor sets: you have the set when you have every piece
   sets: {
     "letos-mark-ii-set":["armor_head_leto2","armor_body_leto2","armor_legs_leto2","armor_gloves_leto2"],
     "survivor-set":["armor_body_survivor","armor_legs_survivor","armor_gloves_survivor"],

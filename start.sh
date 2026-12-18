@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Remnant 2 Run Compass: installs what it needs the first time, then starts the site.
 cd "$(dirname "$0")" || exit 1
 if ! command -v node >/dev/null 2>&1; then
   echo "Node.js is not installed. Get the LTS version from https://nodejs.org and run this again."

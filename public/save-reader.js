@@ -1,24 +1,17 @@
 "use strict";
-/* Reads Remnant 2 save files (profile.sav and save_N.sav). It only ever reads: nothing here can write a save.
-   Works in the browser, in the desktop app and in Node (scripts/read-save.js).
-
-   The file format was worked out by Andrew Savinykh (lib.remnant2.saves and lib.remnant2.analyzer, MIT),
-   t1nky and crackedmind. This is a small JavaScript version of the reading half. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SaveReader = api;
 })(typeof self !== "undefined" ? self : this, function () {
   const CHUNK_TAG = 0x222222229e2a83c1n;
-  const MAX_SIZE = 200 * 1024 * 1024; // a real save is a few MB; this only stops broken files
+  const MAX_SIZE = 200 * 1024 * 1024;
 
-  // ---------------------------------------------------------------- unpacking
   async function inflate(bytes) {
     const out = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate")));
     return new Uint8Array(await out.arrayBuffer());
   }
 
-  // file = 12 byte header, then zlib chunks of up to 128 KB
   async function unpack(input) {
     const file = ArrayBuffer.isView(input) ? new Uint8Array(input.buffer, input.byteOffset, input.byteLength) : new Uint8Array(input);
     const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
@@ -44,7 +37,6 @@
     return out;
   }
 
-  // ---------------------------------------------------------------- reading
   const ascii = new TextDecoder("latin1");
   const utf16 = new TextDecoder("utf-16le");
 
@@ -85,7 +77,6 @@
     return ctx.names[i];
   }
 
-  // a value inside an array or map (no property header in front of it)
   function readRaw(r, ctx, type) {
     switch (type) {
       case "IntProperty": return r.i32();
@@ -130,7 +121,7 @@
     const n = r.u32();
     const out = [];
     if (type === "StructProperty") {
-      r.p += 12; // name, type, size, index
+      r.p += 12;
       const st = readName(r, ctx);
       r.p += 16;
       r.skipGuid();
@@ -142,7 +133,7 @@
   function readStruct(r, ctx, type) {
     switch (type) {
       case "SoftClassPath": case "SoftObjectPath": return r.str();
-      case "Timespan": case "DateTime": return Number(r.i64()) / 1e7; // seconds
+      case "Timespan": case "DateTime": return Number(r.i64()) / 1e7;
       case "Guid": return r.guid();
       case "Vector": case "Rotator": return [r.f64(), r.f64(), r.f64()];
       case "PersistenceBlob": {
@@ -163,7 +154,7 @@
       const size = r.u32();
       r.u32();
       let v;
-      if (name === "FowVisitedCoordinates") { r.bytes(size + 19); v = null; } // fog of war, big and not needed
+      if (name === "FowVisitedCoordinates") { r.bytes(size + 19); v = null; }
       else if (type === "ByteProperty") { const e = readName(r, ctx); r.skipGuid(); v = e === "None" ? r.u8() : readName(r, ctx); }
       else if (type === "BoolProperty") { v = r.u8(); r.skipGuid(); }
       else if (type === "StructProperty") { const st = readName(r, ctx); r.p += 16; r.skipGuid(); v = readStruct(r, ctx, st); }
@@ -186,7 +177,6 @@
     return out;
   }
 
-  // a set of game objects: { name, path, props, components }
   function readArchive(r, hasVersion, hasPath) {
     const ctx = { names: [], objects: [], classPath: null };
     if (hasVersion) r.p += 8;
@@ -226,7 +216,6 @@
     return { classPath: ctx.classPath, objects: ctx.objects };
   }
 
-  // a level: a list of actors, each with its own little archive
   function readContainer(r) {
     r.u32();
     const indexAt = r.i32(), dynamicAt = r.i32();
@@ -237,7 +226,7 @@
     for (const x of info) {
       r.p = x.at;
       const a = new Reader(r.bytes(x.size));
-      if (a.u32()) a.p += 80; // position in the level
+      if (a.u32()) a.p += 80;
       const actor = { cls: null, objects: readArchive(a, false, false).objects };
       actors.push(actor);
       byId.set(x.id, actor);
@@ -260,17 +249,15 @@
     return { build, ...readArchive(r, true, true) };
   }
 
-  // ---------------------------------------------------------------- what Run Compass needs from it
   const shortName = (x) => String((x && x.path) || x || "").split(".").pop().replace(/_C$/, "");
 
-  // profile.sav -> the characters, with everything each one owns
   function characters(save) {
     const root = save.objects[0].props;
     const list = [];
     (root.Characters || []).forEach((c, slot) => {
       const data = c && c.props.CharacterData;
       const inv = data && data.objects[0].components.Inventory;
-      if (!inv) return; // just created, not played yet
+      if (!inv) return;
       const traits = (data.objects[0].components.Traits || {}).Traits || [];
       const arch = (x) => (/Archetype_([A-Za-z]+?)(_UI|\.|$)/.exec(x || "") || [])[1] || "";
       const owned = new Set();
@@ -285,17 +272,16 @@
         if (mat) materials[mat[1]] = n === undefined ? 1 : n;
         owned.add(shortName(i.ItemBP));
       }
-      // what's being worn, and which prism sits in the relic
       const on = (inv.Items || []).filter((i) => i.EquipmentSlotIndex >= 0 && i.ItemBP);
       const relic = on.find((i) => i.EquipmentSlotIndex === 10);
       const inRelic = relic && (inv.Items || []).find((i) => /\/PrismStone\//.test((i.ItemBP && i.ItemBP.path) || "") && i.InstanceData && i.InstanceData.props.EquippedModItemID === relic.ID);
       const worn = { items: on.map((i) => ({ slot: i.EquipmentSlotIndex, id: shortName(i.ItemBP) })), prism: inRelic ? shortName(inRelic.ItemBP) : "", traits: {},
         frags: (inv.Items || []).filter((i) => relic && /^RelicFragment_/.test(shortName(i.ItemBP)) && i.InstanceData && i.InstanceData.props && i.InstanceData.props.EquippedModItemID === relic.ID).map((i) => [shortName(i.ItemBP).slice(14), i.InstanceData.props.Level || 1]) };
-      for (const t of traits) if (t.Level) worn.traits[shortName(t.TraitBP).replace(/^Trait_/, "").toLowerCase()] = t.Level; // also "archetype_hunter": how far that archetype is
+      for (const t of traits) if (t.Level) worn.traits[shortName(t.TraitBP).replace(/^Trait_/, "").toLowerCase()] = t.Level;
       for (const g of (data.objects[0].components.Challenge || {}).ObjectiveProgressList || []) goals[String(g.ObjectiveID)] = g.Progress || 0;
       for (const t of traits) owned.add(shortName(t.TraitBP));
-      worn.points = (data.objects[0].components.Traits || {}).TraitPoints || c.props.TraitRank || 0; // trait points earned
-      worn.orb = owned.has("Consumable_OrbOfUndoing"); // needed to move trait points around
+      worn.points = (data.objects[0].components.Traits || {}).TraitPoints || c.props.TraitRank || 0;
+      worn.orb = owned.has("Consumable_OrbOfUndoing");
       list.push({
         slot,
         archetypes: [arch(c.props.Archetype), arch(c.props.SecondaryArchetype)].filter(Boolean),
@@ -332,21 +318,17 @@
       if (a.cls === "ZoneActor") zones.push(o.props);
       else if ("ID" in o.props) events.push({ cls: a.cls || "", o });
     }
-    const been = new Set(); // zones the character has set foot in get their own level in the save
+    const been = new Set();
     for (const key of containers.keys()) { const m = /^\/Game\/Zone_(\d+)_/.exec(key); if (m) been.add(+m[1]); }
     const zoneQuests = new Set(zones.map((z) => z.QuestID));
     const isDone = (e) => e.o.props.QuestState === "EQuestState::Complete";
-    // the little notes the game keeps on an event, like Flawless on the stealth event: only plain numbers, they can tell a choice
     const notes = (e) => {
       const out = {};
       for (const src of [e.o.props, (e.o.components || {}).Variables]) for (const [k, v] of Object.entries(src || {})) if (typeof v === "number" || typeof v === "bigint") out[k] = Number(v);
-      // and what of it is used up, like the two grabs of a Bone Harvester's lair: "gone_<part>": how many
       for (const [k, c] of Object.entries(e.o.components || {})) if (c && Array.isArray(c.Spawns)) out["gone_" + k] = c.Spawns.filter((s) => s && (s.props || s).Destroyed).length;
       return out;
     };
     const isTaken = (e) => ((e.o.components.Loot || {}).Spawns || []).some((s) => s && (s.props || s).Destroyed);
-    // the Blood Moon (Yaesha): up right now (IsBloodMoon on the campaign or adventure), and the chance it comes
-    // in the next area you load into (the Blood Moon event keeps CurrentChance; it grows while there's none)
     const bmEvent = events.find((e) => /^Quest_Event_Bloodmoon/.test(e.cls) && e.o.components && e.o.components.BloodMoon && "CurrentChance" in e.o.components.BloodMoon);
     const bloodMoon = { on: !!Number((meta.components.Variables || {}).IsBloodMoon || 0), chance: bmEvent ? Number(bmEvent.o.components.BloodMoon.CurrentChance) : null };
 
@@ -375,7 +357,7 @@
           const byQuest = e.o.props.ID === z.QuestID;
           if (!byQuest && !(e.o.props.ZoneID === z.ID && !zoneQuests.has(e.o.props.ID))) continue;
           e.used = true;
-          for (const c of Object.values(e.o.components || {})) for (const sp of (c && c.Spawns) || []) { // things that lay there and are gone now: you picked them up
+          for (const c of Object.values(e.o.components || {})) for (const sp of (c && c.Spawns) || []) {
             const x = sp && (sp.props || sp), what = x && x.Destroyed && x.SpawnEntry && (x.SpawnEntry.props || x.SpawnEntry);
             if (what && what.Type === "ESpawnType::Item") w.took.push(shortName(what.ActorBP));
           }
@@ -391,7 +373,6 @@
       }
       return w;
     });
-    // the World Stone or checkpoint you'd respawn at
     let at = null;
     const link = meta.props.RespawnLinkNameID;
     if (/Waypoint_Town/.test(link || "")) at = { place: "Ward 13" };
@@ -402,11 +383,10 @@
       at = { place: z.Label, stone: l.Type === "EZoneLinkType::Waypoint" ? l.Label || "" : "", world: i >= 0 ? i : w };
       break;
     }
-    if (!at) { // some checkpoints aren't listed as a link: then at least the area
+    if (!at) {
       const z = zones.find((x) => x.ID !== undefined && x.ID === meta.props.RespawnZoneID);
       if (z) at = { place: z.Label, stone: "", world: worlds.findIndex((x) => x.places.some((p) => p.name === z.Label)) };
     }
-    // you've certainly been where you respawn, and where you finished something
     if (at && at.world >= 0) { const w = worlds[at.world], p = w.places.find((x) => x.name === at.place); w.visited = true; if (p) p.visited = true; }
     for (const w of worlds) for (const p of w.places) if (p.events.some((e) => e.done)) p.visited = w.visited = true;
     return {
@@ -414,16 +394,12 @@
       difficulty: ["", "Survivor", "Veteran", "Nightmare", "Apocalypse"][meta.props.Difficulty || 1] || "",
       rollId: meta.props.ID,
       bloodMoon,
-      carry: ((meta.components.RemnantPlayerInventory || {}).Items || []).filter((i) => !i.Hidden).map((i) => shortName(i.ItemBP).replace(/^Quest_Item_/, "")), // quest items
-      // how many of each: the game only writes Quantity when there's more than one
+      carry: ((meta.components.RemnantPlayerInventory || {}).Items || []).filter((i) => !i.Hidden).map((i) => shortName(i.ItemBP).replace(/^Quest_Item_/, "")),
       carryN: Object.fromEntries(((meta.components.RemnantPlayerInventory || {}).Items || []).filter((i) => !i.Hidden).map((i) => [shortName(i.ItemBP).replace(/^Quest_Item_/, ""), ((i.InstanceData && i.InstanceData.props) || {}).Quantity || 1])),
       worlds,
     };
   }
 
-  // save_N.sav -> the Boss Rush this character is in: every round in order, which boss, and which are beaten.
-  // A run is a few "Run" quests of three rounds each (boss, boss, world boss), plus Annihilation at the end of the long ones.
-  // Each round is a horde dungeon quest, with the boss fight as its child, and the next round's dungeon as the fight's child.
   function bossRush(save) {
     const all = save.objects.flatMap((o) => (o.props.Blob && o.props.Blob.actors) || []);
     const top = all.find((a) => /^Quest_BossRush_(?!Run)/.test(a.cls) && a.objects[0] && a.objects[0].props.SlotID === 2);
@@ -447,17 +423,15 @@
     return rounds.length ? { kind: shortName(top.cls), rounds } : null;
   }
 
-  // save_N.sav -> what rolled in this character's campaign and adventure
   function world(save) {
     const containers = new Map();
     for (const o of save.objects) if (o.props.Key && o.props.Blob && o.props.Blob.actors) containers.set(String(o.props.Key).replace(/^pc:/, ""), o.props.Blob);
     return {
-      timePlayed: save.objects[0].props.TimePlayed || 0, // seconds
-      active: ["campaign", "adventure", "bossrush"][save.objects[0].props.LastActiveRootSlot] || "campaign", // slot 2 is Boss Rush
+      timePlayed: save.objects[0].props.TimePlayed || 0,
+      active: ["campaign", "adventure", "bossrush"][save.objects[0].props.LastActiveRootSlot] || "campaign",
       campaign: rolled(containers, "campaign"),
       adventure: rolled(containers, "adventure"),
-      rush: bossRush(save), // not called "bossrush": that is the name of the mode, and world[mode] must stay campaign/adventure only
-      // the banner of where you are: in Boss Rush mode, this is how we can tell you're back in Ward 13
+      rush: bossRush(save),
       where: String(save.objects[0].props.LocationImage || "").split("/").pop().split(".")[0],
     };
   }

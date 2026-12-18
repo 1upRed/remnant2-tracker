@@ -1,12 +1,8 @@
 "use strict";
-/* Stats: how far you are per world and per kind of item, and how your collection grows.
-   The game save doesn't say when you got something, so from the first start with this version Run Compass notes the day
-   each new item shows up (P.ownedAt, per character). What you had before counts as the starting point. */
 
-/** Called on every save: notes the day new items showed up, and forgets items you unticked. */
 function stTrack() {
   const at = P.ownedAt || (P.ownedAt = {}), today = stDay(new Date());
-  if (!at._since) { // first time: what you have now is the starting point
+  if (!at._since) {
     at._since = today;
     for (const id in P.owned) if (P.owned[id]) at[id] = 0;
     return;
@@ -14,7 +10,7 @@ function stTrack() {
   for (const id in P.owned) if (P.owned[id] && !(id in at)) at[id] = today;
   for (const id in at) if (id !== "_since" && !P.owned[id]) delete at[id];
 }
-const stDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; // your own day, not UTC
+const stDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const stDate = (day) => new Date(day + "T12:00:00");
 function stWhen(day) {
   const n = Math.round((stDate(stDay(new Date())) - stDate(day)) / 864e5);
@@ -22,14 +18,12 @@ function stWhen(day) {
 }
 const stPct = (n, all) => (all ? Math.floor((100 * n) / all) : 0) + "%";
 
-/** One row: name, bar, n / all, and how many to go. Clicking it shows what's missing in the checklist. */
 function stRow(label, list, go) {
   const n = list.filter((it) => owned(it.id)).length, left = list.length - n;
   return `<button class="st-row" data-act="st-go" ${Object.entries(go).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")} title="${left ? "See what's missing" : "All found"}">
     <span class="st-name">${label}</span>${bar(n, list.length)}<span class="st-n">${n} / ${list.length}</span><span class="st-left ${left ? "" : "done"}">${left ? `${left} to go` : "✓ all"}</span></button>`;
 }
 
-/** The line: how many items you had on each day since Run Compass started counting. */
 function stGrowth(vis) {
   const at = P.ownedAt || {}, ids = new Set(vis.map((it) => it.id));
   const days = new Map();
@@ -45,7 +39,6 @@ function stGrowth(vis) {
   const list = latest.length ? `<h3 class="st-sub">Latest finds</h3><div class="st-latest">${latest.map(([id, d]) => `<div><a class="xt-chip link" data-act="item" data-id="${esc(id)}">${esc(DB.item.get(id).name)}</a><span class="dim">${stWhen(d)}</span></div>`).join("")}</div>` : "";
   return intro + chart + list;
 }
-/** A simple line in one color, with a few grid lines and a tooltip for each day. */
 function stChart(pts) {
   const W = 640, H = 190, L = 44, R = 12, T = 12, B = 26;
   const t0 = stDate(pts[0][0]).getTime(), t1 = Math.max(stDate(pts[pts.length - 1][0]).getTime(), t0 + 864e5);
@@ -92,7 +85,6 @@ document.addEventListener("click", (e) => {
   Object.assign(ui, { q: "", type: d.type || "all", sub: d.sub || "all", world: d.world && d.world !== "elsewhere" ? d.world : "all", show: "missing", reward: "all" });
   location.hash = "#/checklist";
 });
-// the tooltip on the line
 document.addEventListener("mouseover", (e) => {
   const pt = e.target.closest && e.target.closest(".st-pt"), box = pt && pt.closest(".st-chart");
   document.querySelectorAll(".st-pt.on").forEach((x) => x !== pt && x.classList.remove("on"));

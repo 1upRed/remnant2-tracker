@@ -1,13 +1,8 @@
 "use strict";
-/* "Read my save": fills in your run and ticks the items you own from the Remnant 2 save files.
-   Reading the files themselves happens in save-reader.js; the game's names are translated in save-map.js.
-   Only reads: the save files are never changed. */
 const SV = { files: null, profile: null, slot: 0, worlds: new Map(), opt: null, busy: false };
 const svKey = (t) => norm(t).normalize("NFD").replace(/[^a-z0-9]/g, "").replace(/^the/, "");
 const WORLD_DROPS = new Set(SAVE_MAP.worldDrops);
 
-// ---------------------------------------------------------------- getting the files
-// [{ name, mtime, data }] from the app, or from files the player picks
 async function svFindFiles() {
   if (!(window.runCompass && window.runCompass.readSave)) return null;
   const r = await window.runCompass.readSave().catch(() => null);
@@ -24,7 +19,6 @@ function svPickFiles() {
 }
 const svFile = (name) => SV.files.find((f) => f.name.toLowerCase() === name);
 
-// Reads the profile and the world of every character. Files that didn't change aren't read again.
 const svCache = new Map();
 async function svLoad(files) {
   SV.files = files;
@@ -49,15 +43,14 @@ async function svLoad(files) {
   SV.profile = profile; SV.worlds = worlds;
   xtFromSave(profile);
   delete P.settings.fresh;
-  P.settings.saveRead = true; // from now on we may follow the game, also before a character is picked
+  P.settings.saveRead = true;
   svLast = Math.max(prof.mtime, ...[...worlds.values()].map((w) => w.mtime || 0));
   return broken;
 }
 
-/** fix: opened from "Fix these…" on the Characters page, so show the window there instead of going to that page */
 async function svOpen(pick, fix = false) {
-  if (P.char === "m" && !pick) { location.hash = "#/characters"; return; } // first pick which character
-  if (SV.busy) { if (!SV.live) return; while (SV.busy) await new Promise((r) => setTimeout(r, 100)); } // a live update is nearly done
+  if (P.char === "m" && !pick) { location.hash = "#/characters"; return; }
+  if (SV.busy) { if (!SV.live) return; while (SV.busy) await new Promise((r) => setTimeout(r, 100)); }
   SV.busy = true;
   try {
     const files = pick ? await svPickFiles() : await svFindFiles();
@@ -79,10 +72,8 @@ function svSetup(slot) {
   for (const mode of ["campaign", "adventure"]) if (SV.opt[mode]) SV.opt.target[mode] = svMatch(mode);
 }
 
-// ---------------------------------------------------------------- translating
 const svPlace = (world, name) => [...DB.loc.values()].find((l) => l.world === world && [l.name, ...(l.aka || [])].some((n) => svKey(n) === svKey(name)));
 
-/** One rolled world from the save -> Run Compass world, storyline, places and world drops. */
 function svWorld(w, mode) {
   let story = SAVE_MAP.stories[w.story] || (w.part === "RootEarth" ? "root-campaign" : "");
   const world = DB.worlds.find((x) => x.storylines.some((s) => s.id === story));
@@ -94,10 +85,10 @@ function svWorld(w, mode) {
   if (wid === "labyrinth" && w.visited) for (const z of st.zones) out.been.add(z);
   for (const p of w.places) {
     const place = wid === "labyrinth" ? null : svPlace(wid, p.name);
-    const pick = {}; // Tome of Knowledge, Simulacrum: true when you took it
+    const pick = {};
     if (p.trait) pick.tome = p.trait.taken;
     if (p.simulacrum) pick.sim = p.simulacrum.taken;
-    if (svSurprise() && !p.visited) { // not been here yet: remember it's there, but tell nothing
+    if (svSurprise() && !p.visited) {
       if (place && fits(place.id)) out.hidden.add(place.id);
       const ev = p.events.flatMap((e) => (SAVE_MAP.events[e.name] || []).filter(fits));
       for (const l of ev) { out.hidden.add(l); if (place && fits(place.id) && l !== place.id) out.host[l] = place.id; }
@@ -113,12 +104,12 @@ function svWorld(w, mode) {
     else if (wid !== "labyrinth") out.unknown.push(p.name);
     for (const e of p.events) {
       const ids = (SAVE_MAP.events[e.name] || []).filter(fits);
-      ids.forEach((id) => { out.locs.add(id); if (p.visited) out.been.add(id); if (place && fits(place.id) && id !== place.id) out.host[id] = place.id; }); // host: the dungeon or area the event is in
+      ids.forEach((id) => { out.locs.add(id); if (p.visited) out.been.add(id); if (place && fits(place.id) && id !== place.id) out.host[id] = place.id; });
       if (!ids.length && !place && !SAVE_MAP.ignore.includes(e.name)) out.unknown.push(e.name);
       if (!ids.length && place && /^Quest_Injectable/.test(e.name) && !SAVE_MAP.ignore.includes(e.name)) out.unknown.push(e.name);
       if (e.done && place && /^Quest_(Boss|Miniboss|SideD|RootEarth)/.test(e.name)) out.done.add(place.id);
       if (e.done && SAVE_MAP.choices[e.name]) out.choices[SAVE_MAP.choices[e.name][0]] = SAVE_MAP.choices[e.name][1];
-      if (/BoneHarvesterLair$/.test(e.name) && !e.done) { // both grabs used up and the albino still alive: it won't grab you anymore this run
+      if (/BoneHarvesterLair$/.test(e.name) && !e.done) {
         const n = e.notes || {}, grabs = Object.keys(n).filter((k) => /^gone_Emerge_BoneHarvesterGrab/.test(k));
         if (grabs.length && grabs.every((k) => n[k] > 0) && !n.gone_BoneHarvester1) ids.forEach((id) => { out.closed[id] = "Your save says both grates have already been tried, so the Bone Harvester won't grab you anymore this run. Its lair is closed until you reroll."; });
       }
@@ -131,37 +122,34 @@ function svWorld(w, mode) {
     }
   }
   for (const l of out.locs) out.hidden.delete(l);
-  for (const z of st.zones) out.locs.delete(z); // story zones are always part of the run
+  for (const z of st.zones) out.locs.delete(z);
   return out;
 }
 function svWorlds(mode) {
   const w = SV.worlds.get(SV.slot);
   return w && w[mode] ? w[mode].worlds.map((x) => svWorld(x, mode)).filter((x) => x.world) : [];
 }
-const svOpenedWorld = (mode, x) => ((P.campaigns[SV.opt.target[mode]] || {}).seen || []).includes(x.story); // clicked open by hand
+const svOpenedWorld = (mode, x) => ((P.campaigns[SV.opt.target[mode]] || {}).seen || []).includes(x.story);
 const svShown = (mode) => svWorlds(mode).filter((x) => !svSurprise() || x.visited || svOpenedWorld(mode, x));
 const svRunKey = (mode) => `${SV.slot}:${mode}:${SV.worlds.get(SV.slot)[mode].rollId}`;
 
-/** The run in Run Compass this campaign belongs to, or "" for a new one. */
 function svMatch(mode) {
   const key = svRunKey(mode), all = svWorlds(mode);
   const runs = (cid) => P.runs.filter((r) => r.campaign === cid);
   const known = Object.keys(P.campaigns || {}).find((cid) => P.campaigns[cid].save === key && runs(cid).length);
   if (known) return known;
-  // a run you made by hand: same worlds and storylines, and not from another save
   const ids = [...new Set(P.runs.map((r) => r.campaign))].filter((cid) => cid && !campaignOf({ campaign: cid }).save);
   const same = ids.filter((cid) => runs(cid).every((r) => all.some((x) => x.world === r.world && x.story === r.storyline)) &&
     (mode === "campaign" || !runs(cid).every((r) => svWorlds("campaign").some((x) => x.world === r.world && x.story === r.storyline))));
   return same.sort((a, b) => Math.max(...runs(b).map((r) => r.created)) - Math.max(...runs(a).map((r) => r.created)))[0] || "";
 }
 
-/** Run Compass item ids the character owns. Built-in mods follow their weapon, so they're left out. */
 function svOwned(slot = SV.slot) {
   const have = new Set(SV.profile.characters.find((c) => c.slot === slot).owned.map((x) => x.toLowerCase()));
   const ids = new Set();
   for (const g of have) {
     let id = SAVE_MAP.items[g];
-    if (!id) { // new in the game? try the plain name
+    if (!id) {
       const m = /^(weapon|ring|amulet|trait|mod|relic_consumable|metagem)_(.+)$/.exec(g);
       const type = m && { relic_consumable: "relic", metagem: "mutator" }[m[1]] || (m && m[1]);
       const hit = m && DB.items.find((i) => i.type === type && norm(i.name).replace(/[^a-z0-9]/g, "") === m[2].replace(/[^a-z0-9]/g, ""));
@@ -170,12 +158,9 @@ function svOwned(slot = SV.slot) {
     if (id && DB.item.has(id) && !builtInWeapon(DB.item.get(id))) ids.add(id);
   }
   for (const [set, parts] of Object.entries(SAVE_MAP.sets)) if (DB.item.has(set) && parts.every((x) => have.has(x))) ids.add(set);
-  // an archetype's own trait comes with the archetype (Potency with the Alchemist), even when the save doesn't list it yet
   for (const [arch, trait] of Object.entries((window.TRAITS || {}).arch || {})) if (ids.has(arch) && DB.item.has(trait)) ids.add(trait);
   return ids;
 }
-/** Gone from your game because something you have used it up (the Profane Soul Stone became the Profane Heart).
-    It's unticked by itself, so the checklist shows you can get it again in another run. have: what the save says you own */
 const svUsedUp = (id, have) => consumedBy(id).some((x) => owned(x.id) || (have && have.has(x.id)));
 const SV_KNOWN = new Set([...Object.values(SAVE_MAP.items), ...Object.keys(SAVE_MAP.sets)]);
 function svItemPlan() {
@@ -186,7 +171,6 @@ function svItemPlan() {
   return { have, add, extra, used };
 }
 
-// ---------------------------------------------------------------- windows
 function svHelp(problem) {
   const app = !!(window.runCompass && window.runCompass.readSave);
   openModal(`<h2>Read your Remnant 2 game save</h2>
@@ -235,7 +219,6 @@ function svModal() {
     <div class="modal-actions"><button class="btn ghost" data-act="sv-pick">Other save files…</button><span class="spacer"></span><button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-act="sv-apply" ${o.items || o.campaign || o.adventure ? "" : "disabled"}>Fill it in</button></div></div>`);
 }
 
-// ---------------------------------------------------------------- filling it in
 function svApplyMode(mode, live = false) {
   const worlds = svShown(mode);
   if (!worlds.length) return null;
@@ -249,12 +232,12 @@ function svApplyMode(mode, live = false) {
   }
   P.campaigns[cid] = { ...P.campaigns[cid], bloodMoon: SV.worlds.get(SV.slot)[mode].bloodMoon || null, save: key, kind: mode, carry: SV.worlds.get(SV.slot)[mode].carry, carryN: SV.worlds.get(SV.slot)[mode].carryN, difficulty: SV.worlds.get(SV.slot)[mode].difficulty, unseen: svWorlds(mode).filter((x) => !x.visited && !svOpenedWorld(mode, x)).map((x) => x.story) };
   let places = 0, current = null;
-  const found = []; // places that were a surprise until now
-  if (svSurprise()) for (const x of svWorlds(mode)) if (!x.visited && !svOpenedWorld(mode, x)) // added by an older version, or before surprises were switched on
+  const found = [];
+  if (svSurprise()) for (const x of svWorlds(mode)) if (!x.visited && !svOpenedWorld(mode, x))
     P.runs = P.runs.filter((r) => !(r.campaign === cid && r.world === x.world && r.storyline === x.story && r.saved && ![r.done, r.choices, r.remind].some((o) => Object.keys(o || {}).length)));
   if (P.activeRun && !getRun(P.activeRun)) P.activeRun = null;
-  const chose = []; // choices the save gave away
-  const fresh = []; // worlds that weren't in Run Compass yet
+  const chose = [];
+  const fresh = [];
   worlds.forEach((x, i) => {
     let run = P.runs.find((r) => r.campaign === cid && r.world === x.world && r.storyline === x.story);
     if (!run) {
@@ -263,23 +246,21 @@ function svApplyMode(mode, live = false) {
       P.runs.push(run);
       fresh.push(run);
     }
-    // live updates only bring news, so they don't undo what you changed by hand
     const prev = (live && run.saved) || {}, old = (list, v) => (list || []).includes(v);
     const was = run.saved || {};
     run.locs = run.locs.filter((l) => !(x.hidden.has(l) && (was.locs || []).includes(l) && !(was.seen || []).includes(l)));
     const hidden = [...x.hidden].filter((l) => !run.locs.includes(l) && !(was.seen || []).includes(l));
     if (was.hidden) for (const l of was.hidden) if (!x.hidden.has(l)) { found.push(l); svFresh.set(run.id + l, Date.now()); }
     for (const l of x.locs) if (!run.locs.includes(l) && !old(prev.locs, l)) { run.locs.push(l); places++; }
-    const beaten = x.finished || (x.world === "labyrinth" && worlds.slice(i + 1).some((y) => y.visited)); // the Labyrinth is behind you once you've reached a world after it
+    const beaten = x.finished || (x.world === "labyrinth" && worlds.slice(i + 1).some((y) => y.visited));
     run.saved = { slot: SV.slot, mode, at: now, been: [...x.been], drops: x.drops, pick: x.pick, locs: [...x.locs], done: prev.done || [], beat: [...x.done], finished: beaten, hidden, seen: was.seen || [], inside: x.inside, host: x.host, closed: x.closed };
-    for (const l of run.saved.seen) if (x.inside[l]) { run.saved.drops = [...run.saved.drops, ...x.inside[l].drops]; run.saved.pick = { ...run.saved.pick, [l]: x.inside[l].pick }; } // clicked open by hand
+    for (const l of run.saved.seen) if (x.inside[l]) { run.saved.drops = [...run.saved.drops, ...x.inside[l].drops]; run.saved.pick = { ...run.saved.pick, [l]: x.inside[l].pick }; }
     if (beaten && !prev.finished) run.finished = true;
-    // filled in from what the game notes on an event, but the notes don't say so (anymore): take it out again
     const noted = new Set((SAVE_MAP.choiceNotes || []).map((n) => n[2]));
-    const byNote = run.autoNote || Object.fromEntries(Object.keys(run.auto || {}).filter((c) => noted.has(c)).map((c) => [c, true])); // older versions didn't keep track
+    const byNote = run.autoNote || Object.fromEntries(Object.keys(run.auto || {}).filter((c) => noted.has(c)).map((c) => [c, true]));
     run.autoNote = {};
     for (const c of Object.keys(byNote)) if ((run.auto || {})[c]) { if (x.choices[c] !== run.choices[c]) { delete run.choices[c]; delete run.auto[c]; } else run.autoNote[c] = true; }
-    for (const [c, o] of Object.entries({ ...svGuess(run, x), ...x.choices })) if (!run.choices[c] && !(run.notAuto || {})[c]) { // what you filled in yourself wins
+    for (const [c, o] of Object.entries({ ...svGuess(run, x), ...x.choices })) if (!run.choices[c] && !(run.notAuto || {})[c]) {
       run.choices[c] = o;
       run.auto = { ...run.auto, [c]: true };
       if (x.choices[c] === o) run.autoNote[c] = true;
@@ -293,21 +274,18 @@ function svApplyMode(mode, live = false) {
   return { cid, places, current, fresh, found, chose };
 }
 
-// ---- which choice did you make? The save doesn't say it outright, but a reward that only one option gives does.
 const svPlain = (x) => String(x).toLowerCase().replace(/^\d+ /, "").replace(/[^a-z0-9]/g, "");
-/** Boss materials that only come from one option of one choice: name -> "choice:option". */
 let svMatsHad = null;
 function svMats() {
   if (svMatsHad) return svMatsHad;
   const by = new Map();
   for (const it of DB.items) for (const src of it.sources) for (const m of src.mats || []) {
-    const k = svPlain(m), at = /McCabe/.test(src.craft || "") && !/pin$/i.test(m) ? src.choice || "" : ""; // a pin is something you use, so having it proves nothing
+    const k = svPlain(m), at = /McCabe/.test(src.craft || "") && !/pin$/i.test(m) ? src.choice || "" : "";
     by.set(k, by.has(k) && by.get(k) !== at ? "" : at);
   }
   return (svMatsHad = by);
 }
-let svGain = null; // what's new since the last save: { items, mats, had }
-/** Call before svApplyMode. first: nothing is known about what you had before. */
+let svGain = null;
 function svNews(add) {
   const me = SV.profile && SV.profile.characters.find((c) => c.slot === SV.slot);
   if (!me) { svGain = null; return; }
@@ -315,7 +293,6 @@ function svNews(add) {
   svGain = { items: new Set(had ? add.map((i) => i.id) : []), mats: new Set(now.filter((x) => !had || !had.includes(x))), had: new Set(had || []) };
   P.bag = now;
 }
-/** { choice: option } for this run, as far as it's certain. */
 function svGuess(run, x) {
   const out = {}, took = new Set(x.took), near = (id) => { for (let l = DB.loc.get(id); l; l = DB.loc.get(l.within)) if (x.been.has(l.id)) return true; return false; };
   for (const c of DB.choice.values()) {
@@ -327,7 +304,6 @@ function svGuess(run, x) {
         if (c.options.some((y) => y !== o && y.gives.includes(g))) return false;
         const src = (DB.item.get(g) || { sources: [] }).sources.find((y) => y.choice === key);
         if (!src) return false;
-        // something you crafted now with a material you already had may be from an earlier run
         return took.has(g) || (svGain && svGain.items.has(g) && !(src.mats || []).some((m) => svGain.had.has(svPlain(m))));
       });
     });
@@ -336,13 +312,12 @@ function svGuess(run, x) {
   return out;
 }
 
-/** Puts what's chosen in SV.opt into the character that's shown. Doesn't save or redraw. */
 function svFill() {
   const o = SV.opt, plan = svItemPlan(), said = [];
   if (o.items) {
     for (const i of plan.add) P.owned[i.id] = true;
-    for (const i of plan.extra) delete P.owned[i.id]; // not in this character's game: the save counts
-    for (const i of plan.used) delete P.owned[i.id]; // used up: you can get it again
+    for (const i of plan.extra) delete P.owned[i.id];
+    for (const i of plan.used) delete P.owned[i.id];
     syncBuiltIns();
     if (plan.add.length) said.push(`${plural(plan.add.length, "item")} ticked`);
     if (plan.extra.length) said.push(`${plural(plan.extra.length, "item")} unticked: not in your game`);
@@ -350,12 +325,11 @@ function svFill() {
   }
   svNews(plan.add);
   const w = SV.worlds.get(SV.slot);
-  // what live updating should keep following. "none": there's nothing yet, but follow it when it comes
   const link = { slot: SV.slot, items: o.items };
   let go = null, places = 0;
   for (const mode of ["campaign", "adventure"]) {
     if (!w || !w[mode]) { link[mode] = "none"; continue; }
-    if (!o[mode]) { link[mode] = "off"; continue; } // you unticked it: leave it alone
+    if (!o[mode]) { link[mode] = "off"; continue; }
     const r = svApplyMode(mode);
     link[mode] = r ? svRunKey(mode) : "none";
     if (!r) continue;
@@ -383,18 +357,14 @@ async function svApply() {
   toast(said.length ? `From your save: ${said.join(", ")}` : "Already up to date with your save");
 }
 
-// ---------------------------------------------------------------- bits used by the other pages
-// the "Now in game" panel
-let svGame = false; // Remnant 2 is running
-let svGameSince = 0; // when it was started, as far as we know
-/** You've loaded into the world with a character. In the main menu we can't know yet who you'll pick: the game writes
-    a character's save when you load in, so that's what we wait for. */
+let svGame = false;
+let svGameSince = 0;
 function svInWorld() {
   const w = svGame && SV.profile && SV.worlds.get(SV.profile.active);
   return !!w && (w.mtime || 0) >= svGameSince;
 }
-let svSeen = null; // what was in the game save last time we looked
-let svFeed = []; // what live updating did since the app started
+let svSeen = null;
+let svFeed = [];
 function svAgo(t) {
   const m = Math.round((Date.now() - t) / 60000);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : new Date(t).toDateString() === new Date().toDateString() ? `at ${new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : new Date(t).toLocaleDateString();
@@ -407,7 +377,6 @@ function svNowCampaign() {
   return Object.keys(P.campaigns || {}).find((c) => P.campaigns[c].save === key) || null;
 }
 const svIsNow = (rs) => svFollowing() && svInWorld() && chIsGame(P.char) && !!svSeen && !!rs[0].campaign && rs[0].campaign === svNowCampaign();
-/** Where Run Compass and the game don't agree. */
 function svDiffs() {
   const have = svSeen.have, out = { add: [], extra: [], places: [] };
   for (const i of visibleItems()) {
@@ -435,7 +404,7 @@ function svNowHtml(run, full) {
   if (!chIsGame(P.char)) return svInWorld() && !run ? `<div class="sv-now-head"><span class="sv-now-badge">Now in game</span><div class="sv-now-main"><b>${esc(chInfo(gkey).name)}</b><span class="dim">You're looking at ${esc(chInfo(P.char).name)}</span></div><button class="btn small" data-act="ch-use" data-id="${gkey}">Show ${esc(chInfo(gkey).name)}</button></div>` : svLastHtml(run);
   if (!svSeen) return svLastHtml(run);
   const cid = svNowCampaign();
-  if (run && run.campaign !== cid) return ""; // another run than the one you're playing
+  if (run && run.campaign !== cid) return "";
   const mode = svMode(), roll = mode && svSeen.world[mode], at = roll && svHere(roll, mode);
   const x = at && at.world >= 0 && roll.worlds[at.world] ? svWorld(roll.worlds[at.world], mode) : null;
   const go = svNowRun();
@@ -456,11 +425,10 @@ function svNowHtml(run, full) {
         <button class="btn small" data-act="sv-fix">Fix these…</button></details>`
       : ""}`;
 }
-/** The run you played last, for when you're not in game: { key, run, ... } or null. */
 function svLastRun() {
   const l = P.lastRun, d = l && chData(l.key);
   if (d && d.runs.some((r) => r.id === l.run)) return l;
-  const r = P.activeRun && getRun(P.activeRun); // never read a game save: the run you opened last
+  const r = P.activeRun && getRun(P.activeRun);
   return r ? { key: P.char, run: r.id, world: r.world, story: r.storyline } : null;
 }
 const svIsLast = (rs, key = P.char) => { const l = !svInWorld() && svLastRun(); return !!l && l.key === key && rs.some((r) => r.id === l.run); };
@@ -475,7 +443,6 @@ function svLastHtml(run) {
       <span class="dim">${[l.key === "m" ? "" : chInfo(l.key).name, l.mode ? ({ campaign: "Campaign", adventure: "Adventure", bossrush: "Boss Rush" }[l.mode] || "") : "", l.difficulty, l.place && l.place !== wn ? l.place : "", l.at ? `saved ${svAgo(l.at)}` : ""].filter(Boolean).map(esc).join(" · ")}</span></div>
     ${svLastButton()}${svFollowBtn()}</div>`;
 }
-/** Called while the character you play in game is at the top level. */
 function svRememberRun(key) {
   const r = svNowRun(), mode = svMode(), roll = mode && svSeen.world[mode];
   if (!r || !roll) return;
@@ -495,17 +462,16 @@ function svRefreshNow() {
 }
 document.addEventListener("toggle", (e) => { if (e.target.matches && e.target.matches("#svNow .sv-diffs")) svDiffOpen = e.target.open; }, true);
 
-// ---- surprises: what rolled stays hidden until you've been there in this run
 const svSurprise = () => P.settings.surprise !== false;
 const svHidden = (run) => (svSurprise() && run.saved && run.saved.hidden) || [];
-const svFresh = new Map(); // places that were just discovered: run id + place -> when
+const svFresh = new Map();
 let svTidied = false;
 const svLift = (run, id) => (Date.now() - (svFresh.get(run.id + id) || 0) < 9000 ? "lift" : "");
 const svVeilRow = (run, id) => `<div class="route-item veil" data-act="sv-reveal" data-id="${run.id}" data-loc="${id}" title="You haven't been here yet in this run. Click to reveal it">
     <span class="dot"></span><span class="name"><span class="veil-text">Undiscovered</span><small>Click to reveal</small></span></div>`;
-function svReveal(run, id) { // no id: everything in this world
+function svReveal(run, id) {
   if (!run || !run.saved) return;
-  const before = svHidden(run), ids = id ? [id] : before, parts = run.saved.inside || {}; // what rolled in each place
+  const before = svHidden(run), ids = id ? [id] : before, parts = run.saved.inside || {};
   const open = new Set(ids.flatMap((x) => [x, ...((parts[x] || {}).locs || [])]));
   const had = new Set((run.saved.drops || []).map((d) => d.loc + d.item));
   run.saved.drops = [...(run.saved.drops || []), ...ids.flatMap((x) => (parts[x] || {}).drops || []).filter((d) => !had.has(d.loc + d.item))];
@@ -527,16 +493,15 @@ function svRevealWorld(run, story) {
   if (!c || !w) return;
   c.seen = [...(c.seen || []), story];
   c.unseen = (c.unseen || []).filter((x) => x !== story);
-  svRefill(); // fills in what's known about it
+  svRefill();
   let r = P.runs.find((x) => x.campaign === run.campaign && x.world === w.world.id && x.storyline === story);
-  if (!r) { // the save isn't at hand: just the world then
+  if (!r) {
     const st = w.storylines.find((s) => s.id === story), wn = worldShort(w.world.id);
     r = { id: uid(), name: st.name === wn ? wn : `${wn} · ${st.name}`, world: w.world.id, storyline: story, created: Date.now(), locs: [], choices: {}, done: {}, campaign: run.campaign };
     P.runs.push(r);
   }
   save(); render();
 }
-/** Brings what's shown and hidden up to date for every character that's followed. Doesn't save or redraw. */
 function svRefill() {
   if (!SV.profile) return;
   const view = P.char, slot = SV.slot, opt = SV.opt;
@@ -561,8 +526,6 @@ const svButton = (label = "Read game save", cls = "btn") => `<button class="${cl
 const svDrops = (run) => ((run.saved && run.saved.drops) || []).filter((d) => DB.item.has(d.item) && dlcOn(DB.item.get(d.item)));
 const svDropsAt = (run, locId) => svDrops(run).filter((d) => d.loc === locId);
 const svDrop = (run, id) => svDrops(run).find((d) => d.item === id);
-/** True when the save proves this ring or amulet isn't lying around in this run. */
-/** True when the save has this ring or amulet in a place you haven't been to yet (kept a surprise). */
 const svLaterDrop = (run, id) => !!run.saved && Object.values(run.saved.inside || {}).some((x) => (x.drops || []).some((d) => d.item === id));
 const svNotHere = (run, it, src) => !!run.saved && WORLD_DROPS.has(it.id) && DB.loc.get(src.loc)?.kind === "random" && !svDrop(run, it.id) && !svLaterDrop(run, it.id);
 
@@ -608,12 +571,10 @@ document.addEventListener("change", (e) => {
   else { SV.opt[k] = e.target.checked; if (k !== "untick") svModal(); }
 });
 
-// ---------------------------------------------------------------- live updating (desktop app only)
 const svCanLive = () => !!(window.runCompass && window.runCompass.watchSave);
-/** Your game save has been read, so runs and items come from there. */
 const svKnown = () => !!P.settings.saveLink || !!P.settings.saveRead || Object.keys(P.chars || {}).some((k) => k !== "m");
 const svFollowing = () => svCanLive() && P.settings.saveAuto !== false && (!!P.settings.saveRead || Object.keys(P.chars || {}).some((k) => k !== "m"));
-let svLast = null; // when the game last saved, as far as we've read
+let svLast = null;
 let svAgain = null;
 
 function svPill(flash) {
@@ -628,7 +589,7 @@ function svPill(flash) {
 async function svLive(tries = 0) {
   if (!svFollowing()) return;
   const retry = (n) => { clearTimeout(svAgain); svAgain = setTimeout(() => svLive(n), 3000); };
-  if (SV.busy || $("#modalBody .sv")) return retry(tries); // you're reading a save by hand: after that
+  if (SV.busy || $("#modalBody .sv")) return retry(tries);
   SV.busy = SV.live = true;
   try {
     const files = await svFindFiles();
@@ -637,10 +598,8 @@ async function svLive(tries = 0) {
     if (!svFollowing()) return;
     const slot = SV.profile.active, key = "s" + slot;
     if (broken.includes(slot)) throw new Error("the game is still saving");
-    // you started playing another character: show that one
-    // (only when that changes, so you can still look at another one. A new character that isn't complete yet is tried again at the next save)
-    if (!svInWorld()) { /* not playing, or still in the main menu: nothing to follow yet */ }
-    else if (P.char === "m" && chHasProgress(P) && chFromGame(key)) { // things ticked by hand: whose are they?
+    if (!svInWorld()) { }
+    else if (P.char === "m" && chHasProgress(P) && chFromGame(key)) {
       if (!svAsked && svFree() && P.settings.followGame !== false && !P.chars[key]) { svAsked = true; chAsk(key); }
     } else if (chFromGame(key)) {
       if (svLastSlot !== slot && key !== P.char && P.settings.followGame !== false && await chUse(key, { quiet: true }))
@@ -650,7 +609,7 @@ async function svLive(tries = 0) {
     if (!svTidied) { svTidied = true; svRefill(); save(); }
     const view = P.char, lastRun = JSON.stringify(P.lastRun);
     if (P.chars[key]) {
-      chSwap(key); // the character you play gets updated, also while you look at another one
+      chSwap(key);
       try {
         const link = P.settings.saveLink;
         if (link) {
@@ -660,7 +619,7 @@ async function svLive(tries = 0) {
           huntCountRoll(slot, svSeen.world);
           svTake(link, SV.worlds.get(slot), view !== key);
           if (!svSwitched(view === key)) svArrive(view === key);
-          else svArrive(false); // remember where you are, the switch already went there
+          else svArrive(false);
         }
       } finally {
         svRememberRun(key);
@@ -674,7 +633,7 @@ async function svLive(tries = 0) {
     if (/^#\/(characters|follow)/.test(location.hash)) svRender();
   } catch (err) {
     console.warn("live update:", err);
-    if (tries < 4) retry(tries + 1); // probably read it while the game was writing
+    if (tries < 4) retry(tries + 1);
   } finally { SV.busy = SV.live = false; }
 }
 
@@ -686,9 +645,9 @@ function svTake(link, world, away) {
   if (link.items) {
     const add = news;
     for (const i of add) P.owned[i.id] = true;
-    for (const i of plan.used) delete P.owned[i.id]; // used up (the Profane Soul Stone for the Profane Heart): you can get it again
-    if (plan.extra.length && window.runCompass && window.runCompass.backupProgress) window.runCompass.backupProgress("progress-before-unticking.json", JSON.stringify(P, null, 2)).catch(() => {}); // as it was, just in case
-    for (const i of plan.extra) delete P.owned[i.id]; // not in this character's game: the save counts
+    for (const i of plan.used) delete P.owned[i.id];
+    if (plan.extra.length && window.runCompass && window.runCompass.backupProgress) window.runCompass.backupProgress("progress-before-unticking.json", JSON.stringify(P, null, 2)).catch(() => {});
+    for (const i of plan.extra) delete P.owned[i.id];
     if (plan.extra.length) said.push(`${plan.extra.length > 3 ? plural(plan.extra.length, "item") : plan.extra.map((i) => i.name).join(", ")} unticked: not in your game`);
     if (plan.used.length) said.push(`${plan.used.map((i) => i.name).join(", ")} used up: unticked, so you can get ${plan.used.length === 1 ? "it" : "them"} again`);
     syncBuiltIns();
@@ -696,11 +655,11 @@ function svTake(link, world, away) {
   }
   svNews(news);
   for (const mode of ["campaign", "adventure"]) {
-    if (!world || !world[mode] || link[mode] === "off") continue; // not in the link yet (rolled later): follow it too
+    if (!world || !world[mode] || link[mode] === "off") continue;
     const key = svRunKey(mode);
     const cid = Object.keys(P.campaigns || {}).find((c) => P.campaigns[c].save === key && P.runs.some((r) => r.campaign === c));
-    if (!cid && link[mode] === key) continue; // you deleted this run: leave it deleted
-    SV.opt.target[mode] = cid || ""; // no run yet: you rerolled, so it gets a new one
+    if (!cid && link[mode] === key) continue;
+    SV.opt.target[mode] = cid || "";
     const r = svApplyMode(mode, true);
     if (!r) continue;
     link[mode] = key;
@@ -708,7 +667,7 @@ function svTake(link, world, away) {
       said.push(`${cid ? "You reached" : "New run:"} ${r.fresh.map((x) => worldShort(x.world)).join(", ")}`);
       const here = /^#\/run\/([^/]+)/.exec(location.hash);
       const open = here && getRun(here[1]);
-      if (open && r.current && open.campaign === r.cid && open !== r.current) jump = r.current; // you're following along: go with you
+      if (open && r.current && open.campaign === r.cid && open !== r.current) jump = r.current;
     } else if (r.found.length) said.push(`Discovered ${r.found.map((l) => DB.loc.get(l).name).slice(0, 3).join(", ")}`);
     else if (r.places) said.push(`${plural(r.places, "place")} added`);
     if (r.chose.length) said.push(`Choice filled in: ${r.chose.join(", ")}`);
@@ -724,10 +683,8 @@ function svTake(link, world, away) {
   if (said.length) toast(said.join(" · "), 5000);
 }
 
-// ---- things you couldn't get before, and now you can
 const svRunsNow = () => { const c = svNowCampaign(); return c ? P.runs.filter((r) => r.campaign === c && r.saved) : []; };
 const svCarried = () => new Set(svRunsNow().slice(0, 1).flatMap(xtCarry));
-/** Items you saw but couldn't get yet: run id + item id. */
 function svStuck() {
   const out = new Set();
   for (const r of svRunsNow()) { const ctx = runCtx(r); for (const it of visibleItems()) if (it.world === r.world && statusIn(it, ctx).st === "blocked") out.add(r.id + it.id); }
@@ -748,8 +705,6 @@ function svNowPossible(stuck, carried) {
   return said;
 }
 
-// ---- where you are, and what's behind you
-/** The place in this run where the game last saw you, or "". */
 function svAtLoc(run) {
   if (!run || !svSeen || !run.campaign || run.campaign !== svNowCampaign()) return "";
   const mode = svMode(), roll = svSeen.world[mode], at = roll && svHere(roll, mode);
@@ -759,19 +714,16 @@ function svAtLoc(run) {
   const l = svPlace(x.world, at.place) || (at.stone && svPlace(x.world, at.stone));
   return l && l.storylines.includes(run.storyline) ? l.id : "";
 }
-/** Have you been there in this run? */
 function svBeen(run, id) {
   const been = (run.saved && run.saved.been) || [];
   for (let l = DB.loc.get(id); l; l = DB.loc.get(l.within)) if (been.includes(l.id)) return true;
   return false;
 }
-/** Is a place in (or the same as) another one? Also counts an event the save says rolled inside it, in the run you're looking at. */
 const svInside = (id, outer) => {
   const host = (((getRun(P.activeRun) || {}).saved || {}).host) || {};
   for (let l = DB.loc.get(id), n = 0; l && n < 8; l = DB.loc.get(l.within || host[l.id]), n++) if (l.id === outer) return true;
   return false;
 };
-/** Items you can get right now in a place and what's inside it. */
 function svLeftAt(run, place) {
   const ctx = runCtx(run);
   return visibleItems().filter((it) => {
@@ -781,8 +733,7 @@ function svLeftAt(run, place) {
     return st.st === "available" && st.sources.some((x) => svInside(x.loc, place));
   });
 }
-/** What you can still get in this run: where you are, behind you, further on, and things that can be anywhere. */
-function svSplit(run, list) { // list: [{ it, loc }]
+function svSplit(run, list) {
   const at = svAtLoc(run), out = { here: [], behind: [], ahead: [], any: [], town: [] };
   for (const x of list) {
     const k = DB.loc.get(x.loc).kind;
@@ -791,7 +742,6 @@ function svSplit(run, list) { // list: [{ it, loc }]
   return out;
 }
 
-// don't rebuild the page under your fingers while you're typing in it
 function svRender() {
   const a = document.activeElement;
   if (a && a.matches("#view input:not([type=checkbox]), #view select, #view textarea")) a.addEventListener("blur", () => setTimeout(render, 150), { once: true });
@@ -799,7 +749,6 @@ function svRender() {
 }
 
 let svStarted = 0;
-/** Everything that was read from the game, after a reset. */
 function svForget() {
   SV.files = SV.profile = SV.opt = null;
   SV.worlds = new Map();
@@ -815,24 +764,21 @@ function svStart() {
   if (window.runCompass && window.runCompass.onReadSave) window.runCompass.onReadSave(() => { location.hash = "#/characters"; });
   if (!svCanLive()) return;
   window.runCompass.watchSave(() => svLive());
-  if (window.runCompass.watchGame) window.runCompass.watchGame((on) => { if (on !== svGame) { svGame = on; if (on) { // the game was started: follow it again, whoever you were looking at
+  if (window.runCompass.watchGame) window.runCompass.watchGame((on) => { if (on !== svGame) { svGame = on; if (on) {
       svLastSlot = null; svOpened = false;
-      // we look every 10 seconds, so it may be running a bit longer. Was it already running when this app was started? Then a recent save counts too
       svGameSince = Date.now() - (Date.now() - svStarted < 20000 ? 15 * 60000 : 15000);
       svLive();
     }
     svPill(); svRefreshNow(); if (/^#\/(characters|runs|follow)?/.test(location.hash)) svRender(); } });
-  setInterval(svRefreshNow, 30000); // keeps "2 minutes ago" right
+  setInterval(svRefreshNow, 30000);
   svPill();
-  svLive(); // catch up with what happened while the app was closed
+  svLive();
 }
 
-// ---------------------------------------------------------------- fading to where you are
 let svAsked = false;
-let svLastSlot = null; // the character you were playing when we last looked
-let svOpened = false; // opened the run you're playing since the game was first seen running
-let svWas = ""; // and the run: character, mode and roll
-/** The run of the world you're in. In Ward 13: the world you were busy with. */
+let svLastSlot = null;
+let svOpened = false;
+let svWas = "";
 function svNowRun() {
   const mode = svMode(), roll = mode && svSeen.world[mode], cid = roll && svNowCampaign();
   if (!cid) return null;
@@ -843,17 +789,15 @@ function svNowRun() {
   const left = been.filter((r) => !r.finished);
   return left[left.length - 1] || been[been.length - 1] || P.runs.find((r) => r.campaign === cid) || null;
 }
-/** The Live pill in the top bar: take you to the run you're playing, at the place you're in (Ward 13: its page). */
 async function svGoNow() {
   if (!svFollowing()) return;
-  if (SV.profile && !chIsGame(P.char)) { await chUse("s" + SV.profile.active, { quiet: true }); await svLive(); } // you were looking at another character
+  if (SV.profile && !chIsGame(P.char)) { await chUse("s" + SV.profile.active, { quiet: true }); await svLive(); }
   const run = svSeen && svNowRun();
   if (!run) { location.hash = "#/runs"; return; }
   const mode = svMode(), at = svHere(svSeen.world[mode], mode), l = at && at.world >= 0 && svPlace(run.world, at.place);
   P.activeRun = run.id; save(); closeModal();
   location.hash = at && at.place === "Ward 13" ? "#/ward13" : `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`;
 }
-/** Once per new roll: what it can give from your hunt list, straight from the save */
 let huntToldRoll = "";
 function huntRollNote(mode, roll, key) {
   if (huntToldRoll === key) return;
@@ -861,31 +805,29 @@ function huntRollNote(mode, roll, key) {
   const hl = huntLine(null, huntRollVerdict(mode, roll));
   if (hl) toast(`🎯 New ${mode === "adventure" ? "adventure" : "campaign"}: ${hl}`, 9000);
 }
-/** Nothing open that shouldn't be interrupted? */
 function svFree() {
   const box = $("#lightbox"), a = document.activeElement;
   return $("#modal").hidden && !(box && !box.hidden) && !(a && a.matches("input:not([type=checkbox]), select, textarea"));
 }
-/** Another character, or campaign <-> adventure, or a reroll: go to that run. */
 function svSwitched(shown) {
   const mode = svMode(), roll = mode && svSeen.world[mode];
   if (!roll || !svInWorld()) return false;
   const now = `${svSeen.link.slot}:${mode}:${roll.rollId}`, was = svWas || now;
-  const first = !svOpened; // the first time since the game was started
+  const first = !svOpened;
   if (shown) svOpened = true;
   if (was === now && !first) { svWas = now; return false; }
-  if (was !== now) huntRollNote(mode, roll, now); // just rerolled: is it worth playing for your hunt list? Said before you set foot in it
+  if (was !== now) huntRollNote(mode, roll, now);
   const run = shown && svNowRun();
-  if (shown && !run) { svOpened = !first; svWas = was; return false; } // rolled, but you haven't set foot in it yet: wait for that
+  if (shown && !run) { svOpened = !first; svWas = was; return false; }
   svWas = now;
   const open = /^#\/run\/([^/]+)/.exec(location.hash), cur = open && getRun(open[1]);
-  if (was === now && cur && cur.campaign === run.campaign) return false; // you already have it open
+  if (was === now && cur && cur.campaign === run.campaign) return false;
   if (!run || !svFree() || !/^(#?\/?$|#\/(runs?|characters|follow|ward13)(\/|$))/.test(location.hash)) return true;
   const other = was.split(":")[0] !== String(svSeen.link.slot);
   const at = svHere(roll, mode), l = at && at.world >= 0 && svPlace(run.world, at.place);
-  const town = !!at && at.place === "Ward 13"; // in town: the Ward 13 page, not the world you were last in
+  const town = !!at && at.place === "Ward 13";
   const go = () => { P.activeRun = run.id; save(); if (!/^#\/follow/.test(location.hash)) location.hash = town ? "#/ward13" : `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`; render();
-    const hl = huntToldRoll !== now && huntLine(run.campaign); if (hl) setTimeout(() => toast("🎯 " + hl, 7000), 900); }; // a new run: worth keeping for your hunt list?
+    const hl = huntToldRoll !== now && huntLine(run.campaign); if (hl) setTimeout(() => toast("🎯 " + hl, 7000), 900); };
   const kind = mode === "adventure" ? "Adventure" : "Campaign", st = storyOf(run).name, wn = worldShort(run.world);
   if (!svFadeOn()) { go(); return true; }
   svFade({ world: town ? "ward13" : run.world, big: true, over: other ? `Now playing ${chInfo(P.char).name}` : "Now playing", title: kind,
@@ -894,16 +836,14 @@ function svSwitched(shown) {
 }
 
 const svFadeOn = () => P.settings.saveFade !== false;
-let svSpot = null; // where we last saw you: { key, id, been, newer }
+let svSpot = null;
 
-/** Where you are, as far as the save tells: an area you just set foot in, or else your last World Stone or checkpoint. */
 function svHere(roll, mode) {
   return svSpot && svSpot.newer && svSpot.roll === `${svSeen.link.slot}:${mode}:${roll.rollId}` ? svSpot.newer : roll.at;
 }
-let svRushAt = "", svRushKey = ""; // in Boss Rush mode: "rush" or "town" (Ward 13), last time we looked; and what its rounds were
+let svRushAt = "", svRushKey = "";
 function svArrive(shown) {
   const mode = svMode(), roll = mode && svSeen.world[mode];
-  // Boss Rush only counts while you're actually in the game, not with the game closed or in the main menu
   const br = mode === "bossrush" && svInWorld() ? svSeen.world.rush : null;
   const where = !br ? "" : /ward_?13|town/i.test(svSeen.world.where || "") || br.rounds.every((r) => r.done) ? "town" : "rush";
   const rk = JSON.stringify(br), page = location.hash;
@@ -912,7 +852,7 @@ function svArrive(shown) {
       svFade({ world: "bossrush", big: true, over: "Now playing", title: "Boss Rush" }, () => { location.hash = "#/checklist/bossrush"; });
     else if (where === "town" && !/^#\/ward13/.test(page))
       svFade({ world: "ward13", over: "Back in", title: "Ward 13" }, () => { location.hash = "#/ward13"; });
-  } else if (where === "rush" && rk !== svRushKey && shown && /^#\/checklist\/bossrush/.test(page)) svRender(); // a boss beaten: the page moves along
+  } else if (where === "rush" && rk !== svRushKey && shown && /^#\/checklist\/bossrush/.test(page)) svRender();
   svRushAt = where; svRushKey = rk;
   if (!roll) return;
   const rollKey = `${svSeen.link.slot}:${mode}:${roll.rollId}`;
@@ -931,7 +871,6 @@ function svArrive(shown) {
   const moved = svSpot.last && svSpot.last !== name;
   const otherWorld = moved && svSpot.last.split(":")[0] !== String(at.world);
   svSpot.last = name;
-  // did you leave something in the place you came from?
   const from = svSpot.at;
   svSpot.at = at;
   svSpot.left = "";
@@ -949,11 +888,10 @@ function svArrive(shown) {
 }
 function svGoThere(roll, mode, at, otherWorld) {
   const cid = svNowCampaign();
-  // only when you're following along: not while you look something up, type, or have a window open
   const open = /^#\/(run\/([^/]+)|runs|ward13)?/.exec(location.hash || "#/"), seen = open && open[2] && getRun(open[2]);
   const fl = /^#\/follow/.test(location.hash);
   const here = fl || /^#?\/?$/.test(location.hash) || (open && (open[1] === "runs" || open[1] === "ward13")) || (seen && seen.campaign === cid);
-  if (at.place === "Ward 13") { // back in town: open the Ward 13 page
+  if (at.place === "Ward 13") {
     if (!here || !svFree() || open[1] === "ward13") return;
     const n = wdReadyList().length;
     svFade({ world: "ward13", over: "Back in", title: "Ward 13", note: n ? `${plural(n, "thing")} you can make now` : "", left: svSpot.left },
@@ -980,20 +918,18 @@ function svGoThere(roll, mode, at, otherWorld) {
 
 const SV_FADE_COLORS = { bossrush: "#5a1c1c", ward13: "#5b4b38", losomn: "#7a4a22", yaesha: "#2f5a2c", nerud: "#23506e", labyrinth: "#4a4570", "root-earth": "#6b2320" };
 let svFading = null;
-/** The title card: a band across the middle of the screen, over the page you're taken to. then() changes the page first,
-    so nothing big has to be redrawn while the card moves (a full-screen fade stuttered while the game was busy with the graphics card). */
 async function svFade(f, then) {
   if (svFading) svFading();
-  if (document.hidden) { then(); return; } // minimised: nobody to show it to
+  if (document.hidden) { then(); return; }
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let pic = null;
-  if (f.img) pic = await new Promise((ok) => { // a slow picture shouldn't hold things up
+  if (f.img) pic = await new Promise((ok) => {
     const im = new Image();
     im.referrerPolicy = "no-referrer"; im.alt = "";
     im.onerror = () => ok(null);
     setTimeout(() => ok(null), 1500);
     im.src = f.img;
-    im.decode().then(() => ok(im), () => ok(null)); // decoded before it shows, so the first frames don't hitch
+    im.decode().then(() => ok(im), () => ok(null));
   });
   then();
   const el = document.createElement("div");
@@ -1004,7 +940,7 @@ async function svFade(f, then) {
       ${f.under ? `<span class="sv-fade-under">${esc(f.under)}</span>` : ""}${f.note ? `<span class="sv-fade-note">${esc(f.note)}</span>` : ""}${f.left ? `<span class="sv-fade-left">${esc(f.left)}</span>` : ""}</div>`;
   if (pic) el.prepend(pic);
   document.body.append(el);
-  const T = calm ? [150, 2000, 150] : [350, f.big ? 2800 : 2200, 500]; // in, hold, out (ms)
+  const T = calm ? [150, 2000, 150] : [350, f.big ? 2800 : 2200, 500];
   const times = [];
   let over = false;
   const end = (ms) => {
@@ -1016,10 +952,9 @@ async function svFade(f, then) {
   };
   const key = (e) => { if (e.key === "Escape") end(200); };
   svFading = () => end(0);
-  el.addEventListener("click", () => end(200)); // in a hurry? click it away
+  el.addEventListener("click", () => end(200));
   document.addEventListener("keydown", key);
   el.style.transitionDuration = T[0] + "ms";
-  // two frames later: the new page has been drawn by then, so the card starts on a quiet screen
   requestAnimationFrame(() => requestAnimationFrame(() => { if (!over) el.classList.add("on"); }));
   times.push(setTimeout(() => end(T[2]), T[0] + T[1] + 40));
 }

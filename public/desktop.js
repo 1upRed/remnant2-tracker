@@ -1,5 +1,3 @@
-/* Only does something inside the desktop app: shows a card when a newer version is out,
-   and marks the test version so it can't be mistaken for the real one. */
 (function () {
   const app = window.runCompass;
   if (!app) return;
@@ -7,9 +5,7 @@
     if (!b || !b.test) return;
     document.body.classList.add("test-build");
     document.title = "TEST · " + document.title;
-  }).catch(() => { /* older app */ });
-  // Checks at start, every hour while the app is open, and when you come back to the window
-  // after a while. "Later" hides that version until the next start; a newer one still shows.
+  }).catch(() => { });
   const HOUR = 60 * 60 * 1000;
   let lastCheck = 0;
   let laterFor = "";
@@ -24,7 +20,7 @@
     card.append(el("b", "", `Version ${update.version} is available`));
     const notes = el("div", "update-notes", "");
     let list = null;
-    for (const line of (update.notes || "Your progress stays when you update.").split(/\r?\n/)) { // "- text" lines become a list
+    for (const line of (update.notes || "Your progress stays when you update.").split(/\r?\n/)) {
       const t = line.replace(/\*\*/g, "").trim();
       if (!t) continue;
       if (/^[-*] /.test(t)) { if (!list) notes.append((list = el("ul", "", ""))); list.append(el("li", "", t.slice(2))); }
@@ -42,7 +38,7 @@
   }
   function check() {
     lastCheck = Date.now();
-    app.checkForUpdate().then(showUpdate).catch(() => { /* offline: try again later */ });
+    app.checkForUpdate().then(showUpdate).catch(() => { });
   }
   check();
   setInterval(check, HOUR);

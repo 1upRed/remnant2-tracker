@@ -1,7 +1,5 @@
 @echo off
 title Run Compass check
-rem Checks the data, then starts the app hidden and opens every page (without a save and with tests\fixture-save.json).
-rem The same check GitHub runs on every push. Your own progress and saves aren't touched.
 cd /d "%~dp0.."
 where node >nul 2>nul
 if errorlevel 1 (

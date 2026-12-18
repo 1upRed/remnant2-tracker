@@ -1,14 +1,7 @@
-// N'Erud — Remnant 2 world data
-// Base storylines (Travel to Alepsis-Taura, Tal Ratha) + The Dark Horizon DLC.
-// The BASE block below holds the base-game content; the main export adds the DLC.
-// Format: see the header of losomn.js.
-// alsoLocs on a source = those places must ALSO be in your run.
-
 const MCCABE = "Ava McCabe, Ward 13";
 const SPARK = "Spark's shop (after Spark's mission)";
 
-// ======================= BASE GAME =======================
-const B = ["alepsis", "talratha"]; // base storylines
+const B = ["alepsis", "talratha"];
 const ev = (id, name, blurb, extra = {}) => ({ id, name, kind: "event", storylines: B, blurb, ...extra });
 const it = (id, name, type, loc, how, extra = {}) => ({ id, name, type, dlc: "base", ...extra, sources: [{ loc, how, ...(extra.src || {}) }] });
 const clean = (o) => { delete o.src; return o; };
@@ -78,7 +71,6 @@ const BASE = {
       ] },
   ],
   items: [
-    // weapons
     it("spectral-blade", "Spectral Blade", "weapon", "sentinels-keep", "Normal Sha'Hala kill → Eidolon Shard", { sub: "Melee", src: { choice: "c-shahala:normal", mats: ["Eidolon Shard", "7 Lumenite Crystal", "1000 Scrap"], craft: "Ava McCabe, Ward 13" } }),
     it("aphelion", "Aphelion", "weapon", "sentinels-keep", "Override Pin at the console, then kill Sha'Hala → Void Cinder", { sub: "Long Gun", src: { choice: "c-shahala:override", mats: ["Override Pin", "Void Cinder", "7 Lumenite Crystal", "1000 Scrap"], craft: "Ava McCabe, Ward 13",
       steps: ["Find the Override Pin in the Timeless Horizon (switch floors until a hallway with the pin on the ground).", "At Sentinel's Keep, choose the hole beneath the console and insert the pin. First try only.", "Kill the alternate Sha'Hala → Void Cinder.", "Craft at McCabe."] } }),
@@ -90,16 +82,13 @@ const BASE = {
     it("plasma-cutter", "Plasma Cutter", "weapon", "titans-reach", "Navigation Room: wear the Navigator Helm at the face scanner", { sub: "Long Gun", src: { needs: ["navigator-helm"] } }),
     it("pulse-rifle", "Pulse Rifle", "weapon", "ascension-spire", "Door beneath Ascension Spire, using both Memory Core II and the Decorum Cipher", { sub: "Long Gun", src: { alsoLocs: ["dormant-facility", "terminus-station"], mats: ["Memory Core II", "Decorum Cipher"] } }),
     it("star-shot", "Star Shot", "weapon", "supply-ship", "Supply Ship event", { sub: "Hand Gun" }),
-    // armor
     it("space-worker-set", "Space Worker Set", "armor", "void-vessel-facility", "Item Inside Capsule A event", { img: "Space_Worker_Mask.png" }),
     it("navigator-helm", "Navigator's Helm", "armor", "extraction-hub", "Navigator Zombie event"),
     it("technician-set", "Technician Set", "armor", "eon-vault", "Secret passage in The Eon Vault", { img: "Technician_Helmet.png" }),
-    // relics
     it("crystal-heart", "Crystal Heart", "relic", "dark-conduit", "Complete the Loose Fuse event"),
     it("shielded-heart", "Shielded Heart", "relic", "tower-of-unseen", "Stellar-Powered Cell puzzle"),
     it("siphon-heart", "Siphon Heart", "relic", "talratha-refuge", "Give the Shining Essence Echo to the Custodian", { src: { choice: "c-echo:custodian", mats: ["Shining Essence Echo"] } }),
     it("void-heart", "Void Heart", "relic", "alepsis-taura", "Reach Alepsis-Taura 24 hours after beating Sha'Hala and talking to the Custodian", { src: { steps: ["Beat Sha'Hala and talk to the Custodian.", "Wait 24 real hours (or move your system clock a day ahead).", "Fast travel to Alepsis-Taura and take the Void Heart."] } }),
-    // rings
     ...[
       ["blackout-ring", "Blackout Ring", "broken-cable", "Broken Cable event"],
       ["blasting-cap-ring", "Blasting Cap Ring", "extraction-hub", "Pounding Piston event"],
@@ -127,7 +116,6 @@ const BASE = {
       it(name.toLowerCase().replace(/ /g, "-"), name, "ring", "drzyr-replicator", "Craft at the Drzyr Replicator", { src: { craft: REPLICATOR } })),
     ...["Defensive Action Loop", "Feedback Loop", "Point Focus Ring", "Reserve Boosting Gem", "Ring of Restocking", "Stone of Expanse", "Targeting Jewel", "Vacuum Seal"].map((name) =>
       it(name.toLowerCase().replace(/ /g, "-"), name, "ring", "nerud-random", "Random world drop in N'Erud")),
-    // amulets
     it("core-booster", "Core Booster", "amulet", "ascension-spire", "Use Memory Core II or the Decorum Cipher on the door beneath Ascension Spire", { src: { mats: ["Memory Core II or Decorum Cipher"], anyLocs: ["dormant-facility", "terminus-station"] } }),
     it("detonation-trigger", "Detonation Trigger", "amulet", "extraction-hub", "Pounding Piston event"),
     it("difference-engine", "Difference Engine", "amulet", "supply-ship", "Supply Ship event"),
@@ -142,13 +130,11 @@ const BASE = {
       it(name.toLowerCase().replace(/ /g, "-"), name, "amulet", "drzyr-replicator", "Craft at the Drzyr Replicator", { src: { craft: REPLICATOR } })),
     ...["Emergency Switch", "Inert Overcharger", "Kinetic Shield Exchanger", "Power Complex"].map((name) =>
       it(name.toLowerCase().replace(/ /g, "-"), name, "amulet", "nerud-random", "Random world drop in N'Erud")),
-    // mutators
     it("transference", "Transference", "mutator", "void-vessel-facility", "Dropped by the Fetid Corpse"),
     it("transpose", "Transpose", "mutator", "void-vessel-facility", "Dropped by W.D. 109"),
     it("disengage", "Disengage", "mutator", "aerary-glyph-door", "Dropped by The Progeny aberration in the store room"),
     it("refunder", "Refunder", "mutator", "tower-of-unseen", "Dropped by the E.D. Alpha aberration"),
     it("timewave", "Timewave", "mutator", "gravity-drive", "Dropped by the Restless Spirit aberration in the remains below"),
-    // mods
     it("whirlwind", "Whirlwind", "mod", "sentinels-keep", "Comes with the Spectral Blade", { src: { comesWith: "spectral-blade", choice: "c-shahala:normal" } }),
     it("supernova", "Supernova", "mod", "sentinels-keep", "Comes with Aphelion", { src: { comesWith: "aphelion", choice: "c-shahala:override" } }),
     it("nano-swarm", "Nano Swarm", "mod", "talratha-refuge", "Comes with Nebula", { src: { comesWith: "nebula", choice: "c-talratha:refuse" } }),
@@ -162,18 +148,14 @@ const BASE = {
     it("prismatic-driver", "Prismatic Driver", "mod", "spectrum-nexus", "The Custodian's Eye → Sentry's Old Iris", { src: { mats: ["Sentry's Old Iris"], craft: "Ava McCabe, Ward 13" } }),
     it("space-crabs", "Space Crabs", "mod", "the-hatchery", "Primogenitor → Cracked Shell", { src: { mats: ["Cracked Shell"], craft: "Ava McCabe, Ward 13" } }),
     it("stasis-beam", "Stasis Beam", "mod", "eon-vault", "Stasis Core in the Zombie Cave", { src: { mats: ["Stasis Core"], craft: "Ava McCabe, Ward 13" } }),
-    // traits
     it("footwork", "Footwork", "trait", "terminus-station", "Complete The Train Event"),
     it("siphoner", "Siphoner", "trait", "quarantine-event", "Complete the Quarantine Event"),
-    // archetype
     { id: "engineer", name: "Engineer", type: "archetype", dlc: "base", sources: [
       { loc: "timeless-horizon", how: "Alien Device: drop off the end of a platform that sticks out past the map edge (past the Titan's Reach World Stone), surrounded by sharp rocks", mats: ["Alien Device"], craft: "Wallace, Ward 13" },
       { loc: "eon-vault", how: "Alien Device: same trick, in the Eon Vault version of the zone", mats: ["Alien Device"], craft: "Wallace, Ward 13" },
     ] },
   ].map(clean),
 };
-
-// ======================= EXPORT (base + DLC) =======================
 
 module.exports = {
   world: {
@@ -273,7 +255,6 @@ module.exports = {
   ],
   items: [
     ...BASE.items,
-    // ---------------- weapons
     { id: "monorail", name: "Monorail", type: "weapon", sub: "Long Gun", dlc: "tdh",
       sources: [{ loc: "the-convergence", how: "Kill Alepsis-Taura without destroying the pylons → Eternity Chamber", choice: "c-alepsis:ignore", mats: ["Eternity Chamber", "7 Lumenite Crystal", "1000 Scrap"], craft: MCCABE }] },
     { id: "dark-matter-gauntlets", name: "Dark Matter Gauntlets", type: "weapon", sub: "Melee", dlc: "tdh",
@@ -282,7 +263,7 @@ module.exports = {
       sources: [{ loc: "agronomy-sector", how: "Corpse in a cave under a cliff, north of the Propagation Field checkpoint", steps: ["From the Propagation Field checkpoint, take the glider pad north.", "Avoid the air vents, glide over the river.", "Enter the opening in the cliffside. The scythe is on a corpse inside."] }] },
     { id: "genesis", name: "Genesis", type: "weapon", sub: "Long Gun", dlc: "tdh",
       sources: [{ loc: "withered-necropolis", how: "Glyph Door time puzzle (opposite the air vent towards the Warden item)", steps: ["Find the Glyph Door opposite the air vent that leads to the Warden item.", "Enter the code the door shows you right now. No need to write it down.", "Exit to the main menu and set your PC's clock back one hour (Windows: Settings → Time & language → turn off Set time automatically).", "Load back in: the door opens. Set your clock back to automatic afterwards."],
-        link: ["The code right now, on remnant2.wiki.gg", "https://remnant2.wiki.gg/wiki/Genesis#Console_solution"] }] }, // the live code is made by mpeg and Nils; it lives on the wiki and Remnant 2 Toolkit, so we link to it
+        link: ["The code right now, on remnant2.wiki.gg", "https://remnant2.wiki.gg/wiki/Genesis#Console_solution"] }] },
     { id: "redeemer", name: "Redeemer", type: "weapon", sub: "Hand Gun", dlc: "tdh",
       sources: [{ loc: "nerud-ward13", how: "Finish Spark's questline, then bring him the alien materials he asks for in Ward 13", steps: ["Find Spark in three random spots across the Agronomy Sector and Withered Necropolis.", "After Alepsis-Taura, visit Spark in the tunnel past the Custodian in the Withered Necropolis.", "Meet him in Ward 13 and collect the materials he asks for."] }] },
     { id: "black-greatsword", name: "Black Greatsword", type: "weapon", sub: "Melee", dlc: "tdh",
@@ -292,11 +273,9 @@ module.exports = {
         steps: ["Not available in One Shot mode.", "In the purple-lit room near where you fall from the lift, check that exactly two devices are missing from the panels.", "Get Memory Core 2 (Dormant N'Erudian Facility) and the Decorum Cipher (Terminus Station).", "Put both back to drop the shields."] },
         { loc: "nerud-ward13", how: "Starting gear when you begin a new character as a Warden", needs: ["warden"] }] },
 
-    // ---------------- armor
     { id: "nanoplated-set", name: "Nanoplated Set", type: "armor", dlc: "tdh", img: "Nanoplated_Helmet.png",
       sources: [{ loc: "withered-necropolis", how: "Room high above the glider spawn over the broken bridge, near the Dilapidated Auditorium World Stone", steps: ["Glide west from the second glider.", "Take the right platform, clear the room and enter the circular room."] }] },
 
-    // ---------------- relics
     { id: "gossamer-heart", name: "Gossamer Heart", type: "relic", dlc: "tdh",
       sources: [{ loc: "detritus-foundry", how: "Plant the Crop Sample at the blue statue, then come back later", choice: "c-crop:statue", mats: ["Crop Sample"],
         steps: ["Pick up the Crop Sample in the circular arboretum room.", "Take the elevator down to the room with red and blue statues and plant it at the blue one.", "Reload, progress the story or kill a boss, then return for the relic."] }] },
@@ -304,7 +283,6 @@ module.exports = {
       sources: [{ loc: "agronomy-sector", how: "Behind the purple shields in the panel room", alsoLocs: ["dormant-facility", "terminus-station"], mats: ["Memory Core 2", "Decorum Cipher"],
         steps: ["Don't use One Shot mode.", "Check the purple-lit room near the start: exactly two devices must be missing. Otherwise reroll.", "Dormant N'Erudian Facility: drop down far left, take the elevator to the control room for the Biome-Control Glyph, open the locked door near the World Stone → Memory Core 2.", "Terminus Station: at the World Shard crouch through the gap by the cables, climb the ladder, enter the hole in the train car on the left → Decorum Cipher.", "Put both in the panels."] }] },
 
-    // ---------------- rings
     { id: "breach-accelerator", name: "Breach Accelerator", type: "ring", dlc: "tdh", verify: true, sources: [{ loc: "agronomy-sector", how: "At the first air vent on your first glider, drop to the ledge and take the door on the right (some say random drop)" }] },
     { id: "bypass-primer", name: "Bypass Primer", type: "ring", dlc: "tdh", sources: [{ loc: "stealth-event", how: "Complete the Stealth event" }] },
     { id: "burden-of-the-protector", name: "Burden of the Protector", type: "ring", dlc: "tdh", sources: [{ loc: "stealth-event", how: "Complete the Stealth event on your first try", choice: "c-stealth:clean" }] },
@@ -338,7 +316,6 @@ module.exports = {
       ["Tolerance Band", "Random world drop in N'Erud"],
     ].map(([name, how]) => ({ id: name.toLowerCase().replace(/ /g, "-"), name, type: "ring", dlc: "tdh", sources: [{ loc: "nerud-random", how }] })),
 
-    // ---------------- amulets
     { id: "relay-device", name: "Relay Device", type: "amulet", dlc: "tdh", sources: [{ loc: "withered-necropolis", how: "Take the first glider near the Gardener, land on the broken path to the right" }] },
     { id: "quantum-memory", name: "Quantum Memory", type: "amulet", dlc: "tdh", sources: [{ loc: "detritus-foundry", how: "Under the arboretum where the Crop Sample is" }] },
     { id: "chef-medal", name: "Chef Medal", type: "amulet", dlc: "tdh", sources: [{ loc: "nerud-ward13", how: "Give the Crop Sample to Duane, talk to him again after a minute", choice: "c-crop:duane", mats: ["Crop Sample"] }] },
@@ -355,7 +332,6 @@ module.exports = {
     { id: "timekeepers-forfeit", name: "Timekeeper's Forfeit", type: "amulet", dlc: "tdh", sources: [{ loc: "spark-shop", how: "Craft at Spark", mats: ["Clockwork Pinion (Losomn, Lemark District)", "50 Mythril Alloy"], craft: SPARK }] },
     { id: "volatile-cartridge", name: "Volatile Cartridge", type: "amulet", dlc: "tdh", sources: [{ loc: "spark-shop", how: "Craft at Spark", mats: ["Override Pin", "50 Alien Alloy"], craft: SPARK }] },
 
-    // ---------------- mods
     { id: "kilonova", name: "Kilonova", type: "mod", dlc: "tdh", sources: [{ loc: "the-convergence", how: "Comes with the Dark Matter Gauntlets", comesWith: "dark-matter-gauntlets", choice: "c-alepsis:destroy" }] },
     { id: "recoil-dampener", name: "Recoil Dampener", type: "mod", dlc: "tdh", sources: [{ loc: "the-convergence", how: "Comes with Monorail", comesWith: "monorail", choice: "c-alepsis:ignore" }] },
     { id: "phantom-blade", name: "Phantom Blade", type: "mod", dlc: "tdh", sources: [{ loc: "agronomy-sector", how: "Comes with the Harvester Scythe", comesWith: "harvester-scythe" }] },
@@ -365,7 +341,6 @@ module.exports = {
     { id: "harvester-bots", name: "Harvester Bots", type: "mod", dlc: "tdh", sources: [{ loc: "reaper-fight", how: "N'Erudian Reaper → Replication Pod", mats: ["Replication Pod"], craft: MCCABE }] },
     { id: "voidlight", name: "Voidlight", type: "mod", dlc: "tdh", sources: [{ loc: "kelroth-fight", how: "Amalgam Kel'Roth → Voidlight Core", mats: ["Voidlight Core"], craft: MCCABE }] },
 
-    // ---------------- archetype & trait
     { id: "warden", name: "Warden", type: "archetype", dlc: "tdh",
       sources: [{ loc: "withered-necropolis", how: "Weathered Mechanism, past the Gardener from the Waylaid Conservatory World Stone", mats: ["Weathered Mechanism"], craft: "Wallace, Ward 13 (Command Module engram)",
         steps: ["Reach the Waylaid Conservatory World Stone.", "Go straight ahead past the Gardener and take the glider/air vent route to the item.", "Bring the Weathered Mechanism to Wallace."] }] },
@@ -373,7 +348,6 @@ module.exports = {
   ],
 };
 
-// ---- Added 2026-12-08: items that were still missing ----
 (() => {
   const X = module.exports;
   const MC = "Ava McCabe, Ward 13";
@@ -392,7 +366,6 @@ module.exports = {
   add("salvaged-heart", "Salvaged Heart", "relic", "drzyr-replicator", "Buy from the Drzyr Replicator (10 Lumenite, 15 Relic Dust, 1,500 Scrap)", { src: { craft: "Drzyr Replicator", mats: ["10 Lumenite Crystal", "15 Relic Dust"] } });
   add("failsafe", "Failsafe", "mutator", "dormant-facility", "Kill the mini-boss in the secret area of the Dormant N'Erudian Facility", { sub: "Ranged" });
   add("leech", "Leech", "trait", "dormant-facility", "Co-op: let a friend lock you out of the control room and gas you with the Purge Protocol", { dlc: "tfk", coop: true });
-  // Dark Horizon
   const d = { dlc: "tdh" };
   add("insight", "Insight", "trait", "the-convergence", "Beat Alepsis-Taura without breaking either large crystal in the overworld", { ...d, verify: true });
   add("perception", "Perception", "trait", "stagnant-manufactory", "Finish the Gas Chamber Challenge at the end of the Stagnant Manufactory", d);
@@ -411,7 +384,6 @@ module.exports = {
   add("fission-strike", "Fission Strike", "mod", "stasis-pod-chamber", "Comes with the Atom Splitter", { src: { comesWith: "atom-splitter" } });
 })();
 
-// ---- Fixes 2026-12-08: picture file names and item types checked against wiki.gg ----
 (() => {
   const X = module.exports;
   const IMG = {"nanoplated-set": "Nanoplated_Transmitter.png", "phetyr-set": "Phetyr_Sensor.png", "navigator-helm": "Navigator's_Helm.png", "ring-of-bones": "Ring_Of_Bones.png", "ring-of-ordnance": "Ring_Of_Ordnance.png", "ring-of-phantom-pain": "Ring_Of_Phantom_Pain.png", "a-taerii-booster": "A'Taerii_Booster.png"};
@@ -422,14 +394,12 @@ module.exports = {
   }
 })();
 
-// ---- Added 2026-12-08: archetype traits ----
 (() => {
   const X = module.exports;
   const arch = (id) => X.items.find((i) => i.id === id);
   X.items.push({ id: "fortify", name: "Fortify", type: "trait", dlc: "base", sources: [{ loc: arch("engineer").sources[0].loc, how: "Engineer archetype trait: active while you play Engineer, usable with any build once Engineer reaches level 10", needs: ["engineer"] }] });
 })();
 
-// ---- Added 2026-12-08: dungeons and events without items (so you can log them in a run) ----
 (() => {
   const B = ["alepsis", "talratha"];
   const ev = (id, name, blurb, extra = {}) => ({ id, name, kind: "event", storylines: B, blurb, ...extra });
@@ -453,7 +423,6 @@ module.exports = {
   );
 })();
 
-// ---- Added 2026-12-08: "what you'll see" so you can recognise events (paraphrased from Fextralife) ----
 (() => {
   const LOOK = {
     "broken-cable": "A locked door with glass panels showing a snapped cable. A secret tunnel behind breakable crates nearby leads around; shoot the explosive canister you can see through a gap in the wall.",
@@ -483,12 +452,10 @@ module.exports = {
   for (const l of module.exports.locations) if (LOOK[l.id]) l.look = LOOK[l.id];
 })();
 
-// ---- Fix 2026-12-08: DLC dungeons and events also roll in the base storylines (once you own the DLC) ----
 for (const l of module.exports.locations)
   if (["stagnant-manufactory", "detritus-foundry", "logistics-bridge", "athenaeum-wek", "mucid-terrarium", "stealth-event", "reaper-fight", "kelroth-fight", "gas-chamber-event", "upward-colosseum"].includes(l.id))
     for (const s of ["alepsis", "talratha"]) if (!l.storylines.includes(s)) l.storylines.push(s);
 
-// Added 2026-12-08: items that aren't guaranteed in a run (checked on Fextralife)
 (() => {
   const W = module.exports;
   const mark = (ids, key, text) => { for (const it of W.items) if (ids.includes(it.id)) for (const s of it.sources) { s.chanceKey = key; s.chance = text; } };
@@ -501,32 +468,24 @@ for (const l of module.exports.locations)
   mark(["stone-of-continuance"], "stone-of-continuance", "Fextralife lists it as a random drop, so it may not show up every run.");
 })();
 
-// ---------------------------------------------------------------------------
-// Wiki audit 2026-12-08: checked against remnant2.wiki.gg and remnant2.wiki.fextralife.com.
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
   h.story0("alepsis", { aka: ["The Core Tower"] });
   h.story0("talratha", { aka: ["Tal'Ratha"] });
 
-  // the Phantom Wasteland is the first overworld of this storyline (Seeker's Rest -> Phantom Wasteland -> boss -> Timeless Horizon)
   h.set("phantom-wasteland", { kind: "zone", storylines: ["alepsis"] });
   h.story0("alepsis", { zones: ["seekers-rest", "phantom-wasteland", "ascension-spire", "timeless-horizon", "sentinels-keep", "alepsis-taura"] });
-  // Titan's Reach and Extraction Hub are overworld injectables (wiki.gg), so they show up only some runs
   h.set("titans-reach", { kind: "event", blurb: "Wasteland injectable with the Navigation Room." });
   h.set("extraction-hub", { kind: "event", blurb: "Wasteland injectable with the Pounding Piston and the Navigator Zombie." });
   for (const id of ["plasma-cutter", "hardcore-metal-band"]) for (const s of W.items.find((i) => i.id === id).sources) { delete s.chance; delete s.chanceKey; }
   h.move("hardcore-metal-band", "titans-reach", { how: "Navigation Room in Titan's Reach" });
 
-  // boss vs side dungeons (wiki.gg)
   h.set("detritus-foundry", { kind: "boss" });
   h.set("mucid-terrarium", { kind: "boss" });
-  // dungeons that also roll in the Dark Horizon overworlds (Agronomy Sector / Withered Necropolis)
   h.story(["astropaths-respite", "spectrum-nexus", "the-hatchery", "putrid-domain", "tower-of-unseen", "vault-of-formless", "void-vessel-facility"], "tdh");
-  // Underworld and Towers injectables follow their dungeons
   h.story(["broken-cable", "crashed-train", "robot-hangar", "flooded-room", "aerary-glyph-door", "stasis-pod-chamber", "hidden-elevator", "gravity-drive", "stargazers-tomb", "quarantine-event"], "tdh");
 
-  // names (wiki.gg injectable names as "also called")
   h.aka("crashed-train", "Black Hole");
   h.aka("hidden-elevator", "Elevator Shaft");
   h.aka("gravity-drive", "Remains Below");
@@ -541,7 +500,6 @@ for (const l of module.exports.locations)
   h.aka("dormant-facility", "Quarantine Event");
   h.aka("alepsis-taura", "Alepsis-Taura (location)");
 
-  // Crop Lab: the Crop Sample event is a Towers of N'Erud injectable (Detritus Foundry, Athenaeum Wek, Astropath's Respite, Terminus Station, Spectrum Nexus)
   h.add({ id: "crop-lab", name: "Crop Lab", aka: ["Crop Sample event", "Crop Sample"], kind: "event", dlc: "tdh", storylines: ["alepsis", "talratha", "tdh"],
     blurb: "Towers injectable: a circular arboretum with the Crop Sample, and red and blue statues below.",
     look: "A round arboretum room with a strange screeching plant (the Crop Sample); an elevator down to red and blue statues." });
@@ -550,7 +508,6 @@ for (const l of module.exports.locations)
   for (const id of ["chef-medal", "cessation-bulbel"]) for (const s of W.items.find((i) => i.id === id).sources) s.alsoLocs = [...new Set([...(s.alsoLocs || []), "crop-lab"])];
   const crop = W.choices.find((c) => c.id === "c-crop"); if (crop) { crop.locs = ["crop-lab"]; delete crop.chanceKey; crop.blurb = "You find one Crop Sample. Three things want it."; }
 
-  // Power Hub: the room with the broken cable you shock open is an Underworld injectable (wiki.gg); Fextralife lists the same two items
   h.add({ id: "power-hub", name: "Power Hub", aka: ["Broken circuit door", "Exposed cable"], kind: "event", dlc: "tdh", storylines: ["alepsis", "talratha", "tdh"],
     blurb: "Underworld injectable: a sealed door with a broken cable next to it. Shock the cable to open the rooms.",
     look: "A sealed door with a sparking broken cable to its right; behind it, rooms with plants and corals on display." });
@@ -558,11 +515,9 @@ for (const l of module.exports.locations)
   h.move("short-circuit", "mucid-terrarium", { loc: "power-hub", how: "Last room: keep powering the cables until the final door opens" });
   h.set("mucid-terrarium", { blurb: "Boss dungeon in the Stasis Chambers.", look: undefined });
 
-  // aberration drops that belong to an injectable
   h.addSrc("disengage", { loc: "aerary-glyph-door", how: "Dropped by the Aberration The Progeny inside the Store Room (open it with the Aerary Glyph)" });
   h.addSrc("timewave", { loc: "gravity-drive", how: "Remains Below: dropped by the Restless Spirit, or use the machine past the Constant Variable Ring" });
 
-  // world stones named on the wikis
   h.stones("phantom-wasteland", "Threshold of the Unknown", "Core Tower");
   h.stones("ascension-spire", "Ascension Spire");
   h.stones("timeless-horizon", "Timeless Horizon");
@@ -571,18 +526,15 @@ for (const l of module.exports.locations)
   h.stones("withered-necropolis", "Waylaid Conservatory", "Dilapidated Auditorium");
 })();
 
-// Wiki audit, part 2: item spots checked against each wiki.gg location page
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
   h.set("quarantine-event", { kind: "special", within: "dormant-facility" });
-  // the Noxious Gas Chamber (with the Exhaust Valve) is in the Stagnant Manufactory
   h.move("exhaust-valve", "dormant-facility", { loc: "stagnant-manufactory", how: "Hidden vent: small floor gap where you fight the Amalgam in the Noxious Gas Chamber; come back after finishing the dungeon" });
   h.addSrc("transpose", { loc: "robot-hangar", how: "Dropped by W.D. 109 in the Robot Hangar" });
   h.addSrc("refunder", { loc: "tower-of-unseen", how: "Dropped by the Aberration E.D. Alpha in the Tower of the Unseen" });
 })();
 
-// Wiki audit: spots confirmed on remnant2.wiki.gg location pages, so these no longer need the "verify" flag
 (() => {
   const W = module.exports;
   const items = ["hardcore-metal-band","plasma-cutter","hyperconductor","footwork","atom-smasher","void-heart","exhaust-valve","superheated","perception","harvester-scythe","repair-tool","breach-accelerator","latent-heart","detonator","dark-matter-gauntlets","monorail","insight","clear-halo","echo-chamber","insulator","rusted-navigators-pendant","navigator-helm","blasting-cap-ring","detonation-trigger","failsafe","toxic-release-valve","siphoner","leech","core-booster","overflow","pulse-rifle","brazen-amalgam","burden-of-the-excavator","siphon-filter","phetyr-set","hyper-charger","energy-wall","crystal-heart","power-saver","spectral-blade","aphelion","samoflange","stone-of-continuance","shielded-heart","refunder","constant-variable-ring","timewave","blackout-ring","rerouting-cable","nanoplated-set","relay-device","custodians-bastion","genesis","preservation","low-yield-recovery-ring","propulsion-loop","combat-shield-generator","short-circuit","burden-of-the-stargazer","tightly-wound-coil","transference","quantum-memory","gossamer-heart","repercussion","ring-of-deflection","focusing-shard","subterfuge-link","insulation-driver","generating-band","atom-splitter","momentum-driver","excess-coil","transpose","rupture-canon","metal-driver","fitness","ring-of-crisis","disengage"];
@@ -593,8 +545,6 @@ for (const l of module.exports.locations)
 (() => { const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(module.exports);
   h.set("quarantine-event", { kind: "fixed-event" }); })();
 
-// ---------------------------------------------------------------------------
-// Puzzle answers, checked on both wikis (2026-12-08). images: "gg:<file>" = remnant2.wiki.gg picture.
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
@@ -647,7 +597,6 @@ for (const l of module.exports.locations)
     images: ["gg:Dormant_N'Erudian_Facility_01.jpg", "gg:Dormant_N'Erudian_Facility_03.jpg", "gg:Dormant_N'Erudian_Facility_04.jpg", "gg:Dormant_N'Erudian_Facility_05.jpg", "gg:Dormant_N'Erudian_Facility_06.jpg"] });
 })();
 
-// Puzzle pictures in the order of the steps, each with what it shows. Checked against remnant2.wiki.gg and Fextralife (Dec 2026).
 (() => {
   const X = module.exports;
   const set = (id, steps, pics) => { const p = X.puzzles.find((z) => z.id === id); if (steps) p.steps = steps; p.images = pics.map(([f, c]) => `gg:${f}|${c}`); };

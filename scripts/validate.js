@@ -1,11 +1,10 @@
-// Checks the world data for broken references. Run: npm run check
 const fs = require("fs");
 const path = require("path");
 
 const dir = path.join(__dirname, "..", "data", "worlds");
 let errors = 0;
-const allIds = new Map(); // item id -> file, ids must be unique across worlds
-const allOther = new Map(); // location/choice/storyline ids, also unique across worlds
+const allIds = new Map();
+const allOther = new Map();
 const err = (m) => { errors++; console.error("  ✗ " + m); };
 
 const files = fs.readdirSync(dir).filter((f) => f.endsWith(".js"));

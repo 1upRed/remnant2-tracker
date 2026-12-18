@@ -1,16 +1,12 @@
 "use strict";
-/* The explanation from the wiki, right inside the item box, and clickable names.
-   The text isn't part of Run Compass: it's read from remnant2.wiki.gg when you open the box (CC BY-NC-SA 4.0, with credit and a link). */
 
-// ---------------------------------------------------------------- names you can click, in our own texts
 const WK_NPCS = ["Ava McCabe", "McCabe", "Wallace", "Whispers", "Brabus", "Dr. Norah", "Mudtooth", "Leywise", "Nimue", "Duane", "Dwell", "Cass", "Custodian", "Drzyr Replicator", "Bedel of the Vaunnt", "Red Prince"];
 let wkNamesHad = null;
 const wkPlain = (m) => m.replace(/^\d+ /, "").replace(/ \(.*\)$/, "").trim();
-/** name -> { act, id } of everything that has a box of its own. */
 function wkNames() {
   if (wkNamesHad) return wkNamesHad;
   const by = new Map(), add = (name, act, id) => { if (name && name.length > 3 && !by.has(name)) by.set(name, { act, id }); };
-  const common = ["mutator", "mod", "trait"]; // one-word names of these are ordinary words too, like Recovery or Striker
+  const common = ["mutator", "mod", "trait"];
   for (const it of DB.items) if (it.name.includes(" ") || !common.includes(it.type)) add(it.name, "item", it.id);
   for (const q of XT.quest) { add(wkPlain(q.name), "xt-quest", q.id); if (/s$/.test(wkPlain(q.name))) add(wkPlain(q.name).slice(0, -1), "xt-quest", q.id); }
   for (const it of DB.items) for (const s of it.sources) for (const m of s.mats || []) if (!/Scrap$/.test(m) && !/ or /.test(m)) add(wkPlain(m), "wk", wkPlain(m));
@@ -21,7 +17,6 @@ function wkNames() {
   return (wkNamesHad = by);
 }
 const wkA = (ref, text, cls = "lk") => `<a class="${cls}" data-act="${ref.act}" data-id="${esc(ref.id)}">${esc(text)}</a>`;
-/** Text with clickable names. self: ids that are already on screen. */
 function lk(text, ...self) {
   const by = wkNames();
   let out = "", i = 0;
@@ -33,17 +28,14 @@ function lk(text, ...self) {
   }
   return out + esc(String(text || "").slice(i));
 }
-/** Something you need, as a chip that opens its own box. */
 function wkChip(name) {
   const ref = wkNames().get(wkPlain(name));
   if (!ref) return `<span class="chip"><span>${lk(name)}</span></span>`;
   return ref.act === "item" ? itemChip(ref.id) : wkA(ref, name, "chip link");
 }
 
-// ---------------------------------------------------------------- going back through the boxes
-const wkTrail = []; // boxes you came through: { key, name, top }
+const wkTrail = [];
 let wkNow = null, wkFresh = false, wkTop = false;
-/** Call at the start of a box that can be opened from another box. */
 function wkStep(act, id, name, run = "") {
   const key = JSON.stringify([act, id, run]);
   if ($("#modal").hidden) wkTrail.length = 0;
@@ -65,7 +57,6 @@ function wkOpen(act, id, run) {
   else if (act === "xt-quest") xtQuestModal(id, run);
   else wikiModal(id);
 }
-/** Used by openModal: the way back, if there is one. */
 function wkBackBar() {
   wkTop = wkFresh === "new";
   if (!wkFresh) { wkNow = null; wkTrail.length = 0; }
@@ -74,7 +65,6 @@ function wkBackBar() {
   return to ? `<button class="btn small ghost wk-back" data-act="wk-back">‹ Back to ${esc(to.name)}</button>` : "";
 }
 
-// ---------------------------------------------------------------- reading the wiki
 const WK_API = "https://remnant2.wiki.gg/api.php?format=json&formatversion=2&origin=*&action=query", WK_KEEP = "r2compass.wiki", WK_DAYS = 14;
 const wkMem = new Map();
 const wkStore = () => { try { return JSON.parse(localStorage.getItem(WK_KEEP)) || {}; } catch { return {}; } };
@@ -82,14 +72,13 @@ function wkRemember(title, page) {
   const all = wkStore(), names = Object.keys(all);
   if (names.length > 150) for (const n of names.sort((a, b) => all[a].at - all[b].at).slice(0, 50)) delete all[n];
   all[title] = { at: Date.now(), page };
-  try { localStorage.setItem(WK_KEEP, JSON.stringify(all)); } catch { try { localStorage.removeItem(WK_KEEP); } catch { /* full or off: then it's read again next time */ } }
+  try { localStorage.setItem(WK_KEEP, JSON.stringify(all)); } catch { try { localStorage.removeItem(WK_KEEP); } catch { } }
 }
 async function wkAsk(params, again = true) {
   let r;
   try {
-    r = await fetch(WK_API + params, { signal: AbortSignal.timeout(9000), referrerPolicy: "no-referrer" }); // the wiki refuses a request that says it comes from 127.0.0.1
+    r = await fetch(WK_API + params, { signal: AbortSignal.timeout(9000), referrerPolicy: "no-referrer" });
   } catch (err) {
-    // a short blip (or the wiki saying "slow down", which the browser only shows as Failed to fetch): try once more
     if (again && err.name !== "TimeoutError") { await new Promise((res) => setTimeout(res, 1500)); return wkAsk(params, false); }
     throw err;
   }
@@ -97,9 +86,7 @@ async function wkAsk(params, again = true) {
   if (!r.ok) throw new Error("wiki " + r.status);
   return (await r.json()).query || {};
 }
-/** A page from the wiki: { title, text }, or null when there is none. The wiki comes first; when it can't be reached
-    (it's down, or doing a security check against bots), the copy saved earlier is used, however old. Throws when there's none. */
-let wkOldHits = 0; // how often a saved copy stood in for the wiki: wkFill says so in the box
+let wkOldHits = 0;
 function wkPage(title) {
   if (wkMem.has(title)) return wkMem.get(title);
   let old = false;
@@ -109,7 +96,7 @@ function wkPage(title) {
     try {
       const get = async (t) => { const p = ((await wkAsk(`&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=${encodeURIComponent(t)}`)).pages || [])[0]; return p && p.revisions ? { title: p.title, text: p.revisions[0].slots.main.content } : null; };
       let page = await get(title);
-      if (!page) { // written a bit differently there?
+      if (!page) {
         const hit = ((await wkAsk(`&list=search&srlimit=1&srsearch=${encodeURIComponent(title)}`)).search || [])[0], k = (x) => svKey(x).replace(/^the/, "");
         if (hit && [k(title), k(title) + "s"].includes(k(hit.title) + (k(title).endsWith("s") && !k(hit.title).endsWith("s") ? "s" : ""))) page = await get(hit.title);
       }
@@ -123,24 +110,21 @@ function wkPage(title) {
     }
   })();
   wkMem.set(title, job);
-  job.then(() => { if (old) wkMem.delete(title); }, () => wkMem.delete(title)); // try the wiki again next time
+  job.then(() => { if (old) wkMem.delete(title); }, () => wkMem.delete(title));
   return job;
 }
-/** Drop what we never show, so it takes less room. */
 const wkSlim = (w) => w.replace(/<!--[\s\S]*?-->/g, "").replace(/\{\{\s*navbox[^}]*\}\}/gi, "").replace(/\[\[Category:[^\]]*\]\]/gi, "").replace(/^==\s*(upgrades|levels|update history|trivia|gallery|see also|references|enemies|motion values|connected to)\s*==[\s\S]*?(?=^==[^=]|(?![\s\S]))/gim, "");
 
-// where an item is on the wiki, if it's not simply its name
 const WK_AS = { "alpha-omega": "Alpha / Omega", "Alpha-Omega": "Alpha / Omega", "A'taerii Booster": "A'Taerii Booster", "Polygun (mod)": "Polygun", "Ring of Phantom Pain": "Ring Of Phantom Pain" };
 const WK_SETS = { "Academic's": "Academic's Hat", Bandit: "Bandit's Mask", Battle: "Battle Helmet", Bruiser: "Bruiser Helmet", "Crimson Guard": "Crimson Guard Shroud", Cultist: "Cultist Hat", Dendroid: "Dendroid Mask", Disciple: "Disciple Headpiece", Elder: "Elder Headdress", "Fae Royal": "Fae Royal Headcover", "Field Medic": "Field Medic Mask", "High Noon": "High Noon Hat", Labyrinth: "Labyrinth Headplate", Knotted: "Knotted Helm", "Leto's Mark I": "Leto Mark 1 Helmet", "Leto's Mark II": "Leto Mark II Helmet", Nanoplated: "Nanoplated Transmitter", Nightstalker: "Nightstalker Shroud", Phetyr: "Phetyr Sensor", Radiant: "Radiant Visage", Realmwalker: "Realmwalker Beret", "Red Widow": "Red Widow Headdress", "Space Worker": "Space Worker Mask", Survivor: "Survivor Overcoat", Technician: "Technician Helmet", Trainer: "Trainer Cap", Void: "Void Skull", "Zealot's": "Zealot's Hat" };
 function wkTitle(it) {
   const weapon = builtInWeapon(it), set = it.type === "armor" && it.name.match(/^(.*) Set$/);
-  if (weapon && DB.item.has(weapon)) return wkTitle(DB.item.get(weapon)); // a built-in mod is on its weapon's page
+  if (weapon && DB.item.has(weapon)) return wkTitle(DB.item.get(weapon));
   if (set && WK_SETS[set[1]]) return WK_SETS[set[1]];
   if (it.type === "mutator" && it.name === "Bandit") return "Bandit (Mutator)";
   return WK_AS[it.name] || it.name;
 }
 
-/** Cut a page in pieces: the boxes on top ({{Infobox ...}}) and the chapters. */
 function wkCut(w) {
   const boxes = [];
   for (const m of w.matchAll(/\{\{\s*(Infobox [\w ]+?|Archetype banner)\s*(?=[|\n])/gi)) {
@@ -158,7 +142,6 @@ function wkCut(w) {
   return { boxes, parts, intro: bits[0] };
 }
 const wkPart = (cut, ...names) => { for (const n of names) if (cut.parts[n]) return cut.parts[n]; return ""; };
-/** What it does: the description out of the box on top. */
 function wkDoes(cut, type) {
   const kinds = { weapon: ["ranged", "melee"], mod: ["mod"], mutator: ["mutator"], trait: ["trait"], archetype: [] }[type] || ["trinket"];
   const fill = (p, t) => t.replace(/(?<!\{)\{(\w+)\}(?!\})/g, (all, k) => p[k.toLowerCase()] || "");
@@ -169,12 +152,10 @@ function wkDoes(cut, type) {
   return [text && fill(box.p, text), mod && `'''${mod.p.name || "Mod"}:''' ${fill(mod.p, mod.p.description)}`].filter(Boolean).join("<br>");
 }
 
-/** Wiki text -> our own html. Everything is escaped first: nothing from the wiki ends up in the page as html. */
-function wkHtml(w, key = "wk", seen = null) { // seen: picture names already shown in this box, so each shows once
+function wkHtml(w, key = "wk", seen = null) {
   const keep = [], token = (html) => `\u0001${keep.push(html) - 1}\u0002`, pics = [];
   let s = w.replace(/<!--[\s\S]*?-->/g, "").replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<references[^>]*\/?>/gi, "").replace(/__[A-Z]+__/g, "");
   const file = (name, cap) => { const src = imgSrc("gg:" + name.trim()); if (!/\.(png|jpe?g|webp|gif)$/i.test(name.trim())) return ""; const k = name.trim().replace(/ /g, "_").toLowerCase(); if (seen) { if (seen.has(k)) return ""; seen.add(k); } pics.push({ src, cap: cap || "", from: "wiki.gg" }); return ""; };
-  // a gallery stays where it is in the text, each picture with its caption: on the wiki these are the steps of the way there
   const capText = (c) => (c || "").replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/'{2,}/g, "").replace(/\{\{[^}]*\}\}/g, "").trim();
   s = s.replace(/<gallery[^>]*>([\s\S]*?)<\/gallery>/gi, (all, body) => {
     const start = pics.length;
@@ -185,15 +166,13 @@ function wkHtml(w, key = "wk", seen = null) { // seen: picture names already sho
     return "\n" + token(`<div class="wk-gal">${mine.map((p, j) => `<figure>${imgTag(p.src, key, start + j, "", 320)}${p.cap ? `<figcaption><b>${j + 1}</b>${esc(p.cap)}</figcaption>` : ""}</figure>`).join("")}</div>`) + "\n";
   });
   s = s.replace(/\[\[(?:File|Image):([^|\]]+)((?:\|(?:[^[\]]|\[\[[^\]]*\]\])*)?)\]\]/gi, (all, name) => file(name, ""));
-  s = s.replace(/\{\|[\s\S]*?\n\|\}/g, ""); // tables
+  s = s.replace(/\{\|[\s\S]*?\n\|\}/g, "");
   s = s.replace(/^\|-\|(.*?)=[ \t]*$/gm, "=== $1 ===").replace(/<\/?tabber>/gi, "").replace(/\{\{=\}\}/g, "=");
-  // links
   s = s.replace(/\[\[:?([^\]|#]*)(#[^\]|]*)?(?:\|([^\]]*))?\]\](\w*)/g, (all, to, hash, text, tail) => {
     const say = ((text || to || (hash || "").slice(1).replace(/-\d+$/, "").replace(/_/g, " ")).replace(/^Lore: /, "") + (tail || "")).replace(/'{2,}/g, ""), page = to.replace(/_/g, " ").trim();
     return !page || /^Category:/i.test(page) ? token(esc(say)) : token(wkA({ act: "wk", id: page[0].toUpperCase() + page.slice(1) }, say));
   });
   s = s.replace(/\[(https?:\/\/[^\s\]]+)\s*([^\]]*)\]/g, (all, url, text) => token(`<a target="_blank" rel="noopener" href="${esc(url)}">${esc(text || "link")} ↗</a>`));
-  // templates, from the inside out
   for (let n = 0; n < 12 && s.includes("{{"); n++) {
     const was = s;
     s = s.replace(/\{\{([^{}]*)\}\}/g, (all, inner) => {
@@ -212,7 +191,7 @@ function wkHtml(w, key = "wk", seen = null) { // seen: picture names already sho
       if (low === "spoiler") return args[args.length - 1] || "";
       if (low === "checklist") return "\n" + args.map((x) => "* " + x).join("\n") + "\n";
       if (low === "pagename") return "it";
-      if (at < 0 && /^[a-z' -]+$/i.test(name) && !/^(navbox|stub|clear|spoiler|transcluded|infobox|dlc)/i.test(name)) return name[0].toUpperCase() + name.slice(1); // {{burning}}
+      if (at < 0 && /^[a-z' -]+$/i.test(name) && !/^(navbox|stub|clear|spoiler|transcluded|infobox|dlc)/i.test(name)) return name[0].toUpperCase() + name.slice(1);
       return "";
     });
     if (s === was) break;
@@ -220,7 +199,6 @@ function wkHtml(w, key = "wk", seen = null) { // seen: picture names already sho
   s = s.replace(/\{\{|\}\}/g, "");
   s = esc(s).replace(/&lt;br ?\/?&gt;/gi, "\n").replace(/&lt;\/?[a-z][^&]*?(?:&quot;[^&]*?&quot;[^&]*?)*&gt;/gi, "").replace(/&amp;(#?\w+;)/g, "&$1");
   s = s.replace(/(?:'|&#39;){3}([\s\S]*?)(?:'|&#39;){3}/g, "<b>$1</b>").replace(/(?:'|&#39;){2}([^\n]*?)(?:'|&#39;){2}/g, "<i>$1</i>");
-  // lines
   let out = "", open = [];
   const shut = (n) => { while (open.length > n) out += `</li></${open.pop()}>`; };
   for (const line of s.split("\n")) {
@@ -242,22 +220,18 @@ function wkHtml(w, key = "wk", seen = null) { // seen: picture names already sho
   for (let n = 0; n < 3; n++) out = out.replace(/\u0001(\d+)\u0002/g, (all, i) => keep[i]);
   if (pics.length) {
     GALLERIES.set(key, pics);
-    const rest = pics.map((p, i) => ({ p, i })).filter((x) => !x.p.inline); // loose pictures, not in a gallery: a strip at the end, like before
+    const rest = pics.map((p, i) => ({ p, i })).filter((x) => !x.p.inline);
     if (rest.length) out += `<div class="pz-pics"><div class="thumb-strip">${rest.map((x) => imgTag(x.p.src, key, x.i, "", 240)).join("")}</div></div>`;
   }
   return out;
 }
 
-// ---------------------------------------------------------------- in the boxes
 const wkUrl = (title) => `https://remnant2.wiki.gg/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
-// credit as the wiki's license asks: where it's from, the license, and that it was shortened
 const wkCredit = (title) => `<p class="wk-credit">Shortened from <a target="_blank" rel="noopener" href="${esc(wkUrl(title))}">${esc(title)} on remnant2.wiki.gg ↗</a>, by the wiki's editors, under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0 ↗</a></p>`;
 const wkFold = (title, text, key, seen = null) => { const h = text && wkHtml(text, key, seen); return h ? `<details class="xt-fold"><summary>${title}</summary><div class="wk-text">${h}</div></details>` : ""; };
-/** What to do about a page: how to get it, or the walkthrough of a place. */
 const wkHow = (cut) => wkPart(cut, "acquisition", "obtaining", "how to obtain", "location", "locations", "walkthrough", "description");
-/** The empty spot in a box. It's filled as soon as the wiki answers. */
 const wkSpot = (key) => `<div class="wk" id="wkSpot" data-key="${esc(key)}"><p class="dim">Getting the full explanation…</p></div>`;
-const wkAgain = new Map(); // key -> how to fill it, for "Try again"
+const wkAgain = new Map();
 async function wkFill(key, make) {
   const at = () => { const el = document.getElementById("wkSpot"); return el && el.dataset.key === key ? el : null; };
   let html;
@@ -282,12 +256,10 @@ function wkFillItem(it) {
     const cut = wkCut(page.text), does = wkDoes(cut, it.type), el = document.getElementById("wkDoes");
     if (el && el.dataset.id === it.id && does) el.innerHTML = wkHtml(does);
     let html = "";
-    const how = wkHow(cut), seen = new Set(); // the item and what it's made of often show the same pictures (Mirage and Blossoming Core)
-    // pictures the solution above already shows (with our own captions) aren't shown a second time
+    const how = wkHow(cut), seen = new Set();
     for (const z of DB.puzzles) if ((z.rewards || []).includes(it.id) && it.sources.some((s) => s.loc === z.loc))
       for (const x of z.images || []) if (x.startsWith("gg:")) seen.add(x.slice(3).split("|")[0].trim().replace(/ /g, "_").toLowerCase());
     if (how) html += `<div class="wk-text">${wkHtml(how, "wk:" + it.id, seen)}</div>`;
-    // what it's made of has its own way to get it
     const mats = [...new Set(it.sources.flatMap((s) => s.mats || []).map(wkPlain))].filter((m) => !/^(Scrap|Lumenite Crystal)$/.test(m) && !/ or /.test(m)).slice(0, 4);
     for (const m of mats) {
       const p = await wkPage(m).catch(() => null), h = p && wkHow(wkCut(p.text));
@@ -309,7 +281,6 @@ function wkFillPlace(l) {
     return "";
   });
 }
-/** A box for something that's only on the wiki: a material, a person, an enemy... */
 function wikiModal(title) {
   wkStep("wk", title, title);
   openModal(`<h1>${esc(title)}</h1>${wkSpot("wk:" + title)}`);
@@ -325,7 +296,6 @@ function wkFillName(key, title) {
       ${wkFold("Good to know", wkPart(cut, "notes"), "wkn:" + title)}${wkFold("What it's used for", wkPart(cut, "uses"), "wku:" + title)}${wkCredit(page.title)}${more}`;
   });
 }
-/** A link in a wiki text: to our own box if we have one. */
 function wkGo(title) {
   const k = svKey(title), it = DB.items.find((x) => svKey(x.name) === k);
   if (it) return itemModal(it.id);

@@ -1,24 +1,21 @@
 "use strict";
-/* The small stuff besides items: quest items, Tomes and Simulacrum in a run, and the Archetypes, Prisms and
-   Achievements tabs of the checklist. Kept small on purpose. The lists are in extras-data.js. */
 const XT = window.EXTRAS;
 const XT_TABS = {
   checklist: [["", "☑", "Items"], ["archetypes", "♜", "Archetypes"], ["bosses", "☠", "Bosses"], ["bossrush", "⚔", "Boss Rush"], ["achievements", "★", "Achievements"], ["stats", "▤", "Stats"]],
   loadouts: [["", "⛨", "My loadout"], ["builds", "⚭", "Builds"], ["traits", "✚", "Traits"], ["prism", "◈", "Prism"]],
 };
 const XT_PICK = { tome: ["📖", "Tome of Knowledge"], sim: ["◆", "Simulacrum"] };
-const xtOpen = new Set(); // lists that are folded out
+const xtOpen = new Set();
 
-/** Remembers what the profile says about achievements, prisms and materials, so it's there without the save too. */
 function xtFromSave(profile) {
   xtCheckRolls(profile);
   const before = JSON.stringify([P.goals, P.prisms, P.awards, P.reward]);
-  const reward = {}; // bosses each character killed for the campaign rewards
+  const reward = {};
   for (const c of profile.characters) reward["s" + c.slot] = [...Object.values(XT.challenges).flat().map(([id]) => id), ...BS.bosses.map((b) => b.done).filter(Boolean)].filter((id) => c.goals[id]);
   P.awards = profile.awards; P.reward = reward;
   const goals = { ...P.goals }, prisms = { ...P.prisms };
   for (const c of profile.characters) {
-    for (const a of XT.achievements) if (c.goals[a.id]) goals[a.id] = Math.max(goals[a.id] || 0, c.goals[a.id]); // they count for the whole account
+    for (const a of XT.achievements) if (c.goals[a.id]) goals[a.id] = Math.max(goals[a.id] || 0, c.goals[a.id]);
     const key = "s" + c.slot;
     prisms[key] = { hand: (prisms[key] || {}).hand || {}, list: c.prisms, materials: c.materials, fragments: c.fragments, worn: c.worn };
   }
@@ -28,9 +25,7 @@ function xtFromSave(profile) {
   if (/^#\/(checklist\/.|loadouts)/.test(location.hash)) svRender();
 }
 
-// ---------------------------------------------------------------- campaign and Hardcore rewards
 const xtReward = (id) => XT.rewards[id] || null;
-/** Your account has unlocked it, so every character can buy it. */
 function xtUnlocked(id) {
   const r = xtReward(id), have = P.awards || [];
   return !!r && !!r.award && (r.award === "any" ? have.some((a) => /^AccountAward_FinishCampaign_/.test(a)) : have.includes(r.award));
@@ -40,7 +35,6 @@ function xtRewardPill(id) {
   if (!r) return "";
   return `<span class="pill xt-reward" title="${esc(r.text)}${xtUnlocked(id) ? `. Unlocked: buy it from ${r.buy}` : ""}">${r.tag === "Hardcore" ? "☠ " : "⚑ "}${r.tag}</span>`;
 }
-/** One line: how to get it, or that you can buy it already. */
 const xtRewardText = (id) => { const r = xtReward(id); return !r ? "" : xtUnlocked(id) ? `Unlocked: buy it from ${r.buy} in Ward 13` : r.text + (r.buy ? `, then buy it from ${r.buy}` : ""); };
 function xtRewardBox(id) {
   const r = xtReward(id);
@@ -51,34 +45,29 @@ function xtRewardBox(id) {
     ${!xtUnlocked(id) && list && done ? `<div class="xt-needs">${esc(chInfo(P.char).name)}: ${list.map(([g, name]) => `<span class="xt-chip ${done.includes(g) ? "got" : ""}">${esc(name)}${done.includes(g) ? " ✓" : ""}</span>`).join("")}</div>` : ""}</div>`;
 }
 
-// ---------------------------------------------------------------- in a run
 const xtCarry = (run) => (run && campaignOf(run).carry) || [];
 const xtQuest = (id) => XT.quest.find((q) => q.id === id);
-/** A dream in the inventory of the character you're looking at (from the profile, so it stays after a reroll) */
 function xtDreamHave(q) {
   if (typeof SV === "undefined" || !SV.profile || !P.char || P.char === "m") return false;
   const c = (SV.profile.characters || []).find((x) => x.slot === chSlot(P.char));
   return !!c && q.game.some((g) => (c.owned || []).includes(g));
 }
-/** How many pieces of a quest item you have in this run, from the save or ticked by hand. */
 function xtGot(run, q) {
   if (q.dream) return xtDreamHave(q) || (run && (run.quest || {})[q.id]) ? 1 : 0;
   const n = q.game.filter((g) => xtCarry(run).includes(g)).length;
   return n || (run && (run.quest || {})[q.id] ? q.game.length : 0);
 }
-/** Quest items you need more of, like "Trinity Mementos (3)": how many you carry now, out of how many. */
 const xtNeed = (q) => +((/\((\d+)\)$/.exec(q.name) || [])[1] || 0);
 function xtHave(run, q) {
   if (!run || !xtGot(run, q)) return 0;
-  if (!q.game.some((g) => xtCarry(run).includes(g))) return xtNeed(q); // ticked by hand
-  if (q.game.length > 1) return q.game.filter((g) => xtCarry(run).includes(g)).length; // separate pieces, like the dolls
-  return (campaignOf(run).carryN || {})[q.game[0]] || 1; // one stack, like the coins
+  if (!q.game.some((g) => xtCarry(run).includes(g))) return xtNeed(q);
+  if (q.game.length > 1) return q.game.filter((g) => xtCarry(run).includes(g)).length;
+  return (campaignOf(run).carryN || {})[q.game[0]] || 1;
 }
 function xtQuestName(q, run) {
   const need = xtNeed(q), have = need && xtHave(run, q);
   return need && have && have < need ? `${q.name.replace(/\s*\(\d+\)$/, "")} ${have} / ${need}` : q.name;
 }
-/** The rare items this quest item opens in this run (it's one of the pieces they need): item names */
 function xtRareFor(q, run) {
   if (!run || !q.loc) return [];
   return rareHere(run, runCtx(run)).filter((x) => ((x.src.alsoLocs || []).includes(q.loc) && xtUses(x.src, q)) || x.via.some((v) => xtUses(v.src, q))).map((x) => x.it.name);
@@ -89,7 +78,6 @@ const xtQuestChip = (q, run) => {
   return `<span class="xt-chip link ${run && xtGot(run, q) ? "got" : ""} ${rare.length ? "rare" : ""} ${noCatcher ? "dim" : ""}" data-act="xt-quest" data-id="${q.id}" data-run="${run ? run.id : ""}" ${title ? `title="${esc(title)}"` : ""}>${rare.length ? "★" : q.dream ? "☾" : "🗝"} ${esc(xtQuestName(q, run))}${run && xtGot(run, q) ? " ✓" : ""}</span>`;
 };
 
-/** The "Also here" line of a place. */
 function xtHere(run, locId) {
   const pick = (run && run.saved && (run.saved.pick || {})[locId]) || {};
   const chips = Object.keys(XT_PICK).filter((k) => k in pick).map((k) => `<span class="xt-chip ${pick[k] ? "got" : ""}" title="${pick[k] ? "You picked it up in this run" : "Lies somewhere in this area in this run"}">${XT_PICK[k][0]} ${XT_PICK[k][1]}${pick[k] ? " ✓" : ""}</span>`);
@@ -97,13 +85,10 @@ function xtHere(run, locId) {
   return bsHere(run, locId) + (chips.length ? `<div class="xt-line"><span>Also here</span>${chips.join("")}</div>` : "");
 }
 
-/** Does this way of getting an item use the quest item? ("Memory Core 2" and "Memory Core II" are the same thing) */
 const xtNorm = (x) => wkPlain(String(x)).toLowerCase().replace(/\bii\b/g, "2");
 const xtUses = (src, q) => (src.mats || []).some((m) => xtNorm(m).includes(xtNorm(q.name)));
-// The Dranception: talk to a Dran in six places, in this order, without dying, for the Occult Vessel (Anguish). wiki.gg + Fextralife
 const XT_DRAN = [["ethereal-manor", "Ethereal Manor, escape with a Liquid Escape"], ["red-throne", "The Red Throne"], ["fractured-ingress", "Fractured Ingress"],
   ["talratha-refuge", "Tal Ratha's Refuge, through the Eon Vault"], ["ashen-wasteland", "Ashen Wasteland, past the trainyard"], ["tormented-asylum", "Tormented Asylum: Dran's Dream"]];
-/** Is each Dran place in this campaign? st: yes, always (Labyrinth and Root Earth are in every campaign), hidden, no, later, never */
 function xtDranCheck(run) {
   const runs = campaignRuns(run), adventure = campaignOf(run).kind === "adventure";
   return XT_DRAN.map(([id, label]) => {
@@ -112,11 +97,8 @@ function xtDranCheck(run) {
     return { id, label, world: L.world, st };
   });
 }
-/** Does this campaign have every Dran stop? Then Anguish lights up. */
 const xtDranOk = (run) => !!run && !owned("anguish") && xtDranCheck(run).every((x) => ["yes", "always"].includes(x.st));
-/** Anguish, lit up, for Next steps: only when this campaign has every stop. */
 const xtDranLit = (run) => xtDranOk(run) ? `<div class="dran-lit">${miniItem(DB.item.get("anguish"), "🔮 This campaign has every Dran stop for the Occult Vessel")}</div>` : "";
-/** The checklist of the six stops, for the Anguish box. */
 function xtDran(run, full = false) {
   const rules = `<p class="dim">From the Ethereal Manor on you mustn't die, or you start over (forced deaths count, and paying the Red Prince too, say players). Dran's Dream only works in your Campaign; the Losomn, Yaesha and N'Erud stops can also be done in Adventure rerolls.</p>`;
   if (!run) return full ? `<div class="dran"><b>Occult Vessel: the six Dran</b><ol>${XT_DRAN.map(([, l]) => `<li>${esc(l)}</li>`).join("")}</ol>${rules}</div>` : "";
@@ -129,9 +111,6 @@ function xtDran(run, full = false) {
     ${ok && !full ? `<p class="dim">Talk to the Dran in this order to get Anguish. <a class="lk" data-act="item" data-id="anguish">All steps</a></p>` : ""}${rules}</div>`;
 }
 
-/** For a way to get an item that uses a quest item (Dria's Anklet, a key, ...): do you carry it, and if not,
-    where to get it and whether that place is in this campaign. */
-/** Already past this quest item: you carry what came out of it (the Bookbound Medallion from inside the Misplaced Memoir). */
 const xtOpened = (run, q) => XT.quest.some((x) => x.from === q.id && xtGot(run, x));
 function xtNeedLine(src, run, it) {
   if (!src || (it && owned(it.id))) return "";
@@ -151,8 +130,6 @@ function xtNeedLine(src, run, it) {
     return `<div class="xt-need">🗝 First get ${name} at <a class="lk" data-act="place" data-id="${L.id}">${esc(L.name)}</a>${where}</div>`;
   }).join("");
 }
-/** Could you have the quest items this way of getting something needs? false only when one isn't in your bag and its place
-    can't be in this campaign anymore (its world isn't in it, or the game save says it didn't roll). */
 function xtQuestOk(run, src) {
   return XT.quest.filter((q) => !q.dream && xtUses(src, q)).every((q) => {
     const L = q.loc && DB.loc.get(q.loc);
@@ -162,8 +139,6 @@ function xtQuestOk(run, src) {
     return !r.saved || activeLocs(r).has(L.id) || (r.saved.hidden || []).includes(L.id);
   });
 }
-/** Before you reroll: what the quest items you carry can still get you, in every world of this campaign,
-    or why not anymore (a choice you made, or the place didn't roll). */
 function xtCanStill(run) {
   const runs = campaignRuns(run), ctxs = new Map(), ctxOf = (r) => ctxs.get(r) || ctxs.set(r, runCtx(r)).get(r);
   const out = [];
@@ -174,11 +149,10 @@ function xtCanStill(run) {
       const r = runs.find((x) => x.world === it.world);
       if (!r) { out.push({ q, it, ok: false, why: `${worldShort(it.world)} isn't in this campaign` }); continue; }
       const ctx = ctxOf(r), s = statusIn(it, ctx);
-      // only the ways that use this quest item count (the Repair Tool is also Warden starting gear, which has nothing to do with Memory Core II)
       const uses = it.sources.filter((x) => xtUses(x, q));
       if (uses.length && !uses.some((x) => srcInRun(x, ctx))) {
         if (uses.some((x) => DB.loc.get(x.loc).storylines.includes(r.storyline))) out.push({ q, it, ok: false, why: s.why ? s.why.replace(/^./, (c) => c.toLowerCase()) : "the place for it didn't roll" });
-        continue; // only in another storyline: this quest item can never get it
+        continue;
       }
       if (s.st === "available" || s.st === "blocked") {
         const at = (s.sources || []).map((x) => x.loc).find((l) => ctx.active.has(l));
@@ -188,7 +162,6 @@ function xtCanStill(run) {
         const c = cid && DB.choice.get(cid), o = c && c.options.find((x) => x.id === (r.choices || {})[cid]);
         out.push({ q, it, ok: false, why: o ? `you chose “${o.label}”` : "a choice you made closed it" });
       } else if (s.st !== "elsewhere") out.push({ q, it, ok: false, why: s.st === "absent" ? "it wasn't there this time" : "the place for it didn't roll" });
-      // "elsewhere": only in another storyline. Quest items reset every run, so this one can never get it: not worth a line
     }
   }
   return out;
@@ -204,9 +177,7 @@ function xtReroll(run) {
     ${no.length ? `<div class="xt-gone">${yes.length ? `<div class="dim" style="font-size:12px;margin:8px 0 4px">Not anymore this campaign</div>` : ""}${no.map((x) => miniItem(x.it, sub(x))).join("")}</div>` : ""}`;
 }
 
-/** Two small lines in Next steps: pickups that are left in this world, and the quest items you carry. */
 function xtRun(run) {
-  // what still lies in places of this run, per kind: "📖 Tomes of Knowledge still in: Phantom Wasteland, The Hatchery"
   const picks = Object.entries((run.saved && run.saved.pick) || {}).filter(([loc]) => DB.loc.has(loc));
   const left = Object.keys(XT_PICK).map((k) => {
     const at = picks.filter(([, p]) => p[k] === false).map(([loc]) => loc);
@@ -214,9 +185,8 @@ function xtRun(run) {
     const what = k === "tome" ? (at.length === 1 ? "Tome of Knowledge" : "Tomes of Knowledge") : XT_PICK[k][1];
     return `<div class="xt-line"><span>${XT_PICK[k][0]} ${what} still in</span>${at.map((loc) => `<span class="xt-chip link" data-act="go" data-href="#/run/${run.id}/${loc}" title="Open ${esc(DB.loc.get(loc).name)}">${esc(DB.loc.get(loc).name)}</span>`).join("")}</div>`;
   }).join("");
-  // a dream stays in your inventory for good: only show it in a run of the world it's used in
   const carry = XT.quest.filter((q) => xtGot(run, q) && (!q.dream || (DB.loc.get(q.loc) || {}).world === run.world)).map((q) => xtQuestChip(q, run).replace(" got", "").replace(" ✓", ""));
-  for (const g of xtCarry(run)) if (!XT.quest.some((q) => q.game.includes(g))) carry.push(`<span class="xt-chip">🗝 ${esc(xtWords(g.split("_").pop()))}</span>`); // one that isn't in the list
+  for (const g of xtCarry(run)) if (!XT.quest.some((q) => q.game.includes(g))) carry.push(`<span class="xt-chip">🗝 ${esc(xtWords(g.split("_").pop()))}</span>`);
   return `${left}
     ${carry.length ? `<div class="xt-line"><span>You carry</span>${carry.join("")}</div>` : ""}`;
 }
@@ -225,7 +195,6 @@ function xtQuestModal(id, runId) {
   const q = xtQuest(id), run = runId && getRun(runId), l = q.loc && DB.loc.get(q.loc);
   const got = run ? xtGot(run, q) : q.dream && xtDreamHave(q) ? 1 : 0, fromSave = q.dream ? xtDreamHave(q) : run && q.game.some((g) => xtCarry(run).includes(g));
   const all = q.gives.filter((g) => DB.item.has(g) && dlcOn(DB.item.get(g)));
-  // in a run: what it can get you there, and apart from that what it does in another storyline (quest items reset every run)
   const away = (g) => { const it = DB.item.get(g), r = run && campaignRuns(run).find((x) => x.world === it.world); return !!r && statusIn(it, runCtx(r)).st === "elsewhere"; };
   const gives = all.filter((g) => !away(g)), other = all.filter(away);
   wkStep("xt-quest", id, q.name, runId || "");
@@ -239,8 +208,6 @@ function xtQuestModal(id, runId) {
   wkFillName("quest:" + id, wkPlain(q.name));
 }
 
-// ---------------------------------------------------------------- checklist tabs
-/** The tabs on top of a page. */
 const pageTabs = (group, on) => `<nav class="ptabs">${XT_TABS[group].map(([id, icon, label]) => `<button class="${on === id ? "on" : ""}" data-act="go" data-href="#/${group}${id ? "/" + id : ""}"><i>${icon}</i>${label}</button>`).join("")}</nav>`;
 const xtHead = (id, title, text) => `${pageTabs("checklist", id)}<div class="page-head"><div><h1>${title}</h1><p>${text}</p></div></div>`;
 const xtFold = (id, title, html) => `<details class="xt-fold" data-xt="${id}" ${xtOpen.has(id) ? "open" : ""}><summary>${title}</summary>${html}</details>`;
@@ -268,7 +235,6 @@ function xtHasPrism(id) {
   const p = (P.prisms || {})[P.char] || {}, hand = (p.hand || {})[id];
   return hand !== undefined ? hand : (p.list || []).some((x) => x.id === id);
 }
-/** Below the prism page: the lists to look things up in. */
 function xtPrisms() {
   const p = (P.prisms || {})[P.char] || {};
   const rows = XT.prisms.map((x) => {
@@ -280,7 +246,6 @@ function xtPrisms() {
     ${xtFold("fusion", `All fusions (${XT.fusion.length})`, list(XT.fusion.map((x) => `<div><b>${esc(x.name)}</b><span>${x.parts.map((y) => esc(xtPart(y))).join(" + ")}</span></div>`)))}
     ${xtFold("legendary", `All legendary bonuses (${XT.legendary.length})`, list(XT.legendary.map((x) => `<div><b>${esc(x.name)}</b><span>${esc(x.text)}</span></div>`)))}`;
 }
-/** A prism that leveled up since the last time we looked: did we predict it right? */
 function xtCheckRolls(profile) {
   for (const c of profile.characters) for (const now of c.prisms) {
     const was = (((P.prisms || {})["s" + c.slot] || {}).list || []).find((x) => x.id === now.id);
@@ -288,7 +253,7 @@ function xtCheckRolls(profile) {
     let seed = was.seed >>> 0, ok = false;
     let n = 0;
     for (; n < 60 && !ok; n++) { seed = (Math.imul(seed, 196314165) + 907633515) >>> 0; ok = seed === now.seed >>> 0; }
-    if (ok && n <= 3) { // one level: then we can also see if it was one of the three
+    if (ok && n <= 3) {
       const S = Object.fromEntries(was.parts.filter(([id]) => PR.row.has(id))), up = now.parts.find(([id, lv]) => lv > (S[id] || 0));
       ok = !up || PR.isLeg(up[0]) || PR.roll(S, Object.fromEntries(now.fed || []), was.seed >>> 0).offers.includes(up[0]);
     }

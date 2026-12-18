@@ -1,30 +1,24 @@
 "use strict";
-/* The Prism page: pick what you want to be good at, then it says what to feed, what to take and when you're done.
-   The thinking is done in prism.js. */
 const pbUi = { step: 0, who: null, edit: false, odds: {}, routes: {}, opened: null };
 const PB_COLORS = { R: "#c7503f", B: "#5b95c9", Y: "#d9a94e" }, PB_WORDS = { R: "red", B: "blue", Y: "yellow" };
 const PB_TILES = { rng: "Your shots hurt more", mel: "Your swings hurt more", mod: "Stronger mods, more often", skl: "Stronger skills, more often", sts: "Burning, bleeding and shocking", tank: "You can take more hits" };
 const pbNum = (v, unit) => `${v > 0 ? "+" : ""}${v}${unit}`;
 const pbName = (id) => (PR.row.get(id) || {}).name || xtPart(id);
-/** What a bonus gives at +10: [["Ranged Damage", "+10%"], ...] */
 function pbGives(id) {
   const x = PR.row.get(id), one = (p, v) => { const s = PR.row.get(p); return [s.name, pbNum(Math.abs(v) * Math.sign(s.top), s.unit)]; };
   return x.parts ? x.parts.map((p, i) => one(p, x.top[i])) : [one(id, x.top)];
 }
 const pbGivesText = (id) => pbGives(id).map(([n, v]) => `${v} ${esc(n)}`).join(" · ");
 const pbDots = (id) => { const x = PR.row.get(id); return `<span class="pb-dots">${(x.parts || [id]).map((p) => `<i style="background:${PB_COLORS[PR.row.get(p).color]}"></i>`).join("")}</span>`; };
-/** One slot of a prism, filled up as far as it's leveled. */
 function pbHex(id, lv, max = 10, cls = "") {
   const c = id ? (PR.row.get(id).parts || [id]).map((p) => PB_COLORS[PR.row.get(p).color]) : ["#2a2f38"];
   const f = id ? Math.min(100, (100 * lv) / max) : 0;
   return `<span class="pb-hex ${cls} ${id ? "" : "empty"}" style="--a:${c[0]};--b:${c[1] || c[0]};--f:${f}%"><b>${id ? lv : ""}</b></span>`;
 }
 
-// ---------------------------------------------------------------- goals: what you're making
 const pbGoals = () => (P.prismGoals = P.prismGoals || []);
 const pbGoal = () => pbGoals().find((g) => g.id === P.prismGoal) || null;
 const pbStyleOf = (g) => g.style || (LO_STYLES.find(([, l]) => l === g.name) || ["own"])[0];
-/** Go for what fits a way of fighting. Your own changes stay. */
 function pbChoose(style) {
   let g = pbGoals().find((x) => pbStyleOf(x) === style);
   if (!g) { g = { id: uid(), name: loStyleName(style), style, segs: [], leg: "" }; pbGoals().push(g); }
@@ -35,11 +29,9 @@ function pbChoose(style) {
 }
 function pbSuggest(g) { const x = loBestPrism(loParts(), pbStyleOf(g)); g.segs = x.segs; g.leg = x.leg; g.edited = false; }
 
-// ---------------------------------------------------------------- the prism you're working on
 function pbPrisms() {
   return (((P.prisms || {})[P.char] || {}).list || []).map((p) => ({ ...p, name: (XT.prisms.find((x) => x.id === p.id) || {}).name || xtWords(p.id) }));
 }
-/** The prism from your save, or a new one, plus what you clicked since the last save. */
 function pbPrism() {
   const list = pbPrisms(), want = (P.prismUse || {})[P.char];
   const p = want === "new" ? null : list.find((x) => x.id === want) || loPrism();
@@ -50,7 +42,6 @@ function pbPrism() {
   if (h && h.key === out.key) Object.assign(out, { S: h.S, fed: { ...out.fed, ...h.fed }, seed: h.seed, hist: h.hist, mine: h.fed, skip: !!h.skip });
   return out;
 }
-/** What you clicked yourself. It's dropped as soon as the game saves something newer. */
 function pbHand() {
   const p = pbPrism(), all = (P.prismHand = P.prismHand || {}), k = `${P.char}:${p.id}`;
   if (!all[k] || all[k].key !== p.key) all[k] = { key: p.key, S: p.S, fed: {}, seed: p.seed, hist: [] };
@@ -62,7 +53,6 @@ function pbTook(id) {
   if (h.seed !== undefined) h.seed = PR.roll(h.S, p.fed, h.seed >>> 0).seed;
   h.S = PR.take(h.S, id);
 }
-/** Back to how it was after n level ups. The plan goes back too. */
 function pbBack(n) {
   const h = pbHand();
   while (h.hist.length > n) {
@@ -72,7 +62,6 @@ function pbBack(n) {
   }
 }
 const pbKey = (g, p) => JSON.stringify([g.segs, g.leg, p.S, p.fed, p.seed]);
-/** The goal can't be reached anymore: the best that's still possible with what's on the prism. */
 function pbRescue(g, S) {
   const mine = (id) => g.segs.includes(id) || g.segs.some((x) => (PR.row.get(x).parts || []).includes(id));
   const wild = Object.keys(S).filter((id) => !mine(id)), style = pbStyleOf(g) === "own" ? loSet().style : pbStyleOf(g);
@@ -88,7 +77,6 @@ function pbRescue(g, S) {
   return best && !PR.maxed(S) ? best.segs : null;
 }
 
-// ---------------------------------------------------------------- the page
 function pbView() {
   if (!pbGoal()) pbChoose(loSet().style);
   const g = pbGoal(), p = pbPrism(), style = pbStyleOf(g), how = P.settings.prismHow !== false;
@@ -100,7 +88,6 @@ function pbView() {
     <div class="pb-more">${xtPrisms()}</div>`;
 }
 
-/** The four little pictures. */
 function pbExplain() {
   const hx = (x, y, r, fill, t = "") => `<polygon points="${[0, 1, 2, 3, 4, 5].map((i) => `${(x + r * Math.sin(i * Math.PI / 3)).toFixed(1)},${(y - r * Math.cos(i * Math.PI / 3)).toFixed(1)}`).join(" ")}" fill="${fill}" stroke="rgba(255,255,255,.18)"/>${t ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">${t}</text>` : ""}`;
   const R = PB_COLORS.R, B = PB_COLORS.B, Y = PB_COLORS.Y, no = "#2a2f38";
@@ -115,7 +102,6 @@ function pbExplain() {
   return `<div class="pb-exp">${pics.map(([pic, t, s]) => `<div>${pic}<b>${t}</b><span>${s}</span></div>`).join("")}</div>`;
 }
 
-/** Your prism now, next to what it's going to be. */
 function pbCompare(g, p, style) {
   const list = pbPrisms(), real = style !== "own", st = real ? style : loSet().style, opt = { style: st, needs: loNeeds(loParts(), st) };
   const none = loRate(loParts(), [], opt), with_ = (parts) => Math.round(100 * (loRate(loParts(), parts, opt) / none - 1));
@@ -142,7 +128,6 @@ function pbCompare(g, p, style) {
     ${done ? `<p class="pb-good">✓ Your prism is finished. Nothing left to do.</p>` : !possible && g.segs.length ? pbStuck(g, p) : ""}`;
 }
 
-/** This prism can't become what you want: what now? */
 function pbStuck(g, p) {
   const full = PR.maxed(p.S), rescue = pbRescue(g, p.S);
   return `<div class="pb-stuck"><b>Your ${p.id === "new" ? "prism" : esc(p.name)} can't become that one.</b>
@@ -154,11 +139,9 @@ function pbStuck(g, p) {
     </ul></div>`;
 }
 
-// ---------------------------------------------------------------- the steps
 function pbSteps(g, p, style, tiles) {
   const ok = g.segs.length && PR.possible(p.S, g.segs), feed = ok ? PR.feedNow(p.S, p.fed, g.segs) : [], maxed = PR.maxed(p.S), done = maxed && (!g.leg || p.leg === g.leg);
   if (pbUi.who !== P.char) { pbUi.who = P.char; pbUi.step = 0; }
-  // where to start. After that it only changes when you click.
   if (!pbUi.step) pbUi.step = !ok || done || !(P.settings.prismPicked || p.hist.length) ? 1 : maxed ? 4 : feed.length && !p.skip ? 2 : 3;
   const on = pbUi.step;
   const tabs = [[1, "Choose it", loTileName(tiles, style), ok], [2, "Feed it", !ok ? "" : feed.length ? `${feed.length} to feed` : "done", ok && !feed.length], [3, "Level it up", !ok ? "" : maxed ? "done" : `level ${PR.levelOf(p.S)}`, ok && maxed], [4, "Legendary", !ok ? "" : done ? "done" : "when all is at 10", ok && done]];
@@ -176,10 +159,6 @@ function pbSteps(g, p, style, tiles) {
 }
 const loTileName = (tiles, style) => (tiles.find(([id]) => id === style) || ["", "", ""])[2];
 const pbNoPlan = (g, p) => g.segs.length ? pbStuck(g, p) : `<p>First choose what it should become. <button class="btn tiny" data-act="pb-step" data-id="1">Choose it</button></p>`;
-/** All fragments of the plan, always in the same place. */
-// ---------------------------------------------------------------- the game's fragment wheel
-/* Laid out as on the game's Fragments screen: red on top, blue on the right, yellow on the left, each color in two rings.
-   The first 8 of a color (in the game's own order) go round the outer ring clockwise, the other 7 round the inner ring. */
 const PB_RING = { R: 0, B: 1, Y: 2 };
 function pbRingSpot(id) {
   const x = PR.row.get(id), list = [...PR.row.values()].filter((y) => !y.parts && y.color === x.color).sort((a, b) => a.o - b.o);
@@ -188,7 +167,6 @@ function pbRingSpot(id) {
   return { left: 50 + r * Math.sin(a), top: 50 - r * Math.cos(a), deg };
 }
 const pbFragPic = (x) => { const f = encodeURIComponent(`${x.frag} (fragment).png`.replace(/ /g, "_")); return `https://remnant2.wiki.gg/images/thumb/${f}/96px-${f}`; };
-/** All 45 fragments where the game shows them. marks: { id: { n, cls, tip } } for the ones that matter now. */
 function pbWheel(marks, have, center) {
   const all = [...PR.row.values()].filter((x) => !x.parts && x.color);
   return `<div class="pb-wheel">${all.map((x) => {
@@ -198,7 +176,6 @@ function pbWheel(marks, have, center) {
       <img src="${pbFragPic(x)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span class="pb-wf-stone"></span>${m && m.n ? `<i>${m.n}</i>` : ""}${lv && !m ? `<s></s>` : ""}</button>`;
   }).join("")}<div class="pb-wheel-mid">${center}</div></div>`;
 }
-// point at a fragment in the list, and it lights up in the wheel (and the other way round)
 document.addEventListener("mouseover", (e) => {
   const el = e.target.closest("[data-ring]"), id = el && el.dataset.ring;
   document.querySelectorAll(".pb-hl").forEach((x) => { if (!id || x.dataset.ring !== id) x.classList.remove("pb-hl"); });
@@ -221,7 +198,7 @@ function pbFeed(g, p, feed) {
   };
   const kp = pbKeepers(p, feed, have, worn, used, real, st, all.filter(([id, whole]) => feed.includes(id) || (!whole && !(id in p.S) && !p.mine[id] && (p.fed[id] || 0) < 31)).map(([id]) => PR.row.get(id).fid));
   const cards = all.map(card).join("");
-  for (const id of kp.swaps) marks[id] = { ...(marks[id] || { act: "" }), cls: `${(marks[id] || {}).cls || ""} swap`, tip: `${marks[id] && marks[id].tip ? `${marks[id].tip} · ` : ""}suggested for your relic` }; // easy to find in the wheel
+  for (const id of kp.swaps) marks[id] = { ...(marks[id] || { act: "" }), cls: `${(marks[id] || {}).cls || ""} swap`, tip: `${marks[id] && marks[id].tip ? `${marks[id].tip} · ` : ""}suggested for your relic` };
   return `<p>Put these relic fragments into the prism. From then on those upgrades show up far more often. <span class="dim">You lose the fragments. One Mythic of each is enough, or a few weaker ones.</span></p>
     <div class="pb-feedgrid"><div class="pb-frags">${cards}</div>
       ${pbWheel(marks, have, `<b>${feed.length || "✓"}</b><span>${feed.length ? `to feed` : "all fed"}</span>`)}</div>
@@ -230,26 +207,24 @@ function pbFeed(g, p, feed) {
     <div class="row lo-do"><button class="btn small" data-act="pb-fedall" ${feed.length ? "" : "disabled"}>I fed them all</button><button class="btn small primary" data-act="pb-skip">Next: level it up</button></div>
     <p class="dim pb-note">Missing some? Dwell in Ward 13 sells a random one per color for Relic Dust${dust ? `, you have ${dust.toLocaleString("en")}` : ""}. Chests and strong enemies drop them too.</p>`;
 }
-/** The way of fighting that what you wear now fits best. A tie goes to this prism's plan, then to My loadout's setting. */
 function pbWornStyle(g, real) {
   const parts = loWorn(), prism = real ? real.parts : [], prefer = [pbStyleOf(g), loSet().style];
-  const rate = (st) => loRate(parts, prism, { style: st }) + (prefer.indexOf(st) < 0 ? 0 : 0.6 - 0.3 * prefer.indexOf(st)); // within 1%: the tie-break decides
+  const rate = (st) => loRate(parts, prism, { style: st }) + (prefer.indexOf(st) < 0 ? 0 : 0.6 - 0.3 * prefer.indexOf(st));
   return LO_STYLES.map(([st]) => st).filter((st) => st !== "tank").sort((a, b) => rate(b) - rate(a))[0];
 }
-/** Fragments to feed that you'd rather keep in your relic: what to do instead, and which fragment you own could take its place. */
 function pbKeepers(p, feed, have, worn, used, real, style, planned) {
   const keep = feed.map((id) => PR.row.get(id)).filter((x) => have && have[x.fid] && used.has(x.fid));
   if (!keep.length) return { html: "", swaps: [], verdicts: {} };
-  const parts = loWorn(), prism = real ? real.parts : [], best = loBestFrags(parts, prism, style), feeding = new Set(planned); // everything this prism still has to eat, now or later
+  const parts = loWorn(), prism = real ? real.parts : [], best = loBestFrags(parts, prism, style), feeding = new Set(planned);
   const inPrism = (id) => id in p.S || Object.keys(p.S).some((k) => (PR.row.get(k).parts || []).includes(id));
   const named = (fid, lv) => { const x = loFragOf(fid); return `<b class="pb-ring-link" ${x ? `data-ring="${x.id}"` : ""}>${esc(x ? x.frag : xtWords(fid))}</b> (level ${lv})`; };
   const plus = (fid) => { const x = loFragOf(fid); return x && inPrism(x.id) ? ` It's also in your prism: the two add up.` : ""; };
   const swaps = [], verdicts = {};
-  const taken = new Set(); // two keepers shouldn't both be told to swap in the same fragment
+  const taken = new Set();
   const rows = keep.map((x) => {
     const inRelic = worn.has(x.fid), full = inRelic ? loFrags() : best, base = full.filter(([f]) => f !== x.fid);
     const now = loRate(parts, prism, { style, frags: full }), without = loRate(parts, prism, { style, frags: base }), pct = (r) => Math.round((100 * (now - r)) / now);
-    let pick = null, top = without; // the best fragment you own that isn't in the relic already, about to be fed, or suggested for another one
+    let pick = null, top = without;
     for (const f of Object.entries(have)) {
       if (f[0] === x.fid || feeding.has(f[0]) || taken.has(f[0]) || base.some(([b]) => b === f[0])) continue;
       const r = loRate(parts, prism, { style, frags: [...base, f] });
@@ -267,9 +242,7 @@ function pbKeepers(p, feed, have, worn, used, real, style, planned) {
   return { swaps, verdicts, html: `<div class="hunt-box pb-keep"><div class="hunt-box-title">Fragments in your relic</div>
     <p class="dim">Worked out for what you're wearing now${loSaved() ? "" : " (read your game save first)"}, which fits <b>${esc(loStyleName(style))}</b> best. Point at a fragment to find it in the wheel; the ones marked ⇄ go in your relic.</p><ul>${rows}</ul></div>` };
 }
-/** The upgrades worth taking now, best first. */
 const pbWanted = (g, p) => PR.pool(p.S).map((x) => ({ id: x.id, w: PR.worth(p.S, x.id, g.segs) })).filter((x) => x.w > 5).sort((a, b) => b.w - a.w).map((x) => x.id);
-/** Which prism this follows. When that isn't the one in your relic, say so: the advice and the look ahead are for this one only. */
 function pbFollowing(p) {
   const list = pbPrisms(), w = loSaved(), worn = w && list.find((x) => x.id === w.prism);
   const which = `<select data-pb="use" class="world-sel">${list.map((x) => `<option value="${x.id}" ${p.id === x.id ? "selected" : ""}>${esc(x.name)}${worn === x ? " (in your relic)" : ""}</option>`).join("")}<option value="new" ${p.id === "new" ? "selected" : ""}>A new prism (practice)</option></select>`;
@@ -289,7 +262,6 @@ function pbLevel(g, p, maxed) {
     ${pbOddsLine(g, p)}
     ${pbPeek(g, p)}`;
 }
-/** The plan as five rows. Everything keeps its place, only the numbers change. */
 function pbBoard(g, p) {
   const want = pbWanted(g, p), next = pbPeekNext(g, p), feed = PR.feedNow(p.S, p.fed, g.segs), S = p.S;
   const tile = (id, whole, max) => {
@@ -311,7 +283,6 @@ function pbLegendary(g, p, maxed) {
     ${g.leg ? `<p class="dim">Not there? Take another, reset only the legendary in game, and try again. Each try takes 50,000 XP.</p>` : ""}`;
 }
 
-// ---------------------------------------------------------------- chances and predictions
 function pbOddsLine(g, p) {
   const key = pbKey(g, p), x = pbUi.odds[key];
   if (x === undefined) setTimeout(() => { if (pbUi.odds[key] !== undefined) return; pbUi.odds[key] = PR.odds(p.S, p.fed, g.segs); const el = document.getElementById("pbOdds"); if (el && el.dataset.key === key) el.innerHTML = pbOddsText(pbUi.odds[key]); }, 60);
@@ -323,15 +294,12 @@ function pbRoute(g, p) {
   if (pbUi.routes[key] === undefined) { setTimeout(() => { if (pbUi.routes[key] === undefined) { pbUi.routes[key] = PR.route(p.S, p.fed, p.seed, g.segs, g.leg); if (/prism$/.test(location.hash)) render(); } }, 60); return undefined; }
   return pbUi.routes[key];
 }
-// only a prism from your save has the game's own random numbers; "A new prism" would just be a guess
 const pbPeekOn = (p) => !!P.settings.prismPeek && p.id !== "new" && p.seed !== undefined;
 function pbPeekNext(g, p) { const r = pbPeekOn(p) ? pbUi.routes[pbKey(g, p)] : null; return r ? { ...r.steps[0], asIs: pbAsIs(g, p).best } : null; }
-/** What the next level up shows if you feed nothing more, and the best of those for the plan. */
 function pbAsIs(g, p) {
   const offers = PR.roll(p.S, p.fed, p.seed >>> 0).offers, want = pbWanted(g, p);
   return { offers, best: offers.filter((id) => want.includes(id)).sort((a, b) => want.indexOf(a) - want.indexOf(b))[0] };
 }
-/** The upcoming rolls, worked out from the save. */
 function pbPeek(g, p) {
   const on = !!P.settings.prismPeek, c = P.prismCheck;
   const box = `<label class="pb-peek"><input type="checkbox" data-pb="peek" ${on ? "checked" : ""} /> <span><b>Look ahead</b> <small>Run Compass works out which upgrades are coming. It spoils the surprise, and it's still a test${c ? `: right ${c.ok} of ${c.ok + c.miss} times so far` : ""}.</small></span></label>`;
@@ -341,7 +309,6 @@ function pbPeek(g, p) {
   if (r === undefined) return box + `<p class="dim pb-note">Looking ahead…</p>`;
   if (!r) return box + `<p class="dim pb-note">Next you'd see: ${now}. No certain way found, so follow the list.</p>`;
   const s = r.steps[0], list = (ids) => ids.map((id) => esc(pbName(id))).join(", ");
-  // feeding changes what the game shows, so when the route feeds first, also say what comes if you don't
   const { offers: raw, best } = pbAsIs(g, p), same = best === s.pick && raw.join() === s.offers.join(), feeds = s.feed.map((id) => esc(PR.row.get(id).frag)).join(", ");
   const asIs = `Next level up shows <b>${list(raw)}</b>. ${best ? `Take <b>${esc(pbName(best))}</b>.` : `None of those is in your plan: click "None of these showed up".`}`;
   return box + (s.feed.length ? `<p class="pb-note">${asIs}</p>
@@ -351,7 +318,6 @@ function pbPeek(g, p) {
     ${xtFold("prism-route", "Every step", `<ul class="pb-route">${r.steps.map((x) => `${x.feed.length ? `<li class="feed"><b>Feed</b> ${x.feed.map((id) => esc(PR.row.get(id).frag)).join(", ")}</li>` : ""}<li><b>${esc(pbName(x.pick))} ${x.level}</b> <small>from ${x.offers.map((id) => esc(pbName(id))).join(", ")}</small></li>`).join("")}</ul><p class="dim pb-note">Does the game show something else? Then turn this off and follow the list.</p>`)}`;
 }
 
-// ---------------------------------------------------------------- putting one together yourself
 function pbEditor(g) {
   const leg = XT.legendary.find((x) => x.id === g.leg), n = g.segs.reduce((a, id) => a + pbGives(id).length, 0);
   const slot = (id) => `<div class="pb-slot">${pbDots(id)}<div><b>${esc(pbName(id))}</b>${PR.row.get(id).parts ? ` <small>fusion</small>` : ""}<span>${pbGivesText(id)}</span></div><button class="btn tiny ghost" data-act="pb-drop" data-id="${id}" title="Remove">✕</button></div>`;
@@ -362,7 +328,7 @@ function pbEditor(g) {
 function pbModal(kind) {
   const g = pbGoal(), leg = kind === "leg";
   const opt = (id, name, sub, why, extra) => `<button class="pb-opt" data-act="${leg ? "pb-leg-pick" : "pb-pick"}" data-id="${id}" data-find="${esc((name + " " + sub).toLowerCase())}" ${why ? "disabled" : ""}>${extra || ""}<span><b>${esc(name)}</b><small>${sub}</small>${why ? `<em>${esc(why)}</em>` : ""}</span></button>`;
-  const open = (l) => [...l].sort((a, b) => !!PR.clash(g.segs, a.id) - !!PR.clash(g.segs, b.id)); // what you can still pick comes first
+  const open = (l) => [...l].sort((a, b) => !!PR.clash(g.segs, a.id) - !!PR.clash(g.segs, b.id));
   const seg = (x) => opt(x.id, x.name, pbGivesText(x.id), PR.clash(g.segs, x.id), pbDots(x.id));
   openModal(`<h2>${leg ? "Choose a legendary" : "Add to your prism"}</h2>
     <input type="search" class="pb-find" data-pb="find" placeholder="Search, like crit or reload…" />
@@ -371,7 +337,6 @@ function pbModal(kind) {
          <div class="pb-part"><div class="section-title">Single upgrades</div><div class="pb-opts">${open([...XT.slots].sort((a, b) => a.name.localeCompare(b.name))).map(seg).join("")}</div></div>`}`);
   $(".pb-find").focus();
 }
-/** Nothing good came up: which one did you have to take? */
 function pbNone() {
   const g = pbGoal(), p = pbPrism(), list = PR.pool(p.S).map((x) => ({ x, w: PR.worth(p.S, x.id, g.segs) })).filter(({ w }) => w <= 5).sort((a, b) => b.w - a.w || a.x.name.localeCompare(b.x.name));
   openModal(`<h2>Bad luck</h2><p>You have to take one of the three. ${list.some(({ w }) => w >= 0) ? "The ones on top don't get in the way." : "Take the one you like best: it will cost you a slot."} Then click it here, and I'll change the plan.</p>
@@ -380,7 +345,6 @@ function pbNone() {
   $(".pb-find").focus();
 }
 
-// ---------------------------------------------------------------- clicks
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act^=pb-]");
   if (!el || el.disabled) return;
@@ -416,7 +380,7 @@ document.addEventListener("click", (e) => {
     const name = pbName(id);
     pbTook(id); closeModal();
     const p = pbPrism();
-    if (!PR.possible(p.S, g.segs)) { // it got in the way: change the plan to what still fits
+    if (!PR.possible(p.S, g.segs)) {
       const to = pbRescue(g, p.S);
       if (to) { g.segs = to; g.edited = true; toast(`${name} is in the plan now`, 4000); }
     }

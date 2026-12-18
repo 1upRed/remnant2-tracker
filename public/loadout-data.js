@@ -1,6 +1,3 @@
-/* What rings and amulets do for your damage, as numbers. Used by loadout.js.
-   all/rng/mel/mod/skl/sts: damage in %, cc/cd: crit chance and damage, mcc: melee crit, ws: weak spots, fr/ms: fire rate
-   and melee speed, rl: reload, gen/cdn: mod power and skill cooldown, dr: damage you don't take, hp: health. */
 window.LOADOUT = {
   needs: {
     kill: "Killing things", status: "Enemies with a status effect", cast: "Using skills or mods", relic: "Using your relic",
@@ -8,9 +5,7 @@ window.LOADOUT = {
     shield: "Having a shield", bulwark: "Having Bulwark", haste: "Having Haste", summon: "Summons", close: "Fighting up close", selfstat: "A status effect on you", ally: "Others draw the enemies",
     charge: "Charge or heat weapons", swap: "Switching weapons", light: "Light armor", heavy: "Heavy armor", melee: "Hitting in melee",
   },
-  // a big price to pay: never suggested
   risky: ["worn-admirals-ring", "cost-of-betrayal", "timekeepers-forfeit", "burden-of-the-divine"],
-  // not known yet what these do
   unknown: ["onyx-pendulum","letos-amulet","echo-of-the-forest","cervine-keepsake","moon-stone","profane-soul-stone","soul-stone","stoneshapers-chisel","worn-dog-tags","beads-of-the-valorous","magnifying-glass","reed-of-the-vaunnt"],
   items: {
     "ahanae-crystal": [{"need":"status","b":{"all":5}}],
@@ -169,15 +164,12 @@ window.LOADOUT = {
     "rusted-navigators-pendant": [{"b":{"hp":15}}],
     "fragrant-thorn": [{"b":{"sts":20}},{"need":"status","b":{"all":15}}],
   },
-  // the upgrades and legendaries of a prism, as the same numbers
   prism: {
     WeakspotDamage: "ws", CriticalDamage: "cd", RangedDamage: "rng", MeleeDamage: "mel", ModDamage: "mod", SkillDamage: "skl", StatusDamage: "sts",
     RangedCriticalChance: "rcc", MeleeCriticalChance: "mcc", ModCriticalChance: "occ", SkillCriticalChance: "scc", RangedFireRate: "fr", MeleeAttackSpeed: "ms",
     ReloadSpeed: "rl", ModGeneration: "gen", SkillCooldown: "cdn", DamageReduction: "dr", HealthPercent: "hp", HealthFlat: "hp",
   },
   legendary: { SharpShooter: { b: { rng: 60 } }, JackOfAllTrades: { b: { all: 40 } }, MasterKiller: { b: { ws: 35 } }, CriticalSituation: { need: "light", b: { cc: 35 } }, InsultToInjury: { need: "status", b: { all: 15 } }, Sadistic: { b: { sts: 50 } }, Unbridled: { b: { cdn: 50 } }, Overpowered: { b: { gen: 50 } }, Impervious: { b: { dr: 30 } }, Gigantic: { b: { hp: 50 } } },
-  // archetypes at level 10. perk: works in either spot. prime: only as your first. skill: what its best skill adds while you use skills.
-  // gives: moments from "Your fights" that it makes happen by itself. first: how much it likes to be your first, per style
   arch: {
     hunter: { perk: [{ b: { rng: 40, ws: 15, rcc: 5 } }], prime: [], primeText: "Weak spot hits keep your Hunter skill going", first: { rng: 3 }, skill: { rng: ["Hunter's Mark", "marks enemies, you and your guns hit them harder", { rng: 15 }], mel: ["Hunter's Mark", "marks enemies, you hit them harder", { mel: 15 }] }, any: ["Hunter's Mark", "shows enemies and makes everyone crit them more"] },
     challenger: { perk: [{ need: "close", b: { all: 35, cc: 5 } }], prime: [], primeText: "Survive a killing blow, once every 10 minutes", first: { mel: 2, tank: 3 }, gives: ["bulwark"], skill: { rng: ["Rampage", "faster shots and reloads, kills build it up", { fr: 10, rl: 25 }], mel: ["Juggernaut", "hit harder and faster, and you're hard to stop", { mel: 50, ms: 15 }], tank: ["Juggernaut", "three stacks of Bulwark", { dr: 18 }] }, any: ["Juggernaut", "you're hard to stop"] },
@@ -194,7 +186,6 @@ window.LOADOUT = {
     invoker: { perk: [{ b: { skl: 30, scc: 5 } }], prime: [{ b: { cdn: 10 } }], primeText: "Double the skill charges, for both archetypes", first: { skl: 5 }, gives: ["haste"], skill: {}, any: ["Way of Kaeula", "a tidal wave, and rain that shocks enemies"] },
     warden: { perk: [{ b: { all: 25, cc: 5 } }], prime: [{ b: { hp: 10 } }], primeText: "A shield by itself when you haven't been hit for a while", first: { tank: 4 }, gives: ["shield"], skill: { tank: ["Shield drone", "keeps you protected", { hp: 15 }] }, any: ["Drone", "protects or fights along"] },
   },
-  // traits that help, best first
   traits: {
     rng: ["ammo-reserves", "footwork", "handling", "longshot", "siphoner", "barkskin", "vigor", "endurance"],
     mel: ["siphoner", "endurance", "recovery", "fortify", "barkskin", "vigor", "fitness", "swiftness"],
@@ -203,6 +194,5 @@ window.LOADOUT = {
     sts: ["affliction", "expertise", "flash-caster", "amplitude", "siphoner", "barkskin", "vigor", "fitness"],
     tank: ["barkskin", "vigor", "fortify", "regrowth", "bloodstream", "triage", "endurance", "untouchable"],
   },
-  // damage, shots a second, magazine: as the game launched
   guns: {"alpha-omega":[15,7.2,55],"aphelion":[62,2,7],"as-10-bulldog":[60,2.5,12],"blackmaw-ar-47":[17,7.3,38],"chicago-typewriter":[10,11,80],"crescent-moon":[87,4.1,1],"coach-gun":[115,2.5,2],"crossbow":[115,3.5,1],"deceit":[120,2,6],"fords-scattergun":[130,1.1,7],"huntmaster-m1":[70,1.5,7],"merciless":[13,8.6,50],"nightfall":[31,5,10],"plasma-cutter":[7,13,100],"pulse-rifle":[16,7.8,30],"repulsor":[100,1.6,5],"royal-hunting-bow":[80,4.3,1],"rusty-lever-action":[55,1.8,10],"sagittarius":[98,4.5,1],"savior":[72,1.9,6],"sporebloom":[200,3.5,1],"starkiller":[80,1.5,5],"twisted-arbalest":[80,2,1],"widowmaker":[125,2.4,1],"wrangler-1860":[55,2.1,10],"xmg57-bonesaw":[12,9.5,150],"bolt-driver":[26,7.4,24],"cube-gun":[15,7.5,5],"double-barrel":[110,2.3,2],"enigma":[22,4,30],"hellfire":[13,6,60],"meridian":[82,1.9,5],"mp60-r":[9,14.2,42],"nebula":[12,8,55],"repeater-pistol":[15,7.5,15],"rune-pistol":[15,6.6,42],"rupture-canon":[42,3.1,12],"service-pistol":[24,6.5,9],"silverback-model-500":[55,2.4,5],"sorrow":[45,2.6,5],"star-shot":[22,2.5,10],"sureshot":[105,3,1],"tech-22":[8,16,30],"western-classic":[32,5,6]},
 };

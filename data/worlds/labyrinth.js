@@ -1,5 +1,3 @@
-// The Labyrinth (and the Ward 13 shop unlocks that aren't tied to a world).
-// Format: see the header of losomn.js.
 const MCCABE = "Ava McCabe, Ward 13";
 const it = (id, name, type, loc, how, extra = {}) => {
   const { src = {}, ...rest } = extra;
@@ -41,29 +39,23 @@ module.exports = {
       steps: ["Go to the upper side area of a checkpoint and kill the Golems there.", "Jump from the crumbled edge: discs form a bridge. Cross before it vanishes.", "Beat Bastion → Vengeful Strike. The Labyrinth Staff is on the altar behind where it spawned.", "Get back by dropping to the middle of the area and taking the portal."] },
   ],
   items: [
-    // weapons
     it("labyrinth-staff", "Labyrinth Staff", "weapon", "bastion-passage", "On the altar behind where Bastion spawns", { sub: "Melee" }),
     it("enigma", "Enigma", "weapon", "glitching-portal", "Cipher Rod at the base of a giant statue (fall onto the bridge through the Glitching Portal)", { sub: "Hand Gun", src: { mats: ["Cipher Rod"], craft: MCCABE } }),
     it("cube-gun", "Cube Gun", "weapon", "inner-sanctum", "Labyrinth Sentinel → Conflux Prism", { sub: "Long Gun", verify: true, src: { mats: ["Conflux Prism"], craft: MCCABE } }),
     it("chicago-typewriter", "Chicago Typewriter", "weapon", "letos-stash", "Leto's Stash", { sub: "Long Gun" }),
-    // armor
     it("letos-mark-ii-set", "Leto's Mark II Set", "armor", "letos-stash", "Leto's Stash, reached through portals after finishing the Labyrinth", { img: "Leto's_Mark_II_Helmet.png" }),
-    // rings & amulets
     it("shard-banded-ring", "Shard Banded Ring", "ring", "fractured-ingress", "Beneath a giant sculpture near the Fractured Ingress checkpoint"),
     it("energized-neck-coil", "Energized Neck Coil", "amulet", "fractured-ingress", "Hidden cave past the giant sculptures (wall with a cross indentation between two statues)"),
     it("encrypted-ring", "Encrypted Ring", "ring", "fractured-ingress", "Slab at a dead end, via the left hallway near the checkpoint"),
     it("dense-silicon-ring", "Dense Silicon Ring", "ring", "fractured-ingress", "Location not confirmed yet", { verify: true }),
     it("bisected-ring", "Bisected Ring", "ring", "backrooms", "One of the three Backrooms items"),
     it("gunfire-security-lanyard", "Gunfire Security Lanyard", "amulet", "backrooms", "One of the three Backrooms items"),
-    // relics
     it("reprocessed-heart", "Reprocessed Heart", "relic", "glitching-portal", "Pedestal after entering the second world through the Glitching Portal"),
     it("runed-heart", "Runed Heart", "relic", "inner-sanctum", "Location not confirmed yet", { verify: true }),
-    // mutators & traits
     it("vengeful-strike", "Vengeful Strike", "mutator", "bastion-passage", "Dropped by Bastion"),
     it("cube-shield", "Cube Shield", "mutator", "inner-sanctum", "Source not confirmed yet", { verify: true }),
     it("chaos-driver", "Chaos Driver", "mutator", "inner-sanctum", "Source not confirmed yet", { verify: true }),
     it("amplitude", "Amplitude", "trait", "colosseum-of-ruin", "Energy Event: shoot the energy ball above the first altar, survive the Golem waves until it explodes"),
-    // archetypes
     it("archon", "Archon", "archetype", "backrooms", "Strange Box, far back left in the Backrooms", { src: { mats: ["Strange Box"], craft: "Wallace, Ward 13",
       needs: ["explorer", "invader", "zanias-malice", "fords-scattergun", "cube-gun", "labyrinth-staff", "void-heart"],
       steps: ["Explorer at level 10 with Fortune Hunter, Invader at level 5 with Worm Hole.", "Own Zania's Malice, Ford's Scattergun, the Cube Gun, the Labyrinth Staff and the Void Heart, plus the shop items from Reggie, Cass and Whispers.", "Use the Fractured Ingress World Stone and enter the Backrooms through the corrupted portal.", "Grab the Strange Box at the far back left."] } }),
@@ -75,7 +67,6 @@ module.exports = {
   ],
 };
 
-// ---- Added 2026-12-08: everything from the Ward 13 shops and unlocks that was still missing ----
 (() => {
   const X = module.exports;
   const MC = "Ava McCabe, Ward 13";
@@ -92,13 +83,11 @@ module.exports = {
     { id: ABER, name: "Aberration Domination event", kind: "ward13", storylines: ["labyrinth-run"], blurb: "Limited-time event: Aberrations drop Corrupted Shards and event-only mutators. Only available while Gunfire runs the event." },
   );
 
-  // fixes from the first pass
   const fix = (id, f) => { const it = X.items.find((i) => i.id === id); if (it) f(it); };
   fix("cube-gun", (it) => { it.sub = "Hand Gun"; });
   fix("cube-shield", (it) => { it.type = "mod"; it.verify = false; it.sources = [{ loc: "inner-sanctum", how: "Comes with the Cube Gun", comesWith: "cube-gun" }]; });
   fix("chaos-driver", (it) => { it.type = "mod"; it.verify = false; it.sources = [{ loc: "glitching-portal", how: "Comes with the Enigma", comesWith: "enigma" }]; });
 
-  // --- weapons: Brabus
   const brabus = "Buy from Brabus in Ward 13";
   [["repeater-pistol", "Repeater Pistol", "Hand Gun"], ["service-pistol", "Service Pistol", "Hand Gun"], ["silverback-model-500", "Silverback Model 500", "Hand Gun"],
    ["sureshot", "Sureshot", "Hand Gun"], ["tech-22", "Tech 22", "Hand Gun"], ["western-classic", "Western Classic", "Hand Gun"],
@@ -109,7 +98,6 @@ module.exports = {
    ["scrap-staff", "Scrap Staff", "Melee"], ["steel-flail", "Steel Flail", "Melee"], ["steel-spear", "Steel Spear", "Melee"], ["steel-sword", "Steel Sword", "Melee"],
   ].forEach(([id, name, sub]) => add(id, name, "weapon", W, brabus, { sub }));
   add("mp60-r", "MP60-R", "weapon", W, "Found in a chest in Ward 13", { sub: "Hand Gun", verify: true });
-  // difficulty rewards
   const diff = (d) => `Beat the campaign on ${d}, then buy it from Brabus in Ward 13`;
   add("sporebloom", "Sporebloom", "weapon", W, diff("Veteran"), { sub: "Long Gun" });
   add("smolder", "Smolder", "weapon", W, diff("Veteran"), { sub: "Melee" });
@@ -120,7 +108,6 @@ module.exports = {
   add("savior", "Savior", "weapon", W, "Beat the campaign in Hardcore mode on Veteran (or higher), then buy it from Brabus", { sub: "Long Gun" });
   add("rusty-lever-action", "Rusty Lever Action", "weapon", W, "Tutorial weapon at the very start of the game (can't be kept afterwards)", { sub: "Long Gun" });
   add("rusty-repeater", "Rusty Repeater", "weapon", W, "Tutorial weapon at the very start of the game (can't be kept afterwards)", { sub: "Hand Gun" });
-  // corrupted variants
   [["corrupted-meridian", "Corrupted Meridian", "Hand Gun", "meridian", "Meridian"], ["corrupted-rune-pistol", "Corrupted Rune Pistol", "Hand Gun", "rune-pistol", "Rune Pistol"],
    ["corrupted-cube-gun", "Corrupted Cube Gun", "Hand Gun", "cube-gun", "Cube Gun"], ["corrupted-nebula", "Corrupted Nebula", "Hand Gun", "nebula", "Nebula"],
    ["corrupted-sorrow", "Corrupted Sorrow", "Hand Gun", "sorrow", "Sorrow"], ["corrupted-aphelion", "Corrupted Aphelion", "Long Gun", "aphelion", "Aphelion"],
@@ -129,15 +116,12 @@ module.exports = {
   ].forEach(([id, name, sub, base, bname]) => add(id, name, "weapon", W, `Bring Dwell the ${bname} and 10 Corrupted Shards`, { sub,
     src: { needs: [base], consumes: [base], consumesNote: "Dwell keeps the normal version, but you can buy it back from him.", mats: ["10 Corrupted Shards"], craft: "Dwell, Ward 13",
       steps: ["Own the normal " + bname + ".", "Collect 10 Corrupted Shards: they drop from Aberrations during the Aberration Domination event.", "Trade both to Dwell. You can buy the normal version back from him."] } }));
-  // built-in mods of those
   [["bloodshot", "Bloodshot", "corrupted-merciless"], ["deadpoint", "Deadpoint", "corrupted-meridian"], ["death-brand", "Death Brand", "corrupted-rune-pistol"],
    ["micronova", "Micronova", "corrupted-aphelion"], ["windfall", "Windfall", "corrupted-deceit"], ["energy-wave", "Energy Wave", "heros-sword"],
   ].forEach(([id, name, w]) => add(id, name, "mod", W, "Comes with the " + X.items.find((i) => i.id === w).name, { src: { comesWith: w } }));
-  // mods sold by McCabe
   [["concussive-shot", "Concussive Shot", 1500], ["healing-shot", "Healing Shot", 1250], ["hot-shot", "Hot Shot", 1250], ["scrap-shot", "Scrap Shot", 1250]]
     .forEach(([id, name, c]) => add(id, name, "mod", W, `Buy from Ava McCabe for ${c} Scrap`, { src: { craft: MC } }));
 
-  // --- armor: Whispers
   const wh = (why) => `Buy from Whispers in Ward 13 ${why}`;
   add("survivor-set", "Survivor Set", "armor", W, "Starting armor for every new character", { img: "Survivor_Overcoat.png" });
   add("bruiser-set", "Bruiser Set", "armor", W, wh("(Challenger starting armor)"), { img: "Bruiser_Bodyplate.png", src: { needs: ["challenger"] } });
@@ -155,7 +139,6 @@ module.exports = {
   add("cultist-set", "Cultist Set", "armor", W, wh("after finishing the campaign"), { img: "Cultist_Duster.png", verify: true });
   add("welding-goggles", "Welding Goggles", "armor", W, "Buy from Whispers in Ward 13", { verify: true });
 
-  // --- rings & amulets
   const reg = (extra) => "Buy from Reggie in Ward 13" + (extra ? " " + extra : "");
   add("acid-stone", "Acid Stone", "ring", W, reg());
   add("worn-admirals-ring", "Worn Admiral's Ring", "ring", W, reg("(500 Scrap)"));
@@ -186,16 +169,13 @@ module.exports = {
   add("gunslingers-charm", "Gunslinger's Charm", "amulet", W, "Listen to 10 of Mudtooth's stories");
   add("participation-medal", "Participation Medal", "amulet", W, "Die 10 times on Apocalypse difficulty", { dlc: "tak", verify: true });
 
-  // --- relics
   add("dragon-heart", "Dragon Heart", "relic", W, "Story unlock at the start of the game (you can't miss it)");
   add("enlarged-heart", "Enlarged Heart", "relic", CASS, "Random stock from Cass");
   add("constrained-heart", "Constrained Heart", "relic", CASS, "Random stock from Cass after you've beaten 12 world bosses");
   add("diverting-heart", "Diverting Heart", "relic", CASS, "Random stock from Cass after you've beaten 30 world bosses");
 
-  // --- traits
   add("revivalist", "Revivalist", "trait", W, "Get revived 15 times in co-op (or by the Handler's dog)");
 
-  // --- mutators
   const dwell = "Buy from Dwell in Ward 13";
   [["battery", "Battery", "Ranged"], ["deadly-calm", "Deadly Calm", "Ranged"], ["feedback", "Feedback", "Ranged"], ["harmonizer", "Harmonizer", "Ranged"],
    ["slayer", "Slayer", "Ranged"], ["dervish", "Dervish", "Melee"], ["resentment", "Resentment", "Melee"], ["shielded-strike", "Shielded Strike", "Melee"],
@@ -208,7 +188,6 @@ module.exports = {
     .forEach(([id, name, sub]) => add(id, name, "mutator", ABER, "Random Aberration drop, only during the Aberration Domination event", { sub }));
 })();
 
-// ---- Fixes 2026-12-08: picture file names and item types checked against wiki.gg ----
 (() => {
   const X = module.exports;
   const IMG = {"xmg57-bonesaw": "XMG57_\"Bonesaw\".png", "letos-mark-ii-set": "Leto_Mark_II_Helmet.png", "leto-mark-i-set": "Leto_Mark_1_Helmet.png", "high-noon-set": "High_Noon_Hat.png", "trainer-set": "Trainer_Cap.png", };
@@ -219,7 +198,6 @@ module.exports = {
   }
 })();
 
-// ---- Added 2026-12-08: archetype traits ----
 (() => {
   const X = module.exports;
   const arch = (id) => X.items.find((i) => i.id === id);
@@ -235,19 +213,15 @@ module.exports = {
   X.items.push({ id: "expertise", name: "Expertise", type: "trait", dlc: "base", sources: [{ loc: "ward13-shops", how: "Core trait: unlocked from the start" }] });
 })();
 
-// ---------------------------------------------------------------------------
-// Wiki audit 2026-12-08: checked against remnant2.wiki.gg and remnant2.wiki.fextralife.com.
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
-  // Fextralife event names for things that are fixed parts of the Labyrinth
   h.aka("colosseum-of-ruin", "Energy Event");
   h.aka("glitching-portal", "Portal Inertia");
   h.aka("fractured-ingress", "Secret Passage - Energized Neck Coil", "Secret Passage - Cipher Rod");
   h.aka("bastion-passage", "Bastion Event");
   h.aka("backrooms", "The Backrooms");
   for (const z of ["fractured-ingress", "entangled-gauntlet", "colosseum-of-ruin", "inner-sanctum"]) h.stones(z, W.locations.find((l) => l.id === z).name);
-  // weapon mods that come built into a weapon and were missing (Fextralife lists them)
   const builtIn = [
     ["banish", "Banish", "repulsor"], ["blaze", "Blaze", "smolder"], ["gravity-core", "Gravity Core", "starkiller"],
     ["horizon-strike", "Horizon Strike", "worlds-edge"], ["shatterstar", "Shatterstar", "savior"], ["spore-shot", "Spore Shot", "sporebloom"],
@@ -261,8 +235,6 @@ module.exports = {
   }
 })();
 
-// ---------------------------------------------------------------------------
-// Labyrinth secrets, checked on both wikis (2026-12-08)
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
@@ -297,8 +269,6 @@ module.exports = {
   h.puzzle({ id: "p-energy", loc: "colosseum-of-ruin", wiki: "Energy+Event" });
 })();
 
-// Pictures for the puzzles that had none, each with what it shows (in our own words).
-// "gg:<file>|<caption>": the caption shows under the picture.
 (() => {
   const X = module.exports;
   const pz = (id) => X.puzzles.find((p) => p.id === id);

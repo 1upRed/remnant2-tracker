@@ -1,34 +1,26 @@
 "use strict";
-/* Loadouts: what you're wearing, how much damage it adds up to, what you own that's better and what's worth getting.
-   The Builds tab pairs up archetypes; the Prism tab is in prism-view.js. */
 const LO = window.LOADOUT;
 const LO_STYLES = [["rng", "Guns", "⌖"], ["mel", "Melee", "⚔"], ["mod", "Mods", "⚙"], ["skl", "Skills", "✦"], ["sts", "Status effects", "☣"], ["tank", "Staying alive", "⛨"]];
 const loStyleName = (s) => (LO_STYLES.find(([id]) => id === s) || ["", "your own"])[1];
 const LO_STAT = { all: "damage", rng: "gun damage", mel: "melee damage", mod: "mod damage", skl: "skill damage", sts: "status damage", cc: "crit chance", cd: "crit damage", rcc: "gun crit chance", mcc: "melee crit chance", occ: "mod crit chance", scc: "skill crit chance", ws: "weak spot damage", fr: "fire rate", ms: "melee speed", rl: "reload speed", gen: "mod power", cdn: "faster skills", dr: "less damage taken", hp: "health" };
 const LO_SLOTS = [["a0", "First archetype"], ["a1", "Second archetype"], ["long", "Long gun"], ["hand", "Handgun"], ["melee", "Melee"], ["relic", "Relic"], ["amulet", "Amulet"], ["r0", "Ring"], ["r1", "Ring"], ["r2", "Ring"], ["r3", "Ring"]];
 const LO_RINGS = ["r0", "r1", "r2", "r3"], LO_ARCH = ["a0", "a1"], LO_WORN = ["amulet", ...LO_RINGS];
-// the moments under "Your fights": each has its own icon, also next to the items that need it
 const LO_ICON = { cast: "✦", relic: "♥", dodge: "↯", still: "▮", swap: "⇄", charge: "◔", melee: "⚔", close: "⤢", summon: "♟", status: "☣", kill: "☠", ally: "⚑", safe: "◎", hurt: "✹", low: "▽", grey: "◐", selfstat: "☁", shield: "⛨", bulwark: "▣", haste: "»", light: "◇", heavy: "◆" };
 const LO_GROUPS = [["What you do", ["cast", "relic", "dodge", "still", "swap", "charge", "melee", "close", "summon"]], ["The enemy", ["status", "kill", "ally"]], ["Your health", ["safe", "hurt", "low", "grey", "selfstat"]], ["What you have", ["shield", "bulwark", "haste", "light", "heavy"]]];
 const loSet = () => { if (!P.loSet || !P.loSet.style) P.loSet = { style: "rng", needs: ["status", "cast"], sel: "now" }; return P.loSet; };
 const loMine = () => Object.keys(P.owned).filter((id) => owned(id) && DB.item.has(id) && dlcOn(DB.item.get(id)));
 
-// ---------------------------------------------------------------- what happens in your fights
-/** Moments your archetypes make happen: { status: "ritualist" } */
 const loGives = (parts) => Object.fromEntries(LO_ARCH.flatMap((k) => ((LO.arch[parts[k]] || {}).gives || []).map((n) => [n, parts[k]])));
-// what doesn't happen at the boss you picked
 const loOff = () => { const b = loBoss(); return b ? ["kill", ...(b.nostatus ? ["status"] : [])] : []; };
 function loNeeds(parts = loParts(), style = loSet().style) {
   const n = new Set([...loSet().needs, ...Object.keys(loGives(parts)), ...(style === "mel" ? ["melee", "close"] : [])]);
   for (const k of loOff()) n.delete(k);
   return n;
 }
-/** The little label that says when a bonus counts. Click it to turn that on. */
 const loNeedChip = (k, on, click = true) => `<span class="need ${on ? "on" : ""}" ${click ? `data-act="lo-need" data-id="${k}" title="${on ? "Counted" : "Not counted. Click to count it"}"` : ""}>${LO_ICON[k]} ${LO.needs[k].toLowerCase()}</span>`;
 
-// ---------------------------------------------------------------- the numbers
 function loAdd(sum, list, needs, f = 1) { for (const e of list || []) if (!e.need || needs.has(e.need)) for (const k in e.b) sum[k] = (sum[k] || 0) + e.b[k] * f; return sum; }
-function loPrismAdd(sum, parts, needs) { // parts: [[bonus, level]]
+function loPrismAdd(sum, parts, needs) {
   for (const [id, lv] of parts) {
     if (PR.isLeg(id)) { if (LO.legendary[id]) loAdd(sum, [LO.legendary[id]], needs); continue; }
     const x = PR.row.get(id);
@@ -37,7 +29,6 @@ function loPrismAdd(sum, parts, needs) { // parts: [[bonus, level]]
   }
   return sum;
 }
-/** How far an archetype is on this character: 0 to 10, or undefined when we don't know. */
 const loLevel = (id) => { const t = (loSaved() || {}).traits; return t ? t["archetype_" + id] || 1 : undefined; };
 function loArchAdd(sum, parts, needs, style, full) {
   LO_ARCH.forEach((k) => {
@@ -49,7 +40,6 @@ function loArchAdd(sum, parts, needs, style, full) {
     if (needs.has("cast") && a.skill[style]) loAdd(sum, [{ b: a.skill[style][2] }], needs);
   });
 }
-// relic fragments: the game's own curve from their lowest to their highest value
 function loCurve(t) {
   const a1 = Math.atan(0.6837475), a2 = Math.atan(2.4205856), x1 = Math.cos(a1) * 0.20159891, y1 = Math.sin(a1) * 0.20159891, x2 = 1 - Math.cos(a2) * 0.7202413, y2 = 1 - Math.sin(a2) * 0.7202413;
   const at = (p1, p2, u) => 3 * (1 - u) * (1 - u) * u * p1 + 3 * (1 - u) * u * u * p2 + u * u * u;
@@ -67,12 +57,11 @@ function loScore(s, style) {
   if (style === "tank") return (1 + v("hp") / 100) / Math.max(0.2, 1 - v("dr") / 100);
   const own = { rng: "rcc", mel: "mcc", mod: "occ", skl: "scc" }[style];
   const crit = own ? 1 + (Math.min(100, 10 + v("cc") + v(own)) / 100) * (0.5 + v("cd") / 100) : 1;
-  const share = { rng: 0.5, mel: 0.25 }[style] || 0; // how many hits land on a weak spot
+  const share = { rng: 0.5, mel: 0.25 }[style] || 0;
   const weak = v("nows") ? 1 : 1 + share * (1 + v("ws") / 100);
   const speed = { rng: (1 + v("fr") / 100) * (1 + v("rl") / 400), mel: 1 + v("ms") / 100, mod: 1 + v("gen") / 100, skl: (1 + 1 / (1 - Math.min(80, v("cdn")) / 100)) / 2 }[style] || 1;
   return (1 + (v("all") + v(style)) / 100) * crit * weak * speed;
 }
-/** How a loadout does, in %. 100 = none of it. full: as if the archetypes are at level 10. */
 function loRate(parts, prism, { style = loSet().style, needs = loNeeds(parts, style), frags = loFrags(), full = false } = {}) {
   const s = {};
   loArchAdd(s, parts, needs, style, full);
@@ -82,7 +71,6 @@ function loRate(parts, prism, { style = loSet().style, needs = loNeeds(parts, st
   trAdd(s, parts);
   return 100 * loScore(s, style) / loScore({}, style);
 }
-/** The best amulet and rings out of a list of ids. fixed: the archetypes. */
 function loBest(ids, prism, fixed = {}, opt = {}) {
   const style = opt.style || loSet().style, o = { needs: loNeeds(fixed, style), frags: loFrags(), ...opt, style };
   const base = loRate(fixed, prism, o);
@@ -105,7 +93,6 @@ function loBest(ids, prism, fixed = {}, opt = {}) {
   }
   return best;
 }
-// when upgrades add the same, or nothing we can count: what players take for it
 const LO_FILL = {
   rng: [["Meta", "Munitions", "Gunfighter", "Sniper"], ["DamageReduction", "HealthPercent"]],
   mel: [["Warrior", "Meta", "Rogue", "Tank"], ["HealthPercent", "DamageReduction"]],
@@ -114,7 +101,6 @@ const LO_FILL = {
   sts: [["Revitalize", "Longevity", "Munitions", "Flash"], ["StatusDamage", "DamageReduction"]],
   tank: [["Tank", "Hulk", "Revitalize", "Cleric"], ["HealthFlat", "ArmorFlat"]],
 };
-/** The prism that fits best: four fusions, a single and a legendary. */
 function loBestPrism(parts, style = loSet().style) {
   const segs = [], o = { style, needs: loNeeds(parts, style), frags: loFrags() }, [wantF, wantS] = LO_FILL[style];
   const liked = wantF.map((n) => XT.fusion.find((x) => x.name === n)).filter(Boolean), fus = [...liked, ...XT.fusion.filter((x) => !liked.includes(x))];
@@ -131,7 +117,6 @@ function loBestPrism(parts, style = loSet().style) {
   for (const id in LO.legendary) if (rate([...segs, id]) > top) { top = rate([...segs, id]); leg = id; }
   return { segs, leg, parts: [...segs, ...(leg ? [leg] : [])].map((id) => [id, 10]) };
 }
-/** The three relic fragments you own that help most. */
 function loBestFrags(parts, prism, style = loSet().style) {
   const mine = Object.entries(((P.prisms || {})[P.char] || {}).fragments || {}).filter(([fid]) => { const x = loFragOf(fid); return x && LO.prism[x.id]; });
   const out = [];
@@ -143,7 +128,6 @@ function loBestFrags(parts, prism, style = loSet().style) {
   return out;
 }
 
-// ---------------------------------------------------------------- what you wear
 function loItem(game) {
   const g = game.toLowerCase();
   if (SAVE_MAP.items[g]) return SAVE_MAP.items[g];
@@ -159,13 +143,12 @@ function loWorn() {
   if (w) for (const x of w.items) { const slot = LO_GAME[x.slot], id = slot && (loItem(x.id) || (slot === "relic" ? loItem(x.id.replace(/^Consumable/, "Relic_Consumable")) : "")); if (id && DB.item.has(id)) parts[slot] = id; }
   return parts;
 }
-function loArmor() { // the sets your armor belongs to
+function loArmor() {
   const w = loSaved();
   if (!w) return "";
   const sets = w.items.filter((x) => [5, 7, 8, 9].includes(x.slot)).map((x) => Object.keys(SAVE_MAP.sets).find((s) => SAVE_MAP.sets[s].includes(x.id.toLowerCase()))).filter(Boolean);
   return [...new Set(sets)].map((s) => (DB.item.get(s) || {}).name).filter(Boolean).join(" + ");
 }
-/** The prism that counts: the one in your relic. */
 function loPrism() {
   const w = loSaved(), list = pbPrisms();
   return list.find((x) => w && x.id === w.prism) || list[0] || null;
@@ -175,30 +158,27 @@ const loCurrent = () => loadouts().find((x) => x.id === loSet().sel) || null;
 function loParts() {
   const worn = loWorn(), l = loCurrent();
   if (!l) return worn;
-  return { ...Object.fromEntries(LO_ARCH.map((k) => [k, worn[k]])), ...l.parts }; // a loadout from before archetypes counted
+  return { ...Object.fromEntries(LO_ARCH.map((k) => [k, worn[k]])), ...l.parts };
 }
 function loChange(slot, id) {
   let l = loCurrent();
   if (!l) { l = { id: uid(), name: `Loadout ${loadouts().length + 1}`, parts: { ...loWorn() } }; loadouts().push(l); loSet().sel = l.id; }
   l.parts = { ...loParts() };
   const group = [LO_RINGS, LO_ARCH].find((g) => g.includes(slot)) || [];
-  if (id) for (const r of group) if (r !== slot && l.parts[r] === id) l.parts[r] = l.parts[slot]; // it moves over
+  if (id) for (const r of group) if (r !== slot && l.parts[r] === id) l.parts[r] = l.parts[slot];
   l.parts[slot] = id || null;
 }
 
-// ---------------------------------------------------------------- in words
 const loPct = (x) => `${Math.round(x)}%`;
 const loGain = (a, b) => { const d = Math.round(100 * (a / b - 1)); return `${d > 0 ? "+" : ""}${d}%`; };
 const loWord = (style = loSet().style) => (style === "tank" ? "toughness" : "damage");
 const loBonus = (b) => Object.entries(b).filter(([k]) => LO_STAT[k]).map(([k, v]) => (v < 0 && k === "dr" ? `${-v}% more damage taken` : v < 0 && k === "cdn" ? `${-v}% slower skills` : k === "dr" || k === "cdn" ? `${v}% ${LO_STAT[k]}` : `${v > 0 ? "+" : ""}${v}% ${LO_STAT[k]}`)).join(", ");
-/** What an item or archetype does. Bonuses that aren't counted are dim. */
 function loText(id, needs = loNeeds(), click = true) {
   const list = LO.items[id] || (LO.arch[id] && LO.arch[id].perk);
   return (list || []).map((e) => { const on = !e.need || needs.has(e.need); return `<span class="${on ? "" : "lo-off"}">${loBonus(e.b)}</span>${e.need ? ` ${loNeedChip(e.need, on, click)}` : ""}`; }).join(" · ");
 }
 const loStyleBar = () => `<div class="lo-styles">${LO_STYLES.map(([id, l, icon]) => `<button class="${loSet().style === id ? "on" : ""}" data-act="lo-style" data-id="${id}"><i>${icon}</i>${l}</button>`).join("")}</div>`;
 
-// ---------------------------------------------------------------- the page
 function viewLoadouts() {
   const cur = loCurrent(), parts = loParts(), p = loPrism(), prism = p ? p.parts : [], rate = loRate(parts, prism);
   return `${pageTabs("loadouts", "")}
@@ -222,7 +202,6 @@ function viewLoadouts() {
     ${xtFold("lo-how", "How this is counted", `<ul class="pb-help"><li>It's an estimate to compare with, not the exact numbers in game. It adds up your damage, crits, weak spots and speed.</li><li>Half of your shots, and a quarter of your melee hits, count as weak spot hits. Your weapon has 10% crit chance of its own.</li>
       <li>Archetypes, rings, amulets, relic fragments, your prism and your traits (health, damage taken, mod power, skill cooldowns) are counted. Weapons, mutators, mods, relics and armor aren't yet.</li><li>The numbers come from wikis and guides, so one may be out of date. The gun numbers are from when the game came out.${LO.unknown.length ? ` Not known yet: ${LO.unknown.map((id) => esc((DB.item.get(id) || { name: id }).name)).join(", ")}.` : ""}</li></ul>`)}`;
 }
-/** Left side: what happens in your fights. The number is what it adds to the loadout you're looking at. */
 function loSide(parts, prism, rate) {
   const set = loSet(), needs = loNeeds(parts), gives = loGives(parts);
   const row = (k) => {
@@ -243,7 +222,6 @@ function loSlot(slot, label, parts, prism, rate) {
   const sub = it ? a ? `${loText(it.id)}${slot === "a0" ? `<br>${esc(a.primeText)}` : ""}` : counts ? loText(it.id) || "No damage bonus" : gun ? loGun(gun) : "" : "";
   return `<div class="lo-slot ${it ? "" : "none"}" data-act="lo-pick" data-id="${slot}">${it ? thumb(it) : `<div class="thumb"></div>`}<div><small>${label}</small><b>${it ? esc(it.name) : "Nothing"}${lv !== undefined && lv < 10 ? ` <span class="pill">level ${lv}</span>` : ""}</b>${sub ? `<span>${sub}</span>` : ""}</div>${gain && gain !== "0%" ? `<em class="${gain[0] === "-" ? "bad" : ""}">${gain}</em>` : ""}${it && !owned(it.id) ? `<span class="pill">not yet</span>` : ""}</div>`;
 }
-/** One line with the traits that count, linking to the Traits tab. */
 function loTraitsLine(parts) {
   const spent = trSpent(), list = Object.keys(TR.info).map((id) => [id, trLevel(id, parts, spent)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]);
   if (!list.length) return "";
@@ -251,7 +229,6 @@ function loTraitsLine(parts) {
 }
 const loGun = ([dmg, rps, mag]) => `${dmg} damage · ${rps} shots a second · ${mag === 1 ? "single shot" : `${mag} in the magazine`}`;
 
-/** Right side: better things you own, your prism, and what's worth getting. */
 function loAdvice(parts, p, rate) {
   const prism = p ? p.parts : [], arch = Object.fromEntries(LO_ARCH.map((k) => [k, parts[k]])), word = loWord(), out = [];
   const best = loBest(loMine(), prism, arch);
@@ -288,10 +265,8 @@ function loAdvice(parts, p, rate) {
   return `<h2>How to get stronger</h2><div class="lo-adv">${out.map(([t, html], i) => `<div><h3><i>${i + 1}</i>${t}</h3>${html}</div>`).join("")}</div>`;
 }
 
-// ---------------------------------------------------------------- builds: two archetypes that fit together
 const loReady = () => Object.keys(LO.arch).filter((id) => loLevel(id) === 10);
 const loOnlyMine = () => loReady().length > 1 && loSet().mine !== false;
-/** The best pairs for how you fight, best first, with the gear you own. */
 let loPairsHad = null;
 function loPairs() {
   const style = loSet().style, p = loPrism(), prism = p ? p.parts : [], only = loOnlyMine(), mine = loMine();
@@ -324,13 +299,11 @@ function viewBuilds() {
 }
 const LO_GIVES = { status: "puts a status effect on enemies", summon: "brings minions", shield: "gives you a shield", bulwark: "gives you Bulwark", haste: "gives you Haste", ally: "draws the enemies away from you" };
 const loPrismText = (x) => x.segs.map(pbName).join(" + ") + (x.leg ? `, with ${xtPart(x.leg)}` : "");
-/** prism: show it here, because it's not the same for every pair. */
 function loBuild(x, i, now, prism) {
   const style = loSet().style, gives = loGives(x), gear = LO_WORN.map((k) => x.parts[k]).filter(Boolean), ideal = loBestPrism(x.parts, style);
   const who = (id, first) => { const a = LO.arch[id], it = DB.item.get(id), lv = loLevel(id), sk = a.skill[style] || a.any;
     return `<div class="bd-who">${thumb(it)}<div><b>${esc(it.name)}</b>${first ? ` <span class="pill rec-pill">put first</span>` : ""}${!owned(id) ? ` <span class="pill">not unlocked yet</span>` : lv !== undefined && lv < 10 ? ` <span class="pill">level ${lv} now</span>` : ""}
       <span>${loText(id, loNeeds(x))}</span>${first ? `<span>${esc(a.primeText)}.</span>` : ""}<span>Skill: <b>${esc(sk[0])}</b>, ${esc(sk[1])}.</span></div></div>`; };
-  // gear that only works because of the archetypes
   const fits = gear.filter((id) => (LO.items[id] || []).some((e) => e.need && gives[e.need]));
   const groups = [...new Set(fits.map((id) => LO.items[id].find((y) => y.need && gives[y.need]).need))];
   const combo = groups.map((n) => `<p class="bd-combo">⚭ <b>${fits.filter((id) => LO.items[id].find((y) => y.need && gives[y.need]).need === n).map((id) => esc(DB.item.get(id).name)).join(" and ")}</b> ${LO_GIVES[n] ? `because your ${esc(DB.item.get(gives[n]).name)} ${LO_GIVES[n]}` : `thanks to your ${esc(DB.item.get(gives[n]).name)}`}.</p>`).join("");
@@ -357,7 +330,6 @@ function loPicker(slot) {
   $(".pb-find").focus();
   loFilter(counts && !arch);
 }
-// the filters of the item picker, remembered while the app is open
 const loUi = { own: "", kind: "", now: false, reward: false };
 const LO_KINDS = { dmg: ["Damage", ["all", "rng", "mel", "mod", "skl", "sts"]], crit: ["Crits", ["cc", "cd", "mcc"]], weak: ["Weak spots", ["ws"]], speed: ["Attack speed", ["fr", "ms", "rl"]], power: ["Mods and skills", ["mod", "skl", "gen", "cdn"]], def: ["Staying alive", ["dr", "hp"]] };
 const loKinds = (id) => Object.keys(LO_KINDS).filter((k) => (LO.items[id] || []).some((e) => Object.entries(e.b).some(([s, v]) => v > 0 && LO_KINDS[k][1].includes(s)))).join(" ");
@@ -375,7 +347,6 @@ function loFilter(counts = !!$(".lo-filter [data-act=lo-kind]")) {
   none.hidden = n > 0;
   document.querySelectorAll(".lo-filter [data-act]").forEach((b) => b.classList.toggle("on", b.dataset.act === "lo-own" ? b.dataset.id === loUi.own : b.dataset.act === "lo-kind" ? b.dataset.id === loUi.kind : b.dataset.act === "lo-reward" ? loUi.reward : loUi.now));
 }
-/** A loadout with the best items filled in; a ring is never in it twice. */
 function loFill(parts, best) {
   const fill = { ...parts, ...Object.fromEntries(Object.entries(best).filter(([, v]) => v)) };
   for (const s of LO_RINGS) if (fill[s] && LO_RINGS.some((x) => x < s && fill[x] === fill[s])) fill[s] = null;

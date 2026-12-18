@@ -1,30 +1,3 @@
-// Losomn — Remnant 2 world data
-// ------------------------------------------------------------------
-// Structure (same for every world file in data/worlds):
-//   world       – id, name, description
-//   storylines  – the campaign/adventure variants of this world
-//   locations   – zones, dungeons, events, special places
-//   choices     – decisions that lock out rewards for the rest of a run
-//                 alsoLocs: places that must also be in the run for the choice to exist (like a world boss that drops the item it's about).
-//                 after: an item id. The choice only shows once you have it (or a choice in this run gives it).
-//                 Places that are always reachable (Ward 13, random drops) don't make a choice show up on their own.
-//   items       – collectibles shown in the checklist
-//
-// Item sources:  { loc, how, steps[], needs[itemIds], comesWith, mats[], craft, choice, alsoLocs[], anyLocs[] }
-//   atKill – only during the boss fight at loc (no hit, wearing something): gone once the save says that boss is beaten
-//   alsoLocs – other places that must all be in the same run (where the quest items for it are)
-//   anyLocs  – at least one of these places must be in the same run
-//   inside   – for an event: only when it rolled inside one of these dungeons (insideName says it in words)
-//   loc     – location id where it is obtained
-//   needs   – other checklist items you must own first
-//   comesWith – built-in mod: you get it together with this weapon
-//   mats    – crafting materials / quest items involved (text only)
-//   choice  – "choiceId:optionId" when this source depends on a run choice
-// verify: true marks entries the wikis were unclear about. Check in-game and
-// edit freely, then remove the flag.
-// dlc: "base" | "tak" (The Awakened King)
-// ------------------------------------------------------------------
-
 const MCCABE = "Ava McCabe, Ward 13";
 
 module.exports = {
@@ -67,10 +40,7 @@ module.exports = {
     },
   ],
 
-  // kind: zone | world-boss | boss | side | world-event | event | special | random | ward13
-  // storylines: which storylines it can appear in ("any" = all Losomn runs)
   locations: [
-    // ---- fixed story zones ----
     { id: "morrow-parish", name: "Morrow Parish", kind: "zone", storylines: ["asylum"], blurb: "Starting zone of the Nightweaver storyline. The Asylum (Morrow Sanatorium) is here." },
     { id: "forsaken-quarter", name: "Forsaken Quarter", kind: "zone", storylines: ["asylum"], blurb: "Second zone. Holds the Fae Palace boss dungeon of this storyline." },
     { id: "tormented-asylum", name: "Tormented Asylum", kind: "world-boss", storylines: ["asylum"], blurb: "Dream version of the asylum, entered with the Soulkey Tribute. World boss: The Nightweaver." },
@@ -89,13 +59,11 @@ module.exports = {
     { id: "ethereal-manor", name: "Ethereal Manor", kind: "event", dlc: "tak", injectable: true, storylines: ["asylum", "imposter", "otk"], blurb: "Injectable in Cotton's Kiln, Butcher's Quarter, Sunken Haunt or the Derelict Lighthouse. Escaping with a Liquid Escape also starts the Dranception: the way to the Occult Vessel for Anguish." },
     { id: "forgotten-null", name: "Forgotten Null", kind: "special", within: "lurking-dran", storylines: ["otk"], blurb: "Reached with Dran's Dream, the last step of the Dranception. The Occult Vessel lies on the shore next to a sitting Dran." },
 
-    // ---- world events (one per base run) ----
     { id: "oracles-refuge", name: "Oracle's Refuge", kind: "world-event", storylines: ["asylum", "imposter"], blurb: "The Dran Oracle asks you to find the lost Dran children." },
     { id: "hewdas-clock", name: "Hewdas Clock", kind: "world-event", storylines: ["asylum", "imposter"], blurb: "Clock tower event. Adds Lemark District as an extra side dungeon." },
     { id: "briellas-garden", name: "Briella's Garden", kind: "world-event", storylines: ["asylum", "imposter"], blurb: "The Huntress hunts here. She can be found sleeping." },
     { id: "briellas-reverie", name: "Briella's Reverie", kind: "special", within: "briellas-garden", storylines: ["asylum", "imposter"], blurb: "The Huntress's dream, reached with the Huntress's Dream." },
 
-    // ---- boss dungeons (random pool) ----
     { id: "great-sewers", name: "The Great Sewers", kind: "boss", storylines: ["asylum", "imposter"], biome: "Losomn Sewers", blurb: "Boss: Bloat King." },
     { id: "cottons-kiln", name: "Cotton's Kiln", kind: "boss", storylines: ["asylum", "imposter"], biome: "Burning City", blurb: "Boss: Gwendil, The Unburnt." },
     { id: "sunken-haunt", name: "Sunken Haunt", kind: "boss", dlc: "tak", storylines: ["asylum", "imposter", "otk"], biome: "Burning City", blurb: "Boss: Sunken Witch." },
@@ -103,7 +71,6 @@ module.exports = {
     { id: "shattered-gallery", name: "Shattered Gallery", kind: "boss", storylines: ["asylum", "imposter"], biome: "Fae Palace", blurb: "Boss: Magister Dullain." },
     { id: "glistering-cloister", name: "Glistering Cloister", kind: "boss", dlc: "tak", storylines: ["asylum", "imposter", "otk"], biome: "Fae Palace", blurb: "Boss: Bruin, Blade of the King. Mirror puzzle inside." },
 
-    // ---- side dungeons (random pool) ----
     { id: "council-chamber", name: "Council Chamber", kind: "side", storylines: ["asylum", "imposter"], biome: "Fae Palace", blurb: "The Fae Council Event: find out who conspired against the King." },
     { id: "great-hall", name: "The Great Hall", kind: "side", storylines: ["asylum", "imposter"], biome: "Fae Palace", blurb: "The Feast Event with the Feast Master." },
     { id: "postulants-parlor", name: "Postulant's Parlor", kind: "side", storylines: ["asylum", "imposter"], biome: "Fae Palace", blurb: "The Postulant Event." },
@@ -115,7 +82,6 @@ module.exports = {
     { id: "forgotten-commune", name: "The Forgotten Commune", kind: "side", dlc: "tak", storylines: ["asylum", "imposter", "otk"], biome: "Losomn Sewers", blurb: "Two Befouled Altars. Aberration: Cursed Wretch." },
     { id: "walk-remembrance", name: "Walk of Remembrance / Pathway of the Fallen", kind: "side", dlc: "tak", storylines: ["asylum", "imposter", "otk"], biome: "Fae Palace", blurb: "Has a Medallion room." },
 
-    // ---- injectable events (can show up in many zones) ----
     { id: "burning-event", name: "The Burning Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "A Dran man is trapped in a fire." },
     { id: "flames-event", name: "The Flames Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "Blue and white flames. Pick one." },
     { id: "statues-event", name: "The Statues Event", kind: "event", storylines: ["asylum", "imposter"], blurb: "Inside a Fae Palace dungeon. In the bright Golden Halls (Gilded Chambers, Council Chamber, Glistering Cloister) the Plain Ribbon becomes the Golden Ribbon, in the dark Shaed (Shattered Gallery, The Great Hall, Pathway of the Fallen) the Silver Ribbon." },
@@ -133,13 +99,10 @@ module.exports = {
     { id: "feast-event", name: "The Feast Event", kind: "event", within: "great-hall", storylines: ["asylum", "imposter"], blurb: "Part of The Great Hall." },
     { id: "lurking-dran", name: "Lurking Dran Event", kind: "event", dlc: "tak", storylines: ["otk"], blurb: "DLC event that opens Forgotten Null." },
 
-    // ---- always available ----
     { id: "random-drop", name: "Random world drop", kind: "random", storylines: ["asylum", "imposter", "otk"], blurb: "Random sparkly pickups anywhere in Losomn. Keep exploring every corner." },
     { id: "ward13", name: "Ward 13", kind: "ward13", storylines: ["asylum", "imposter", "otk"], blurb: "Hub. McCabe crafts, Wallace makes engrams, Brabus and Rigs sell gear." },
   ],
 
-  // Decisions that can't be undone in a run. Items in the other options
-  // become locked until you reroll / start a new adventure.
   choices: [
     {
       id: "c-nightweaver", locs: ["tormented-asylum"], title: "How you kill the Nightweaver",
@@ -229,8 +192,6 @@ module.exports = {
     },
   ],
 
-  // Puzzles: solutions shown on the location they belong to.
-  // { id, loc, title, rewards[itemIds], steps[], tip, varies (solution differs per run), coop, wiki }
   puzzles: [
     { id: "p-clock", loc: "hewdas-clock", title: "Hewdas Clock & the Lemark District clock", rewards: ["time-lapse"], wiki: "Lemark+District",
       steps: ["Climb the Hewdas Clock tower, start the lift and note the time on the clock face.",
@@ -277,7 +238,6 @@ module.exports = {
     { id: "p-safe", loc: "morrow-parish", title: "Asylum safe", rewards: ["double-barrel"], steps: ["Find the safe inside the asylum.", "Code: 2971."] },
   ],
   items: [
-    // =============================== WEAPONS ===============================
     { id: "nightfall", name: "Nightfall", type: "weapon", sub: "Long Gun", dlc: "base",
       sources: [{ loc: "tormented-asylum", how: "Craft from Cursed Dream Silks (Nightweaver, normal kill)", choice: "c-nightweaver:normal", mats: ["Cursed Dream Silks"], craft: MCCABE,
         steps: ["Give the 3 Stone-Carved Dolls to the Head Doctor in the asylum basement → Nightweaver Stone Doll.", "Finish the Fae Palace boss dungeon of this storyline and pick up the Soulkey Tribute.", "Offer the Soulkey Tribute at the web downstairs in Morrow Parish to enter the Tormented Asylum.", "Kill the Nightweaver normally.", "Craft Nightfall at McCabe."] }] },
@@ -342,7 +302,6 @@ module.exports = {
     { id: "steel-scythe", name: "Steel Scythe", type: "weapon", sub: "Melee", dlc: "tak",
       sources: [{ loc: "ward13", how: "Buy from Brabus (after owning the DLC)", craft: "Brabus, Ward 13" }] },
 
-    // =============================== ARMOR ===============================
     { id: "academics-set", name: "Academic's Set", type: "armor", dlc: "base", img: "Academic's_Hat.png",
       sources: [{ loc: "harvester-lair-sewer", how: "On a body in the Bone Harvester's lair (the sewer one)" }] },
     { id: "fae-royal-set", name: "Fae Royal Set", type: "armor", dlc: "base", img: "Fae_Royal_Headpiece.png",
@@ -360,7 +319,6 @@ module.exports = {
           "Go to the Chamber of the Faithless and defeat The One True King.",
           "Reload the area. The Red Prince is now in the throne room: talk to him for the set."] }] },
 
-    // =============================== RINGS ===============================
     { id: "alumni-ring", name: "Alumni Ring", type: "ring", dlc: "base", sources: [{ loc: "morrow-parish", how: "On a tomb outside the asylum, after the Nightweaver dies" }] },
     { id: "assassins-seal", name: "Assassin's Seal", type: "ring", dlc: "base", sources: [{ loc: "council-chamber", how: "Ledge behind the King's throne in the unlocked chamber" }] },
     { id: "black-pawn-stamp", name: "Black Pawn Stamp", type: "ring", dlc: "base", sources: [{ loc: "flames-event", how: "Complete the Flames event with the blue flames", choice: "c-flames:blue" }] },
@@ -408,7 +366,6 @@ module.exports = {
     { id: "white-glass-bead", name: "White Glass Bead", type: "ring", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Convince Leywise to accept the Feast Master's Leftovers", mats: ["Feast Master's Leftovers"] }] },
     { id: "jewel-of-the-beholden", name: "Jewel of the Beholden", type: "ring", dlc: "tak", verify: true, sources: [{ loc: "chamber-faithless", how: "Kill the King without accepting his task", choice: "c-otk-ending:fight-now" }] },
 
-    // ---- added by later DLC updates
     { id: "dandy-topper", name: "Dandy Topper", type: "armor", dlc: "tfk", sources: [{ loc: "forlorn-coast", how: "Shoot it off the Dran Preacher at the start of the Forlorn Coast" }] },
     { id: "true-crimson-crown", name: "True Crimson Crown", type: "armor", dlc: "tfk", sources: [{ loc: "nimues-retreat", how: "Nimue combines the Crown of the Red Prince with the Crimson Guard Shroud", needs: ["crown-red-prince", "crimson-guard-set"], consumes: ["crown-red-prince", "crimson-guard-set"], consumesNote: "Only the Shroud (helmet) of the Crimson Guard Set is taken; the rest of the set stays.", craft: "Nimue" }] },
     { id: "insipid-talon", name: "Insipid Talon", type: "amulet", dlc: "tdh", sources: [{ loc: "chamber-faithless", how: "Defeat The One True King without taking a hit", atKill: true }] },
@@ -416,7 +373,6 @@ module.exports = {
     { id: "stone-of-revelation", name: "Stone of Revelation", type: "ring", dlc: "tdh", sources: [{ loc: "random-drop", how: "Random world drop in Losomn (added with The Dark Horizon)" }] },
     { id: "hangmans-noose", name: "Hangman's Noose", type: "amulet", dlc: "tdh", sources: [{ loc: "random-drop", how: "Random world drop in Losomn (added with The Dark Horizon)" }] },
 
-    // =============================== AMULETS ===============================
     { id: "cleansing-stone", name: "Cleansing Stone", type: "amulet", dlc: "base", sources: [{ loc: "rookery", how: "Found in The Rookery" }] },
     { id: "effigy-pendant", name: "Effigy Pendant", type: "amulet", dlc: "base", sources: [{ loc: "rookery", how: "Inside a wooden box in The Rookery" }] },
     { id: "golden-ribbon", name: "Golden Ribbon", type: "amulet", dlc: "base", sources: [{ loc: "statues-event", how: "Complete The Statues event in a Golden Halls dungeon (Gilded Chambers, Council Chamber or Glistering Cloister)", mats: ["Plain Ribbon"], inside: ["gilded-chambers", "council-chamber", "glistering-cloister"], insideName: "a Golden Halls dungeon" }] },
@@ -438,14 +394,12 @@ module.exports = {
     { id: "one-true-king-sigil", name: "One True King Sigil", type: "amulet", dlc: "base", sources: [{ loc: "nimues-retreat", how: "Nimue fuses Faelin's Sigil and Faerin's Sigil into it", needs: ["faelins-sigil", "faerins-sigil"], consumes: ["faelins-sigil", "faerins-sigil"], craft: "Nimue",
       steps: ["You need both sigils, so two runs of the Imposter story: one where you kill Faelin, one where you kill Faerin.", "Bring both to Nimue: she sacrifices them for the One True King Sigil.", "Wear it in front of the statue at the Palace Gardens World Stone for the Unsullied Heart."] }] },
 
-    // =============================== RELICS ===============================
     { id: "quilted-heart", name: "Quilted Heart", type: "relic", dlc: "base", verify: true, sources: [{ loc: "oracles-refuge", how: "Reward from the Dran Oracle at Oracle's Refuge" }] },
     { id: "unsullied-heart", name: "Unsullied Heart", type: "relic", dlc: "base", verify: true,
       sources: [{ loc: "beatific-palace", how: "Wear the One True King Sigil in front of his statue in the courtyard", needs: ["one-true-king-sigil"] }] },
     { id: "broken-heart", name: "Broken Heart", type: "relic", dlc: "tak", sources: [{ loc: "palace-otk", how: "Kill Nimue on The One True King's command", choice: "c-otk-ending:kill-nimue" }] },
     { id: "paper-heart", name: "Paper Heart", type: "relic", dlc: "tak", sources: [{ loc: "chamber-faithless", how: "Locked room, opened with the Bookbound Medallion", mats: ["Bookbound Medallion"] }] },
 
-    // =============================== MUTATORS ===============================
     { id: "lithely", name: "Lithely", type: "mutator", dlc: "base", sources: [{ loc: "harvesters-reach", how: "Dropped by Barghest the Vile" }] },
     { id: "steadfast", name: "Steadfast", type: "mutator", dlc: "base", sources: [{ loc: "executioner-event", how: "Dropped by The Executioner" }] },
     { id: "striker", name: "Striker", type: "mutator", dlc: "base", sources: [{ loc: "morrow-parish", how: "Dropped by Ripsaw (guards the shack with the Asylum Third Floor Key)" }] },
@@ -460,8 +414,6 @@ module.exports = {
     { id: "fetid-wounds", name: "Fetid Wounds", type: "mutator", dlc: "tak", verify: true, sources: [{ loc: "ward13", how: "Crafted by Dwell" }] },
     { id: "tainted-blade", name: "Tainted Blade", type: "mutator", dlc: "tak", verify: true, sources: [{ loc: "ward13", how: "Crafted by Dwell" }] },
 
-    // =============================== MODS ===============================
-    // built-in (come with their weapon)
     { id: "dreadwalker", name: "Dreadwalker", type: "mod", dlc: "base", sources: [{ loc: "tormented-asylum", how: "Comes with Nightfall", comesWith: "nightfall", choice: "c-nightweaver:normal" }] },
     { id: "beyond-the-veil", name: "Beyond the Veil", type: "mod", dlc: "base", sources: [{ loc: "tormented-asylum", how: "Comes with Nightshade", comesWith: "nightshade", choice: "c-nightweaver:alt" }] },
     { id: "dreamwave", name: "Dreamwave", type: "mod", dlc: "base", sources: [{ loc: "nightweavers-web", how: "Comes with the Dreamcatcher", comesWith: "dreamcatcher" }] },
@@ -476,7 +428,6 @@ module.exports = {
     { id: "awakening", name: "Awakening", type: "mod", dlc: "tak", sources: [{ loc: "chamber-faithless", how: "Comes with Wrathbringer", comesWith: "wrathbringer", choice: "c-otk-mallet:destroy" }] },
     { id: "fathomless-deep", name: "Fathomless Deep", type: "mod", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Comes with the Abyssal Hook", comesWith: "abyssal-hook" }] },
     { id: "reaver", name: "Reaver", type: "mod", dlc: "tak", sources: [{ loc: "forgotten-commune", how: "Comes with the Ritualist Scythe", comesWith: "ritualist-scythe" }] },
-    // crafted from boss materials
     { id: "voltaic-rondure", name: "Voltaic Rondure", type: "mod", dlc: "base", sources: [{ loc: "great-sewers", how: "Bloat King → Bone Sap", mats: ["Bone Sap"], craft: MCCABE }] },
     { id: "witchfire", name: "Witchfire", type: "mod", dlc: "base", sources: [{ loc: "cottons-kiln", how: "Gwendil, The Unburnt → Alkahest Powder", mats: ["Alkahest Powder", "5 Lumenite Crystal", "500 Scrap"], craft: MCCABE }] },
     { id: "corrosive-rounds", name: "Corrosive Rounds", type: "mod", dlc: "base", sources: [{ loc: "shattered-gallery", how: "Magister Dullain → Tainted Ichor", mats: ["Tainted Ichor"], craft: MCCABE }] },
@@ -494,14 +445,12 @@ module.exports = {
     { id: "knight-guard", name: "Knight Guard", type: "mod", dlc: "tak", verify: true, sources: [{ loc: "walk-remembrance", how: "Wear the Crown of the Red Prince in the Medallion room", needs: ["crown-red-prince"] }] },
     { id: "loath-the-weak", name: "Loath the Weak", type: "mod", dlc: "tak", sources: [{ loc: "forgotten-null", how: "Comes with the Anguish", comesWith: "anguish" }] },
 
-    // =============================== TRAITS ===============================
     { id: "arcane-strike", name: "Arcane Strike", type: "trait", dlc: "base", sources: [{ loc: "harvesters-reach", how: "Found in Harvester's Reach" }] },
     { id: "recovery", name: "Recovery", type: "trait", dlc: "base", sources: [{ loc: "oracles-refuge", how: "Complete the Lost Dran Children quest for the Oracle" }] },
     { id: "shadeskin", name: "Shadeskin", type: "trait", dlc: "base", sources: [{ loc: "burning-event", how: "Don't save the man in the Burning Event", choice: "c-burning:leave" }] },
     { id: "glutton", name: "Glutton", type: "trait", dlc: "base", coop: true, sources: [{ loc: "feast-event", how: "Try to revive a teammate during The Feast Event (co-op)" }] },
     { id: "dark-pact", name: "Dark Pact", type: "trait", dlc: "tak", sources: [{ loc: "forlorn-coast", how: "Shoot all three bells scattered around the Forlorn Coast" }] },
 
-    // =============================== ARCHETYPES ===============================
     { id: "alchemist", name: "Alchemist", type: "archetype", dlc: "base", img: "Alchemist.png",
       sources: [{ loc: "monster-drain", how: "Let the albino Bone Harvester drag you into its lair in the streets and kill it → Mysterious Stone", mats: ["Mysterious Stone", "10 Lumenite Crystal", "1000 Scrap"], craft: "Wallace, Ward 13 (Philosopher's Stone engram)",
         steps: ["In Morrow Parish or Ironborough, walk up to the large sewer grates until the albino Bone Harvester grabs you. Don't dodge it.", "Kill it in its lair → Mysterious Stone.", "Take it to Wallace for the Philosopher's Stone engram."] }] },
@@ -510,7 +459,6 @@ module.exports = {
   ],
 };
 
-// ---- Added 2026-12-08: items that were still missing ----
 (() => {
   const X = module.exports;
   const add = (id, name, type, loc, how, extra = {}) => {
@@ -518,7 +466,6 @@ module.exports = {
     X.items.push({ id, name, type, dlc, ...rest, sources: [{ loc, how, ...src }, ...more] });
   };
   const R = "random-drop";
-  // random world drops
   add("alchemy-stone", "Alchemy Stone", "ring", R, "Random world drop in Losomn");
   add("ring-of-the-robust", "Ring of the Robust", "ring", R, "Random world drop in Losomn");
   add("stone-of-malevolence", "Stone of Malevolence", "ring", R, "Random world drop in Losomn");
@@ -529,7 +476,6 @@ module.exports = {
   add("birthright-of-the-lost", "Birthright of the Lost", "amulet", R, "Random world drop in Losomn (Awakened King content)", { dlc: "tak", verify: true });
   add("chains-of-amplification", "Chains of Amplification", "amulet", R, "Found in Losomn (exact spot not confirmed)", { verify: true });
 
-  // fixed spots
   add("singed-ring", "Singed Ring", "ring", "butchers-quarter", "Obtained during the burning event in Butcher's Quarter", { verify: true });
   add("ring-of-the-castaway", "Ring of the Castaway", "ring", "forgotten-commune", "In the scaffolding area: climb up and jump to the side, it's on a body", { dlc: "tak" });
   add("band-of-the-fanatic", "Band of the Fanatic", "ring", "forlorn-coast", "Talk to the Dran Preacher while wearing the full Zealot's Set", { dlc: "tak", src: { needs: ["zealots-set"] } });
@@ -541,7 +487,6 @@ module.exports = {
     { src: { mats: ["Override Pin (N'Erud, tower in Timeless Horizon)"], steps: ["Get the Override Pin from a tower in N'Erud's Timeless Horizon.", "In a Losomn campaign with the Tormented Asylum, offer it to the Nightweaver's Web."] }, verify: true });
   add("tranquil-heart", "Tranquil Heart", "relic", "nimues-retreat", "Give Nimue the Tormented Heart", { src: { needs: ["tormented-heart"], consumes: ["tormented-heart"], craft: "Nimue" } });
 
-  // Awakened King lockouts
   X.choices.push(
     { id: "c-leywise-book", locs: ["forlorn-coast"], title: "Leywise's book", verify: true,
       blurb: "Leywise wants his book (the Misplaced Memoir, a random Losomn drop) back. What you do with it decides which of three rewards you get.",
@@ -568,7 +513,6 @@ module.exports = {
   if (bm) bm.sources[0].choice = "c-memoriam:memento";
 })();
 
-// ---- Fixes 2026-12-08: picture file names and item types checked against wiki.gg ----
 (() => {
   const X = module.exports;
   const IMG = {"crimson-guard-set": "Crimson_Guard_Shroud.png", "zealots-set": "Zealot's_Hat.png", "fae-royal-set": "Fae_Royal_Headcover.png", "beyond-the-veil": "Beyond_The_Veil.png", "loath-the-weak": "Loathe_The_Weak.png", "ring-of-the-robust": "Ring_Of_The_Robust.png", "stone-of-malevolence": "Stone_Of_Malevolence.png", "athibar": "https://static0.fextralifeimages.com/file/remnant2/f/f3/Athibar_weapon_mod_remnant2_wiki_guide_250px.png"};
@@ -579,16 +523,13 @@ module.exports = {
   }
 })();
 
-// ---- Added 2026-12-08: archetype traits ----
 (() => {
   const X = module.exports;
   const arch = (id) => X.items.find((i) => i.id === id);
   X.items.push({ id: "potency", name: "Potency", type: "trait", dlc: "base", sources: [{ loc: arch("alchemist").sources[0].loc, how: "Alchemist archetype trait: active while you play Alchemist, usable with any build once Alchemist reaches level 10", needs: ["alchemist"] }] });
-  // Invader and its trait Untouchable: in root-earth.js (Bane in the Twilight Vale). The Dreamcatcher from here is what you need first.
   X.items.push({ id: "affliction", name: "Affliction", type: "trait", dlc: "tak", sources: [{ loc: arch("ritualist").sources[0].loc, how: "Ritualist archetype trait: active while you play Ritualist, usable with any build once Ritualist reaches level 10", needs: ["ritualist"] }] });
 })();
 
-// ---- Added 2026-12-08: dungeons and events without items (so you can log them in a run) ----
 module.exports.locations.push(
   { id: "council-tribunal", name: "Council Tribunal", kind: "side", storylines: ["asylum", "imposter"], blurb: "Fae Palace dungeon." },
   { id: "drowned-wen", name: "Drowned Wen", kind: "side", dlc: "tak", storylines: ["otk"], blurb: "Awakened King area off the Forlorn Coast." },
@@ -600,7 +541,6 @@ module.exports.locations.push(
   { id: "traitors-pit", name: "Traitor's Pit", kind: "event", dlc: "tak", storylines: ["otk"], blurb: "Awakened King event." },
 );
 
-// ---- Added 2026-12-08: "what you'll see" so you can recognise events (paraphrased from Fextralife) ----
 (() => {
   const LOOK = {
     "burning-event": "A crowd about to burn a hanged Dran man in the burning streets. Stop them, or let it happen.",
@@ -624,20 +564,14 @@ module.exports.locations.push(
   for (const l of module.exports.locations) if (LOOK[l.id]) l.look = LOOK[l.id];
 })();
 
-// ---- Fix 2026-12-08: DLC sewer event also rolls in the base storylines ----
 for (const l of module.exports.locations) if (l.id === "traitors-pit") for (const s of ["asylum", "imposter"]) if (!l.storylines.includes(s)) l.storylines.push(s);
 
-// ---------------------------------------------------------------------------
-// Wiki audit 2026-12-08: checked against remnant2.wiki.gg and remnant2.wiki.fextralife.com.
-// Names follow the wikis; "aka" holds the other wiki's name so both are searchable.
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
-  // storyline names wiki.gg uses
   h.story0("asylum", { aka: ["The Asylum"] });
   h.story0("otk", { aka: ["The Awakened King"] });
 
-  // names
   h.set("tormented-asylum", { name: "The Tormented Asylum" });
   h.set("walk-remembrance", { name: "Pathway of the Fallen", aka: ["Walk of Remembrance"] });
   h.set("burnt-tree", { name: "Fiery Graveyard", aka: ["The Burnt Tree", "Burning House event"], blurb: "Burning City injectable: a burning house with a graveyard behind it." });
@@ -659,40 +593,31 @@ for (const l of module.exports.locations) if (l.id === "traitors-pit") for (cons
   h.aka("postulants-parlor", "Postulant Event");
   h.aka("glistering-cloister", "Golden Halls");
 
-  // The Executioner event and the "frame" are one injectable (As Above, So Below): the flail is behind the painting
   h.move("ornate-flail", "frame-event", { loc: "executioner-event", how: "Break the painting on the right of the flooded hall, drop down, and grab the flail from the altar" });
   h.merge("frame-event", "executioner-event");
 
-  // The mirror puzzle is its own injectable (Fextralife: The Mirror Hall, wiki.gg: Reflection)
   h.add({ id: "mirror-hall", name: "The Mirror Hall", aka: ["Reflection", "Mirror puzzle"], kind: "event", dlc: "tak", storylines: ["asylum", "imposter", "otk"],
     blurb: "Fae Palace injectable: a hall full of vases. Look in the mirror to find the golden vase.",
     look: "A palace hall with lots of vases and a big mirror." });
   h.move("shaed-stone", "glistering-cloister", { loc: "mirror-hall", how: "Look in the mirror to spot the golden vase, then break that vase in the real room" });
 
-  // Ring of the Castaway drops in the Traitor's Pit / Corpse Drop injectable, not in a fixed dungeon
   h.move("ring-of-the-castaway", "forgotten-commune", { loc: "traitors-pit", how: "Climb to the very top while traitors' bodies fall through the hole; the ring is on one of the bodies (it often fails to spawn)" });
   h.set("traitors-pit", { blurb: "Sewer injectable: Fae bodies of 'traitors' drop through a big hole in the ceiling." });
   h.move("twisting-wounds", "grime-crawler-event", { how: "Dropped by the Aberration Gorge, after the jump down the sinkhole" });
 
-  // The Burning Event is the hanging Dran at the start of Butcher's Quarter
   h.set("burning-event", { kind: "special", within: "butchers-quarter", storylines: ["asylum", "imposter", "otk"] });
 
-  // Drowned Wen and Mournful Promenade are parts of the Forlorn Coast, not random dungeons
   h.set("drowned-wen", { kind: "special", within: "forlorn-coast", storylines: ["otk"], blurb: "Part of the Forlorn Coast, after the first boss dungeon (hog square, boat docks)." });
   h.set("mournful-promenade", { kind: "special", within: "forlorn-coast", storylines: ["otk"], blurb: "Part of the Forlorn Coast: the bridge with the Bridge Warden." });
 
-  // Ethereal Manor is a Burning City injectable, not a fixed part of the One True King storyline
   h.story0("otk", { zones: W.storylines.find((s) => s.id === "otk").zones.filter((z) => z !== "ethereal-manor") });
   h.set("ethereal-manor", { kind: "event", storylines: ["asylum", "imposter", "otk"] });
   h.set("consecrated-throne", { within: "ethereal-manor", storylines: ["asylum", "imposter", "otk"] });
   h.story(["lurking-dran", "forgotten-null"], "asylum", "imposter");
 
-  // Dungeons that can also roll on the Forlorn Coast / Palace of the One True King (wiki.gg "Connected To")
   h.story(["great-sewers", "cottons-kiln", "gilded-chambers", "shattered-gallery", "harvesters-reach", "butchers-quarter", "tillers-rest", "great-hall", "postulants-parlor"], "otk");
-  // injectables of Burning City / Fae Palace / Sewer dungeons go wherever those dungeons go
   h.story(["flames-event", "statues-event", "executioner-event", "grime-crawler-event", "man-in-sewers", "flooding-sewers", "fae-hunting-party", "locked-safe", "rookery", "burnt-tree", "feast-event"], "otk");
 
-  // world stones named on the wikis
   h.stones("morrow-parish", "Morrow Sanatorium");
   h.stones("hewdas-clock", "Hewdas Clock");
   h.stones("beatific-palace", "Palace Courtyard");
@@ -700,18 +625,13 @@ for (const l of module.exports.locations) if (l.id === "traitors-pit") for (cons
   h.stones("nimues-retreat", "Nimue's Retreat");
 })();
 
-// Wiki audit, part 2: item spots checked against each wiki.gg location page
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
-  // fixed parts of dungeons
   h.set("man-in-sewers", { kind: "special", within: "tillers-rest", storylines: ["asylum", "imposter", "otk"] });
   h.set("council-tribunal", { kind: "special", within: "council-chamber" });
-  // (the Abyssal Hook lies under a well at the Forlorn Coast: that's not a lair, and the street lair can't roll in The Awakened King)
-  // aberration drops that belong to a dungeon
   h.addSrc("sleeper", { loc: "derelict-lighthouse", how: "Defeat both Aberrations, Gorecarver and Thunderpiercer, in the warehouse (they drop the Lighthouse Key)" });
   h.addSrc("prophecy", { loc: "walk-remembrance", how: "Dropped by the Aberration Wraithliege" });
-  // Derelict Lighthouse: the key opens either the basement (Sparkfire Shotgun) or the top floor (ring), not both
   if (!W.choices.some((c) => c.id === "c-lighthouse")) {
     W.choices.push({ id: "c-lighthouse", locs: ["derelict-lighthouse"], title: "Which door gets the Lighthouse Key?",
       blurb: "The Lighthouse Key works once: it opens either the basement or the top floor.",
@@ -725,7 +645,6 @@ for (const l of module.exports.locations) if (l.id === "traitors-pit") for (cons
   if (ring) ring.sources[0] = { ...ring.sources[0], how: "Use the Lighthouse Key on the top floor door", choice: "c-lighthouse:top" };
 })();
 
-// Wiki audit: spots confirmed on remnant2.wiki.gg location pages, so these no longer need the "verify" flag
 (() => {
   const W = module.exports;
   const items = ["quilted-heart","recovery","nightfall","nightshade","timekeepers-jewel","time-lapse","crimson-dreamstone","spirit-wisp-amulet","outcast-ring","alumni-ring","shock-device","striker","double-barrel","paper-heart","burden-of-the-departed","cost-of-betrayal","insipid-talon","sparkfire-shotgun","lighthouse-keepers-ring","sleeper","royal-hunting-bow","game-masters-pride","ring-of-grace","lithely","arcane-strike","ritualist-scythe","guts","one-eyed-joker-idol","shaed-bloom-crystal","misfortune","feastmasters-signet","neckbone-necklace","bone-chopper","glutton","crescent-moon","gift-of-melancholy","gift-of-euphoria","prophecy","huntress-spear","familiar","deceit","dreamcatcher","hex-ward","assassins-seal","dandy-topper","zealots-set","band-of-the-fanatic","digested-hog-lure","bridge-wardens-crest","elevated-ring","dark-pact","unsullied-heart","jesters-bell","catalogers-jewel","singed-ring","dran-memento","shadeskin","steadfast","ornate-flail","sapphire-dreamstone","black-pawn-stamp","white-pawn-stamp","knight-guard","godsplitter","ornate-blade","assassins-dagger","fae-protector-signet","silver-ribbon","golden-ribbon","ring-of-the-castaway","burden-of-the-divine","meridian","rusted-heirloom","shiny-hog-lure","twisting-wounds","death-soaked-idol","burden-of-the-warlock","cleansing-stone","effigy-pendant","ring-of-the-damned","stockpile-charger","shaed-stone","anguish"];
@@ -737,8 +656,6 @@ for (const l of module.exports.locations) if (l.id === "traitors-pit") for (cons
   for (const id of ["drowned-wen", "mournful-promenade", "council-tribunal"]) h.set(id, { kind: "area" });
   for (const id of ["burning-event", "man-in-sewers"]) h.set(id, { kind: "fixed-event" }); })();
 
-// ---------------------------------------------------------------------------
-// Puzzle answers, checked on both wikis (2026-12-08). images: "gg:<file>" = remnant2.wiki.gg picture.
 (() => {
   const W = module.exports;
   const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(W);
@@ -834,12 +751,10 @@ for (const l of module.exports.locations) if (l.id === "traitors-pit") for (cons
     ],
     images: ["gg:Forlorn Coast 07.jpg", "gg:Forlorn Coast 08.jpg"] });
 })();
-// The Imposter King starts in the Palace Courtyard of the Beatific Palace (wiki.gg)
 (() => { const h = ((p) => (delete require.cache[p], require(p)))(require.resolve("../audit-helpers"))(module.exports);
   h.aka("beatific-palace", "Palace Courtyard");
   h.set("beatific-palace", { blurb: "Starting zone of the Imposter King storyline: you arrive in the Palace Courtyard, in front of a locked gate with a big mural missing its faces. Magic Quill for the Fae doorways." }); })();
 
-// Puzzle pictures in the order of the steps, each with what it shows. Checked against remnant2.wiki.gg and Fextralife (Dec 2026).
 (() => {
   const X = module.exports;
   const set = (id, steps, pics) => { const p = X.puzzles.find((z) => z.id === id); if (steps) p.steps = steps; p.images = pics.map(([f, c]) => `gg:${f}|${c}`); };

@@ -1,11 +1,7 @@
 "use strict";
-/* Traits: where your trait points go. Shows what you have (from the game save), what's free from your archetypes,
-   a suggested spread for how you fight, and lets you plan one per loadout. Data: trait-data.js. */
 const TR = window.TRAITS;
 const TR_CORE = ["vigor", "endurance", "spirit", "expertise"];
 
-// ---------------------------------------------------------------- what you have
-/** Points you spent per trait, from the game save (free points not included). */
 function trWorn() {
   const t = (loSaved() || {}).traits;
   if (!t) return null;
@@ -13,21 +9,17 @@ function trWorn() {
   for (const [k, v] of Object.entries(t)) { if (k.startsWith("archetype_")) continue; const id = SAVE_MAP.items["trait_" + k]; if (id && TR.info[id]) out[id] = v; }
   return out;
 }
-/** Points earned so far. Without a save: the most you can have. */
 const trEarned = () => { const w = loSaved(); return w && w.points ? Math.min(TR.max, w.points) : TR.max; };
 const trKnown = () => !!(loSaved() && loSaved().points !== undefined);
-/** The spread that counts: the loadout's own plan, or what you have in game. */
 const trSpent = (l = loCurrent()) => (l && l.traits) || trWorn() || {};
 const trArchOf = (id) => Object.keys(TR.arch).find((a) => TR.arch[a] === id) || "";
 const trEquipped = (id, parts) => { const a = trArchOf(id); return !!a && LO_ARCH.some((k) => parts[k] === a); };
-/** Free levels: the primary archetype's core points, and the trait of each archetype you wear (at its level). */
 function trFree(parts) {
   const f = {};
   for (const [k, v] of Object.entries(TR.core[parts.a0] || {})) f[k] = (f[k] || 0) + v;
   for (const k of LO_ARCH) { const a = parts[k], id = TR.arch[a]; if (id) { const lv = loLevel(a); f[id] = Math.max(f[id] || 0, lv === undefined ? 10 : lv); } }
   return f;
 }
-/** Can you put points in it? Core: always. Archetype traits: once that archetype is level 10 (and it isn't worn: then it's free). */
 function trCan(id, parts) {
   const it = DB.item.get(id);
   if (!it || !dlcOn(it)) return false;
@@ -35,29 +27,22 @@ function trCan(id, parts) {
   if (a) return !trEquipped(id, parts) && (loLevel(a) === undefined ? owned(id) : loLevel(a) === 10);
   return TR_CORE.includes(id) || owned(id);
 }
-/** Level that counts, 0-10. */
 const trLevel = (id, parts, spent) => Math.min(10, (trFree(parts)[id] || 0) + (trEquipped(id, parts) ? 0 : spent[id] || 0));
-/** Points this spread costs (points in a worn archetype's trait come back, as in the game). */
 const trCost = (spent, parts) => Object.entries(spent).reduce((n, [id, v]) => n + (trEquipped(id, parts) ? 0 : v), 0);
-/** What it does at a level, in words. */
 function trSays(id, lv) {
   const x = TR.info[id], v = Math.round(x.per * lv * 100) / 100;
   return x.t.replace("{v}", v);
 }
-/** For the loadout numbers: health, damage taken, mod power, skill cooldowns. */
 function trAdd(sum, parts, spent = trSpent()) {
   for (const id in TR.info) { const b = TR.info[id].b; if (!b) continue; const lv = trLevel(id, parts, spent); if (lv) for (const k in b) sum[k] = (sum[k] || 0) + b[k] * lv; }
   return sum;
 }
 
-// ---------------------------------------------------------------- a suggested spread
-/** Moments that count: Your fights, plus what the gear you wear needs. */
 function trNeeds(parts, style) {
   const n = new Set(loNeeds(parts, style));
   for (const k of LO_WORN) for (const e of LO.items[parts[k]] || []) if (e.need) n.add(e.need);
   return n;
 }
-/** How useful each trait is for you, with the reason that weighs most. */
 function trScores(parts, style) {
   const needs = trNeeds(parts, style), gear = Object.values(parts).filter(Boolean), out = {};
   for (const id in TR.info) {
@@ -71,7 +56,6 @@ function trScores(parts, style) {
   }
   return out;
 }
-/** Fill your points: the most useful traits first, each up to level 10. */
 function trSuggest(parts, style = loSet().style, points = trEarned()) {
   const sc = trScores(parts, style), free = trFree(parts), out = {};
   const ids = Object.keys(TR.info).filter((id) => trCan(id, parts) && sc[id].s > 0).sort((a, b) => sc[b].s - sc[a].s || a.localeCompare(b));
@@ -84,7 +68,6 @@ function trSuggest(parts, style = loSet().style, points = trEarned()) {
   return out;
 }
 
-// ---------------------------------------------------------------- the page
 function trRow(id, parts, spent, edit, left = 1) {
   const it = DB.item.get(id), free = Math.min(10, trFree(parts)[id] || 0), worn = trEquipped(id, parts), mine = worn ? 0 : spent[id] || 0;
   const lv = Math.min(10, free + mine), can = trCan(id, parts), a = trArchOf(id);
@@ -98,7 +81,6 @@ function trRow(id, parts, spent, edit, left = 1) {
     ${edit ? `<div class="tr-btns"><button class="btn tiny ghost" data-act="tr-sub" data-id="${id}" ${mine && !worn ? "" : "disabled"} title="One point less">−</button><button class="btn tiny ghost" data-act="tr-add" data-id="${id}" ${can && lv < 10 && left > 0 ? "" : "disabled"} title="${left > 0 ? "One point more" : "No points left"}">+</button></div>` : ""}
   </div>`;
 }
-/** Tomes of Knowledge still lying in the run you played last (each one is a trait point). */
 function trTomes() {
   const run = P.activeRun && getRun(P.activeRun), cid = run && run.campaign;
   if (!cid) return 0;
@@ -114,7 +96,6 @@ function trView() {
   const cur = loCurrent(), parts = loParts(), spent = trSpent(cur), style = loSet().style;
   const earned = trEarned(), used = trCost(spent, parts), left = earned - used, known = trKnown(), w = loSaved();
   const ids = Object.keys(TR.info).filter((id) => DB.item.has(id) && dlcOn(DB.item.get(id)));
-  // fixed groups, alphabetical, so nothing moves while you change points
   const name = (id) => DB.item.get(id).name, archIds = new Set(Object.values(TR.arch));
   const shown = (id) => trCan(id, parts) || trLevel(id, parts, spent) > 0;
   const groups = [["Core traits", ids.filter((id) => TR_CORE.includes(id))], ["Archetype traits", ids.filter((id) => archIds.has(id))], ["Traits you unlocked", ids.filter((id) => !TR_CORE.includes(id) && !archIds.has(id))]]
@@ -123,7 +104,6 @@ function trView() {
   const free = trFree(parts), freeList = Object.entries(free).filter(([, v]) => v).map(([id, v]) => `${esc(DB.item.get(id).name)} ${Math.min(10, v)}`);
   const tomes = trTomes();
 
-  // the suggestion, as changes to this spread
   const sug = trSuggest(parts, style, earned), sc = trScores(parts, style);
   const plus = Object.keys(sug).filter((id) => (sug[id] || 0) > (trEquipped(id, parts) ? 0 : spent[id] || 0)).sort((a, b) => sc[b].s - sc[a].s);
   const minus = Object.keys(spent).filter((id) => !trEquipped(id, parts) && (spent[id] || 0) > (sug[id] || 0));
@@ -166,8 +146,6 @@ function trView() {
     </div>`;
 }
 
-// ---------------------------------------------------------------- changing a plan
-/** The loadout to change; looking at Wearing now makes a new one with your current gear and traits. */
 function trPlan() {
   let l = loCurrent();
   if (!l) { loNew("Traits plan", { ...loParts() }); l = loCurrent(); }

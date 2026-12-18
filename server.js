@@ -1,11 +1,8 @@
-// Remnant 2 Run Compass — local server
-// Serves the site, the world data and (in local mode) saves your progress to progress.json.
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 3000;
-// PUBLIC=1 turns off server-side saving (each visitor keeps progress in their own browser).
 const PUBLIC = process.env.PUBLIC === "1";
 const WORLDS_DIR = path.join(__dirname, "data", "worlds");
 const PROGRESS_FILE = process.env.PROGRESS_FILE || path.join(__dirname, "progress.json");
@@ -14,8 +11,6 @@ const app = express();
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-// Load every world file fresh on each request, so edits to data/worlds/*.js
-// show up with a browser refresh (no server restart needed).
 function loadWorlds() {
   return fs
     .readdirSync(WORLDS_DIR)
@@ -55,15 +50,12 @@ app.put("/api/progress", (req, res) => {
   if (!body || typeof body !== "object" || typeof body.owned !== "object" || !Array.isArray(body.runs)) {
     return res.status(400).json({ error: "Invalid progress data" });
   }
-  // write to a temp file first so a crash never leaves a half-written save
   const tmp = PROGRESS_FILE + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(body, null, 2));
   fs.renameSync(tmp, PROGRESS_FILE);
   res.json({ ok: true, savedAt: new Date().toISOString() });
 });
 
-// Started with "node server.js" (start.bat / start.sh). The desktop app loads this file
-// and starts the server itself, so it can pick the port and where progress is saved.
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`Remnant 2 Run Compass running at http://localhost:${PORT}`);

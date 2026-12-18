@@ -1,9 +1,5 @@
 "use strict";
-/* Remnant 2 · Run Compass
-   Plain JS single-page app. Data comes from /api/data (data/worlds/*.js).
-   Progress lives in localStorage and, when the server allows it, in progress.json. */
 
-// ---------------------------------------------------------------- helpers
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -21,7 +17,6 @@ const TYPES = [
   { id: "archetype", label: "Archetypes", icon: "♜" },
 ];
 const TYPE = Object.fromEntries(TYPES.map((t) => [t.id, t]));
-// Sub-categories for the checklist filter (Long Guns, Melee, Headgear, ...)
 const MELEE_MUTATORS = new Set(["hyper charger", "volatile strike", "battle mage", "gladiator", "executor", "guts", "tainted blade", "dervish", "disengage",
   "edgelord", "latency", "misfortune", "opportunist", "overdrive", "reinvigorate", "resentment", "shielded strike", "shocker", "steadfast",
   "stormbringer", "striker", "transference", "vampire blade", "vengeful strike", "weaponlord", "shield breaker"]);
@@ -48,17 +43,15 @@ const KIND_LABEL = {
   "world-event": "World event", event: "Event", special: "Secret", area: "Area", "fixed-event": "Event (always there)", random: "Anywhere", ward13: "Ward 13", field: "Field area",
 };
 const DLC_LABEL = { base: "Base game", tak: "The Awakened King", tfk: "The Forgotten Kingdom", tdh: "The Dark Horizon" };
-// Worlds that aren't filled in yet. Add a data/worlds/<id>.js file and it appears automatically.
 const PLANNED_WORLDS = [
   { id: "yaesha", name: "Yaesha" }, { id: "nerud", name: "N'Erud" },
   { id: "root-earth", name: "Root Earth" }, { id: "labyrinth", name: "Labyrinth" },
 ];
 const IMG_BASE = "https://remnant2.wiki.gg/images/";
 
-// ---------------------------------------------------------------- zoom
 const ZOOM_KEY = "r2compass.zoom";
 let zoom = 1;
-try { const z = parseFloat(localStorage.getItem(ZOOM_KEY)); if (z >= 0.5 && z <= 2.5) zoom = z; } catch { /* ignore */ }
+try { const z = parseFloat(localStorage.getItem(ZOOM_KEY)); if (z >= 0.5 && z <= 2.5) zoom = z; } catch { }
 function applyZoom() {
   document.documentElement.style.zoom = zoom;
   const w = window.innerWidth / zoom;
@@ -70,9 +63,6 @@ function applyZoom() {
   const v = document.getElementById("zoomVal");
   if (v) v.textContent = Math.round(zoom * 100) + "%";
 }
-// The zoom control sits at the right end of the top bar, where it covers nothing.
-// It cancels the page zoom, so it keeps the same size and the same spot on screen while you click + or −.
-// On the "Follow me" page the top bar is hidden, so it goes back to the bottom-right corner.
 function placeZoomBox() {
   const box = document.getElementById("zoomBox");
   if (!box) return;
@@ -93,7 +83,6 @@ function placeZoomBox() {
 applyZoom();
 window.addEventListener("resize", applyZoom);
 
-// ---------------------------------------------------------------- data index
 const DB = { worlds: [], world: new Map(), item: new Map(), loc: new Map(), choice: new Map(), items: [], puzzles: [], merged: {} };
 
 function indexData(worlds) {
@@ -109,7 +98,6 @@ function indexData(worlds) {
   }
 }
 
-// ---------------------------------------------------------------- progress
 const STORE_KEY = "r2compass.progress.v1";
 let serverSave = false;
 let P = blankProgress();
@@ -121,12 +109,11 @@ function blankProgress() {
 
 async function loadProgress() {
   let local = null;
-  try { local = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { /* storage unavailable */ }
+  try { local = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { }
   let remote = null;
   if (serverSave) {
-    try { const r = await fetch("/api/progress"); if (r.ok) remote = await r.json(); } catch { /* offline */ }
+    try { const r = await fetch("/api/progress"); if (r.ok) remote = await r.json(); } catch { }
   }
-  // newest save wins
   const pick = [remote, local].filter(Boolean).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
   P = Object.assign(blankProgress(), pick || {});
   P.settings = Object.assign(blankProgress().settings, P.settings || {});
@@ -136,8 +123,8 @@ async function loadProgress() {
 let saveTimer = null;
 function save() {
   P.savedAt = Date.now();
-  if (typeof stTrack === "function") stTrack(); // the day each new item showed up, for Stats
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(P)); } catch { /* ignore */ }
+  if (typeof stTrack === "function") stTrack();
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(P)); } catch { }
   const st = $("#saveState");
   if (!serverSave) { st.textContent = "Saved in browser"; return; }
   st.textContent = "Saving…";
@@ -150,8 +137,7 @@ function save() {
   }, 400);
 }
 
-// ---------------------------------------------------------------- import / export progress.json
-let desktopInfo = null; // filled in by the desktop app: { test, version, build, dataDir }
+let desktopInfo = null;
 const progressCounts = (p) => `${plural(p.runs.length, "run")}, ${plural(Object.values(p.owned || {}).filter(Boolean).length, "item")} ticked`;
 const looksLikeProgress = (p) => !!p && typeof p === "object" && !!p.owned && typeof p.owned === "object" && Array.isArray(p.runs);
 
@@ -172,11 +158,10 @@ function applyProgress(p) {
   migrateRuns();
   P.runs = P.runs.filter((r) => DB.world.has(r.world));
   if (P.activeRun && !P.runs.some((r) => r.id === P.activeRun)) P.activeRun = null;
-  save(); // newest save wins, so this replaces progress.json too
+  save();
 }
 
 function importProgress() {
-  // the desktop app has its own file picker, and keeps progress-before-import.json in the save folder
   if (window.runCompass && window.runCompass.importProgress) { window.runCompass.importProgress(); return; }
   const inp = document.createElement("input");
   inp.type = "file"; inp.accept = ".json,application/json";
@@ -231,11 +216,8 @@ function progressHelp() {
   </details>`;
 }
 
-// ---------------------------------------------------------------- settings
 const REPO_URL = "https://github.com/1upRed/remnant2-tracker";
 
-// keeps a copy before something replaces or wipes your progress
-// (app: in the save folder; browser: downloaded)
 async function backupProgress(name) {
   if (window.runCompass && window.runCompass.backupProgress) {
     await window.runCompass.backupProgress(name, JSON.stringify(P, null, 2)).catch(() => {});
@@ -259,7 +241,7 @@ const RESETS = {
     what: () => `This unticks all ${plural(Object.values(P.owned).filter(Boolean).length, "item")} in the checklist of ${P.char === "m" ? "your list" : chInfo(P.char).name}. Your runs and hunt list stay.`,
     button: "Untick all items",
     file: "progress-before-unticking.json",
-    apply: () => { P.owned = {}; if (P.settings.saveLink) P.settings.saveLink.items = false; }, // or live updating would tick them all again
+    apply: () => { P.owned = {}; if (P.settings.saveLink) P.settings.saveLink.items = false; },
     done: "All items unticked",
   },
   all: {
@@ -294,7 +276,7 @@ function resetModal(kind) {
 async function doReset(kind) {
   const r = RESETS[kind];
   const kept = await backupProgress(r.file);
-  for (let i = 0; i < 25 && SV.busy; i++) await new Promise((ok) => setTimeout(ok, 200)); // a live update in between would put things back
+  for (let i = 0; i < 25 && SV.busy; i++) await new Promise((ok) => setTimeout(ok, 200));
   r.apply();
   applyProgress(P);
   closeModal();
@@ -355,8 +337,6 @@ function viewSettings() {
     </section></div>`;
 }
 
-// ---------------------------------------------------------------- look: themes, colours, background
-// Kept per PC/browser (not in progress.json), so a background picture doesn't bloat your save.
 const THEME_KEY = "r2compass.theme.v1";
 const THEMES = {
   compass: { name: "Run Compass", bg: "#0c0d10", panel: "#171a20", text: "#e8e2d4", accent: "#c7503f", highlight: "#d9a94e" },
@@ -375,7 +355,7 @@ const COLOR_FIELDS = [
 ];
 const themeDefault = () => ({ preset: "compass", colors: {}, image: null, darken: 0.55, seeThrough: 0.15, blur: 6 });
 let theme = themeDefault();
-try { theme = Object.assign(themeDefault(), JSON.parse(localStorage.getItem(THEME_KEY)) || {}); } catch { /* first start */ }
+try { theme = Object.assign(themeDefault(), JSON.parse(localStorage.getItem(THEME_KEY)) || {}); } catch { }
 
 const hexRgb = (h) => { const n = parseInt(String(h).replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const rgbHex = (c) => "#" + c.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
@@ -385,7 +365,7 @@ const themeColors = () => Object.assign({}, THEMES[theme.preset] || THEMES.compa
 
 function saveTheme() {
   try { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); return true; }
-  catch { return false; } // storage full: picture too big
+  catch { return false; }
 }
 
 function applyTheme() {
@@ -413,7 +393,6 @@ function applyTheme() {
   root.setProperty("--panel-blur", pic ? `blur(${theme.blur}px)` : "none");
 }
 
-// shrinks the picture so it fits in the browser's storage (and stays fast)
 function pickBackground() {
   const inp = document.createElement("input");
   inp.type = "file"; inp.accept = "image/*";
@@ -475,16 +454,14 @@ function lookSection() {
 const dlcOn = (x) => P.settings.dlc[x.dlc || "base"] !== false;
 const visibleItems = () => DB.items.filter(dlcOn);
 const owned = (id) => !!P.owned[id];
-// built-in mods can't be removed from their weapon, so they follow it
 const builtInWeapon = (it) => it.sources.find((s) => s.comesWith)?.comesWith;
 function setOwned(id, val) {
   const w = builtInWeapon(DB.item.get(id) || { sources: [] });
-  if (w) id = w; // ticking a built-in mod ticks its weapon
+  if (w) id = w;
   if (val) P.owned[id] = true; else delete P.owned[id];
   for (const it of DB.items) if (it.sources.some((s) => s.comesWith === id)) { if (val) P.owned[it.id] = true; else delete P.owned[it.id]; }
   save();
 }
-// places that were merged or renamed in the data: move old saves over
 function migrateRuns() {
   let changed = false;
   P.campaigns = P.campaigns || {};
@@ -517,7 +494,6 @@ function syncBuiltIns() {
   if (changed) save();
 }
 
-// items that get used up when you craft/trade for another one
 const consumesOf = (it) => [...new Set(it.sources.flatMap((s) => s.consumes || []))];
 const consumedBy = (id) => DB.items.filter((it) => it.sources.some((s) => (s.consumes || []).includes(id)));
 function consumeModal(id) {
@@ -534,16 +510,14 @@ function consumeModal(id) {
       <button class="btn primary" data-act="consume-untick" data-id="${id}">Untick them</button></div></div>`);
 }
 
-// ---------------------------------------------------------------- run engine
 const getRun = (id) => P.runs.find((r) => r.id === id);
 const storyOf = (run) => DB.world.get(run.world).storylines.find((s) => s.id === run.storyline);
 
-/** Everything that is reachable in this run right now. */
-let huntUnveil = false; // true while the hunt check counts every place that rolled, also the ones you haven't seen yet
+let huntUnveil = false;
 function activeLocs(run) {
   const w = DB.world.get(run.world);
   const s = storyOf(run);
-  const unseen = huntUnveil ? [] : svHidden(run); // places you haven't been to yet stay a surprise
+  const unseen = huntUnveil ? [] : svHidden(run);
   const set = new Set([...s.zones.filter((z) => !unseen.includes(z) || run.locs.includes(z)), ...run.locs, ...(huntUnveil && run.saved ? run.saved.hidden || [] : [])]);
   for (const l of w.locations) {
     if ((l.kind === "random" || l.kind === "ward13") && l.storylines.includes(s.id) && dlcOn(l)) set.add(l.id);
@@ -558,7 +532,6 @@ function activeLocs(run) {
   return set;
 }
 
-/** Builds the run context: active locations, rejected choice options and locked items. */
 function runCtx(run) {
   const story = storyOf(run);
   const active = activeLocs(run);
@@ -568,8 +541,6 @@ function runCtx(run) {
     if (c) for (const o of c.options) if (o.id !== oid) rejected.add(`${cid}:${o.id}`);
   }
   const relevant = (it) => it.sources.filter((s) => DB.loc.get(s.loc)?.storylines.includes(story.id));
-  // An item is locked when every way to get it in this storyline is dead:
-  // its choice option was rejected, or it needs another item that is itself locked.
   const locked = new Set();
   let grew = true;
   const deadSource = (s) => (s.choice && rejected.has(s.choice)) || (s.needs || []).some((n) => locked.has(n) && !owned(n)) ||
@@ -585,7 +556,6 @@ function runCtx(run) {
   return { run, story, active, rejected, locked, relevant, deadSource };
 }
 
-/** Status of one item inside a run. */
 function statusIn(it, ctx) {
   if (owned(it.id)) return { st: "owned" };
   const rel = ctx.relevant(it);
@@ -594,20 +564,17 @@ function statusIn(it, ctx) {
   const live = rel.filter((s) => !ctx.deadSource(s));
   let here = live.filter((s) => srcInRun(s, ctx) && !svNotHere(ctx.run, it, s));
   if (!here.length) {
-    // its own place is here, but a place it needs the quest item from isn't: say which (the Pulse Rifle without Terminus Station)
     const near = live.find((s) => ctx.active.has(s.loc));
     const short = near ? [...(near.alsoLocs || []).filter((l) => !ctx.active.has(l)), ...((near.anyLocs || []).some((l) => ctx.active.has(l)) ? [] : near.anyLocs || [])] : [];
-    // the event is here, but in the other kind of dungeon: "This run it's in the Council Chamber, it needs a Shaed dungeon"
     const h = near && !short.length && (near.inside || []).length && !srcInside(near, ctx) ? eventHost(near, ctx) : "";
     const why = h ? `This run it's in ${DB.loc.get(h) ? DB.loc.get(h).name : h}; it needs ${near.insideName || "another dungeon"}` : near && (near.inside || []).length && !srcInside(near, ctx) ? `Needs ${near.insideName || "another dungeon"} in this run` : "";
     return { st: "not-rolled", sources: live, short, why };
   }
-  // only during the fight (no hit, wearing something): once the save says that boss is beaten, it's gone this run
   const sv = ctx.run.saved, beaten = (x) => x.atKill && (sv ? (sv.beat || []).includes(x.loc) || (sv.finished && DB.loc.get(x.loc).kind === "world-boss") : (ctx.run.done || {})[x.loc]);
   if (here.every(beaten)) return { st: "not-rolled", sources: here, short: [], why: `You already beat the boss in ${DB.loc.get(here[0].loc).name} this run, and this only comes during that fight` };
   here = here.filter((x) => !beaten(x));
   const A = ctx.run.absent || {};
-  const shut = (ctx.run.saved && ctx.run.saved.closed) || {}; // the save says you can't get in anymore this run (a Bone Harvester's lair)
+  const shut = (ctx.run.saved && ctx.run.saved.closed) || {};
   const gone = (x) => A[it.id] || (x.chanceKey && A["k:" + x.chanceKey]) || shut[x.loc];
   if (here.every(gone)) return { st: "absent", sources: here };
   here = here.filter((x) => !gone(x));
@@ -617,35 +584,23 @@ function statusIn(it, ctx) {
   return { st: "blocked", sources: here, missing };
 }
 
-/** Needed items (available or blocked) obtainable at one location in this run. */
 function neededAt(locId, ctx) {
   return visibleItems().filter((it) => {
-    if (!owned(it.id) && svDropsAt(ctx.run, locId).some((d) => d.item === it.id)) return true; // known from the save
+    if (!owned(it.id) && svDropsAt(ctx.run, locId).some((d) => d.item === it.id)) return true;
     if (it.world !== ctx.run.world) return false;
-    if (DB.loc.get(locId)?.kind === "random" && svDrop(ctx.run, it.id)) return false; // the save says where it lies: listed there
+    if (DB.loc.get(locId)?.kind === "random" && svDrop(ctx.run, it.id)) return false;
     const s = statusIn(it, ctx);
     return (s.st === "available" || s.st === "blocked") && s.sources.some((x) => x.loc === locId) && toGet(ctx.run, it, s);
   });
 }
 
-/** This way of getting an item can be done in this run: its place rolled, and so did the places of the quest items it needs
-    (alsoLocs: all of them, anyLocs: at least one, like the Core Booster that takes Memory Core II or the Decorum Cipher). */
 const srcInRun = (s, ctx) => ctx.active.has(s.loc) && (s.alsoLocs || []).every((l) => ctx.active.has(l)) && (!(s.anyLocs || []).length || s.anyLocs.some((l) => ctx.active.has(l))) && srcInside(s, ctx);
-/** An event that only gives this inside certain dungeons (the Statues: Golden Halls or Shaed). The save says which dungeon it's in;
-    without that, one of those dungeons has to be in the run. */
 const eventHost = (s, ctx) => ((ctx.run.saved && ctx.run.saved.host) || {})[s.loc] || "";
 const srcInside = (s, ctx) => { if (!(s.inside || []).length) return true; const h = eventHost(s, ctx); return h ? s.inside.includes(h) : s.inside.some((l) => ctx.active.has(l)); };
-/** A rare way of getting an item: it needs two or more places from the random pool in the same run, like the Pulse Rifle
-    (Memory Core II from the Dormant N'Erudian Facility and the Decorum Cipher from Terminus Station). */
 const POOL_KINDS = ["boss", "side", "world-event", "field", "event"];
 const rareParts = (s, story) => [s.loc, ...(s.alsoLocs || [])].filter((l) => POOL_KINDS.includes(DB.loc.get(l).kind) && !story.zones.includes(l));
 const rareSrc = (s, story) => rareParts(s, story).length >= 2;
-/** A way of getting something that depends on luck: a quest item from another random dungeon, or an event in the right kind of dungeon */
 const luckySrc = (s) => !!((s.alsoLocs || []).length || (s.anyLocs || []).length || (s.inside || []).length);
-/** Items you still need that this run can give in a rare way: [{ it, src, via }]
-    1. it needs two or more random dungeons in one run, and they all rolled (the Pulse Rifle)
-    2. it's made from items, you miss one, and this run gives exactly that one by luck (Nimue's Ribbon: you have the Golden Ribbon,
-       and this run's statues are in a Shaed dungeon). via: the missing items and where they come from */
 let rareMemo = { key: "", list: [] };
 function rareHere(run, ctx) {
   const key = `${run.id}|${Object.keys(P.owned).length}|${JSON.stringify(run.choices || {})}|${run.locs.join()}|${JSON.stringify((run.saved && run.saved.host) || {})}|${JSON.stringify(run.absent || {})}|${Object.keys(P.owned).sort().join()}`;
@@ -669,19 +624,14 @@ function rareHere(run, ctx) {
   rareMemo = { key, list };
   return list;
 }
-/** Is this item, here, part of a rare chance in this run (the item itself, or the missing piece for one)? */
 const rareAt = (run, itId, locId) => rareHere(run, runCtx(run)).some((r) => (r.it.id === itId && r.src.loc === locId) || r.via.some((v) => v.it.id === itId && v.src.loc === locId));
-/** What a rare way needs, in words: "Memory Core II (Dormant N'Erudian Facility) + Decorum Cipher (Terminus Station)" */
 const rareNeeds = (src) => (src.alsoLocs || []).map((l) => { const q = XT.quest.find((x) => x.loc === l && xtUses(src, x)); return `${q ? esc(wkPlain(q.name)) + " from " : ""}${esc(DB.loc.get(l).name)}`; }).join(" + ");
-/** Choices at active locations that are still open. Always-reachable spots (Ward 13, random drops) don't count on their own:
-    the choice needs a place that actually rolled. A choice with "after" only shows once you have that item. */
 const ALWAYS_THERE = ["ward13", "random"];
 const choiceHere = (c, ctx) => c.locs.some((l) => ctx.active.has(l) && !ALWAYS_THERE.includes(DB.loc.get(l).kind));
 const choiceReady = (c, ctx) => !c.after || owned(c.after) || Object.entries(ctx.run.choices || {}).some(([cid, oid]) => {
   const o = DB.choice.get(cid) && DB.choice.get(cid).options.find((x) => x.id === oid);
   return o && o.gives.includes(c.after);
 });
-/** A choice about a quest item you can't get this campaign (Dria's Anklet when Harvester's Reach didn't roll) isn't a choice. */
 let choiceSrcs = null;
 function choiceCanStill(c, ctx) {
   if (!choiceSrcs) { choiceSrcs = new Map(); for (const it of DB.item.values()) for (const x of it.sources) if (x.choice && (x.mats || []).length) { const k = x.choice.split(":")[0]; (choiceSrcs.get(k) || choiceSrcs.set(k, []).get(k)).push(x); } }
@@ -696,12 +646,10 @@ function openChoices(ctx) {
 }
 
 function choiceNeeds(c, ctx) {
-  // count still-needed items per option, only the ones this run can actually give (the place for it rolled)
   const here = (it, o) => it.sources.some((s) => (!s.choice || s.choice === `${c.id}:${o.id}`) && srcInRun(s, ctx));
   return c.options.map((o) => ({ o, need: o.gives.filter((g) => { const it = DB.item.get(g); return it && dlcOn(it) && !owned(g) && !ctx.locked.has(g) && here(it, o); }) }));
 }
 
-/** Candidate locations from the random pool that would give needed items. */
 function poolFor(run, ctx) {
   const w = DB.world.get(run.world);
   const story = storyOf(run);
@@ -710,7 +658,6 @@ function poolFor(run, ctx) {
     .map((l) => ({ l, n: neededForPool(l.id, ctx).length }));
 }
 function neededForPool(locId, ctx) {
-  // what this location (and its sub-locations) could give if you found it
   const ids = new Set([locId, ...[...DB.loc.values()].filter((x) => x.within === locId).map((x) => x.id)]);
   return visibleItems().filter((it) => {
     if (it.world !== ctx.run.world || owned(it.id) || ctx.locked.has(it.id)) return false;
@@ -718,7 +665,6 @@ function neededForPool(locId, ctx) {
   });
 }
 
-// ---------------------------------------------------------------- render bits
 function imgUrl(it) { return /^https?:/.test(it.img || "") ? it.img : IMG_BASE + encodeURIComponent(it.img || it.name.replace(/ /g, "_") + ".png"); }
 function thumb(it, cls = "") {
   const icon = TYPE[it.type]?.icon || "?";
@@ -726,7 +672,7 @@ function thumb(it, cls = "") {
     onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'fallback',textContent:'${icon}'}))"></div>`;
 }
 const pillDlc = (x) => (x.dlc && x.dlc !== "base" ? `<span class="pill dlc">${esc(DLC_LABEL[x.dlc] || x.dlc)}</span>` : "")
-  + (x.coop && x.type ? `<span class="pill coop" title="You can only get this playing together with someone else">Co-op only</span>` : ""); // an item you can't get solo
+  + (x.coop && x.type ? `<span class="pill coop" title="You can only get this playing together with someone else">Co-op only</span>` : "");
 const pillVerify = (x) => (x.verify ? `<span class="pill verify" title="The wikis were unclear here. Check in-game.">verify</span>` : "");
 const STATUS_PILL = {
   owned: `<span class="pill owned">✓ Have it</span>`,
@@ -742,17 +688,15 @@ const itemChip = (id, cls = "") => {
   if (!it) return `<span class="chip">${esc(id)}</span>`;
   return `<span class="chip link ${owned(id) ? "have" : "need"} ${cls}" data-act="item" data-id="${id}">${esc(it.name)}</span>`;
 };
-/** Something an item needs, for this run: "have", "can" (this campaign gives it), "later" (a world your campaign may still take you to), "no". */
 function needState(run, id) {
   const it = DB.item.get(id);
   if (!it || owned(id)) return "have";
-  if (it.sources.some((x) => DB.loc.get(x.loc)?.kind === "ward13")) return "can"; // Ward 13 is there in every run
+  if (it.sources.some((x) => DB.loc.get(x.loc)?.kind === "ward13")) return "can";
   const r = campaignRuns(run).find((x) => x.world === it.world);
   if (!r) return worldCanCome(run, it.world) ? "later" : "no";
   const s = statusIn(it, runCtx(r));
   return ["available", "blocked"].includes(s.st) && canStill(run, it, s) ? "can" : "no";
 }
-/** A chip for something an item needs: green ✓ when you have it, blue when this run can give it, red ✗ when it can't. */
 function needChip(id, run = P.activeRun && getRun(P.activeRun)) {
   const it = DB.item.get(id);
   if (!it || !run) return itemChip(id);
@@ -773,21 +717,19 @@ function renderOverall() {
   chChip();
 }
 
-// ---------------------------------------------------------------- views
 function render() {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   const [view, a, b] = parts;
   document.querySelectorAll("[data-nav]").forEach((el) => el.classList.toggle("active", el.dataset.nav === (view === "run" || view === "new" || view === "ward13" ? "runs" : view || "runs")));
   huntCache = null;
   document.body.classList.toggle("follow", view === "follow");
-  document.body.dataset.view = view || "runs"; // lets a page use the whole width of a big screen
+  document.body.dataset.view = view || "runs";
   renderOverall();
   const el = $("#view");
-  // remember where you were, so picking a place or ticking an item doesn't jump back to the top
   const pageKey = view === "hunt" ? `hunt/${a || ""}/${b || ""}` : view === "follow" ? flKey() : `${view || "runs"}/${a || ""}`;
   const samePage = pageKey === lastPageKey;
   const keep = { y: window.scrollY, panels: [...el.querySelectorAll(".panel.sticky")].map((p) => p.scrollTop) };
-  if (view === "checklist" && (a === "prisms" || a === "builder")) { location.replace("#/loadouts/prism"); return; } // it moved
+  if (view === "checklist" && (a === "prisms" || a === "builder")) { location.replace("#/loadouts/prism"); return; }
   if (view === "checklist") el.innerHTML = a ? viewExtras(a) : viewChecklist();
   else if (view === "loadouts") el.innerHTML = a === "prism" ? pbView() : a === "builds" ? viewBuilds() : a === "traits" ? trView() : viewLoadouts();
   else if (view === "hunt") el.innerHTML = a === "dranception" ? viewDranGuide() : a && b ? viewHuntRoute(a, b) : viewHunt();
@@ -803,10 +745,9 @@ function render() {
     const locPanel = el.querySelector(".run-grid > section.panel");
     const oneColumn = document.body.classList.contains("mobile");
     window.scrollTo(0, keep.y);
-    // picked a new place: make sure its details are on screen (phone layout, or when they start above the screen)
     if (view === "run" && b && b !== lastPageSel && locPanel && (oneColumn || locPanel.getBoundingClientRect().top < 60 || locPanel.getBoundingClientRect().top > window.innerHeight * 0.7)) locPanel.scrollIntoView({ block: "start" });
   } else window.scrollTo(0, 0);
-  if (view === "run" && b && b !== lastPageSel) document.getElementById("inner-" + b)?.scrollIntoView({ block: "start" }); // a secret, area or event: its part of the place's page
+  if (view === "run" && b && b !== lastPageSel) document.getElementById("inner-" + b)?.scrollIntoView({ block: "start" });
   lastPageKey = pageKey;
   lastPageSel = b;
   placeZoomBox();
@@ -814,19 +755,15 @@ function render() {
 }
 let lastPageKey = null, lastPageSel = null;
 
-// ---- runs list
-// ---- runs list: one run = one whole campaign (start world → Labyrinth → two more worlds → Root Earth)
 const campaignOf = (r) => (P.campaigns || {})[r.campaign] || {};
 const campaignName = (r) => campaignOf(r).name || r.name;
 function viewRuns() {
   const { list, cards } = runCards();
   return runsPage(list, cards);
 }
-/** The run cards, one per campaign, in your order: { list, cards (html) }. Also used to size the character cards. */
 function runCards() {
   const groups = new Map();
   for (const r of P.runs) { const k = r.campaign || r.id; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
-  // newest first, unless you dragged the cards into your own order (P.runOrder); new runs go in front
   const keyOf = (rs) => rs[0].campaign || rs[0].id;
   const order = new Map((P.runOrder || []).map((k, i) => [k, i]));
   const list = [...groups.values()].map((rs) => rs.sort((a, b) => a.created - b.created))
@@ -843,12 +780,9 @@ function runCards() {
       open += openChoices(ctx).length; rem += remindsOf(r).length;
     }
     const active = rs.some((r) => r.id === P.activeRun);
-    // Built like a character card (characters.js), so both pages look the same:
-    // emblem + name + two-line subtitle + status, item count with bar, a box with the details, then actions.
     const worldIds = [...new Set(rs.map((r) => r.world))];
     const its = visibleItems().filter((it) => worldIds.includes(it.world)), got = its.filter((it) => owned(it.id)).length;
     const kind = campaignOf(first).kind;
-    // same pills as the run rows on a character card; where you are now shows in the emblem and the bold world
     const status = done ? `<span class="pill owned">✓ Finished</span>` : svIsNow(rs) ? `<span class="pill sv-nowpill">In game</span>`
       : svIsLast(rs) ? `<span class="pill sv-lastpill">Last run</span>` : "";
     const worlds = rs.map((r) => `<a class="ch-world w-${r.world} ${r.finished ? "done" : ""} ${r === now && !done ? "cur" : ""}" href="#/run/${r.id}" data-act="go" data-href="#/run/${r.id}">${r.finished ? "✓ " : ""}${runLabel(r)}</a>`).join("");
@@ -876,7 +810,6 @@ function runsPage(list, cards) {
       : `${progressHelp()}<div class="section-title">Or start a run by hand: pick the world you landed in</div>${worldCards()}`}`;
 }
 
-// In campaign order: the three worlds you can start in, then the Labyrinth and Root Earth.
 const WORLD_ORDER = ["losomn", "nerud", "yaesha", "labyrinth", "root-earth"];
 const worldRank = (id) => { const i = WORLD_ORDER.indexOf(id); return i < 0 ? WORLD_ORDER.length : i; };
 function worldCards() {
@@ -892,7 +825,6 @@ function worldCards() {
   return `<div class="cards world-cards">${live}${planned}</div>`;
 }
 
-// ---- new run: pick storyline
 function viewNewRun(worldId) {
   if (!worldId || !DB.world.has(worldId)) {
     return `<div class="page-head"><div><h1>New run</h1><p>Which world did you land in?</p></div></div>${worldCards()}`;
@@ -918,12 +850,11 @@ function viewNewRun(worldId) {
     <div class="cards">${cards}</div>`;
 }
 
-// ---- run view
 function viewRun(run, selLoc) {
   P.activeRun = run.id;
   const ctx = runCtx(run);
   const story = ctx.story;
-  const picked = selLoc && DB.loc.has(selLoc) ? selLoc : story.start, sel = pageOf(run, ctx, picked); // secrets, areas and events are shown on their place's page
+  const picked = selLoc && DB.loc.has(selLoc) ? selLoc : story.start, sel = pageOf(run, ctx, picked);
   return `
     <div class="run-head">
       <a href="#/runs" class="muted">← Runs</a>
@@ -943,7 +874,6 @@ function viewRun(run, selLoc) {
     </div>`;
 }
 
-/** inner: an event inside a place this run. It's listed for the overview, its info is on the place's page. */
 function routeRow(run, ctx, l, sel, child = false, inner = false) {
   const n = neededAt(l.id, ctx).length;
   const warn = !!l.warning || openChoices(ctx).some((c) => c.locs.includes(l.id) && choiceNeeds(c, ctx).some((x) => x.need.length));
@@ -956,16 +886,11 @@ function routeRow(run, ctx, l, sel, child = false, inner = false) {
     <span class="need-count ${n ? "" : "zero"}">${n || "–"}</span></div>`;
 }
 
-/** Where an event is in this run, from the game save: the dungeon or area it spawned in (if that's part of the run). */
 const hostIn = (run, ctx, id) => { const h = ((run.saved && run.saved.host) || {})[id]; return h && h !== id && ctx.active.has(h) ? h : null; };
-/** The events the save says rolled inside this place this run. */
 const eventsIn = (run, ctx, id) => [...new Set([...run.locs, ...ctx.active])].filter((x) => DB.loc.has(x) && FOLD_KIND.has(DB.loc.get(x).kind) && hostIn(run, ctx, x) === id && DB.loc.get(x).within !== id);
-/** Kinds that are part of a place (secrets, areas, events): their info is on that place's page. A dungeon inside a place keeps its own page. */
 const FOLD_KIND = new Set(["special", "area", "fixed-event", "event"]);
 function foldUp(run, ctx, id) { const l = DB.loc.get(id); if (!l || !FOLD_KIND.has(l.kind)) return null; return l.within && ctx.active.has(l.within) ? l.within : hostIn(run, ctx, id); }
-/** The place whose page shows this one (itself when it has its own page). */
 function pageOf(run, ctx, id) { let cur = id; for (let i = 0; i < 8; i++) { const up = foldUp(run, ctx, cur); if (!up || up === id) break; cur = up; } return cur; }
-/** Everything shown on a place's page besides the place itself, in order: its secrets, areas and events this run, and what's inside those. */
 function foldedIn(run, ctx, id, out = []) {
   const kids = [...DB.loc.values()].filter((x) => x.within === id && FOLD_KIND.has(x.kind) && ctx.active.has(x.id)).map((x) => x.id);
   for (const k of [...kids, ...eventsIn(run, ctx, id).filter((x) => !kids.includes(x))]) if (DB.loc.has(k) && !out.includes(k) && out.length < 40) { out.push(k); foldedIn(run, ctx, k, out); }
@@ -981,7 +906,7 @@ function routePanel(run, ctx, sel) {
   const story = ctx.story;
   const L = (id) => DB.loc.get(id);
   const zones = story.zones.map((id) => (ctx.active.has(id) ? withChildren(run, ctx, L(id), sel) : svVeilRow(run, id))).join("");
-  const found = run.locs.map(L).filter((l) => l && !l.within && !foldUp(run, ctx, l.id)); // events inside a dungeon or area are listed under it
+  const found = run.locs.map(L).filter((l) => l && !l.within && !foldUp(run, ctx, l.id));
   const veiled = svHidden(run).filter((id) => !story.zones.includes(id) && !ctx.active.has(id) && ["boss", "side"].includes(L(id)?.kind));
   const found_html = found.length || veiled.length ? found.map((l) => withChildren(run, ctx, l, sel)).join("") + veiled.map((id) => svVeilRow(run, id)).join("")
     : `<div class="dim" style="padding:6px 10px;font-size:12.5px">${run.saved ? "Nothing yet. Dungeons and events show up here when you reach them." : "Nothing yet. Add dungeons, events and the world event as you find them."}</div>`;
@@ -994,7 +919,6 @@ function routePanel(run, ctx, sel) {
     <p class="dim" style="font-size:12px;margin:10px 4px 0">Numbers = items you still need there. ${run.saved ? "The dot fills when you're done there." : "Click the dot to mark a place done."}</p>`;
 }
 
-// Other names (from the other wiki) and world stones named on the wikis
 const akaOf = (l) => (DB.loc.get(l.id) || l).aka || [];
 const stonesOf = (l) => (DB.loc.get(l.id) || l).stones || [];
 function akaLine(l) {
@@ -1003,25 +927,20 @@ function akaLine(l) {
   return `${a.length ? `<div class="aka">Also called: ${a.map(esc).join(" · ")}</div>` : ""}${st.length ? `<div class="stones" title="World stone / checkpoint names, as the wikis give them"><span class="ws">◈</span> World stone${st.length > 1 ? "s" : ""}: ${st.map(esc).join(" · ")}</div>` : ""}`;
 }
 const locSearchText = (l) => [l.name, ...akaOf(l), ...stonesOf(l)].join(" ");
-// Place pictures (from remnant2.wiki.gg, see loc-images.js) and injectable labels
 function locImg(l) { const base = DB.loc.get(l.id) || l; const v = l.img || base.img || (window.LOC_IMG || {})[(l.world || base.world) + ":" + l.id]; return v ? imgSrc(/^https?:|^gg:/.test(v) ? v : "gg:" + v) : ""; }
 const NOT_INJECTABLE = new Set(["feast-event", "head-doctor-safe", "lost-dran-children", "bells-event", "bloodmoon-altar", "lurking-dran"]);
 function isInjectable(l) { return l.injectable === true || (l.kind === "event" && l.injectable !== false && !NOT_INJECTABLE.has(l.id)); }
-// a 480px copy is plenty for these small pictures; if wiki.gg can't make one, the original is used
 function locPic(l, cls) { const u = locImg(l); return u ? `<img class="${cls}" src="${esc(thumbOf(u, 480))}" data-full="${esc(u)}" alt="" title="Picture: remnant2.wiki.gg" loading="lazy" referrerpolicy="no-referrer" onerror="${IMG_FALLBACK}">` : ""; }
 const pillInj = (l) => isInjectable(l) ? `<span class="pill inj" title="An injectable: a random event that can show up inside a dungeon or area">Injectable</span>` : "";
 
-// puzzles at a place, plus those in its fixed sub-areas (e.g. the Water Harp in the Lost Temple)
 function puzzlesAt(locId) {
   const ids = new Set([locId]);
   for (let grew = true; grew;) { grew = false; for (const l of DB.loc.values()) if (l.within && ids.has(l.within) && !ids.has(l.id) && ["special", "area", "fixed-event"].includes(l.kind)) { ids.add(l.id); grew = true; } }
   return DB.puzzles.filter((z) => ids.has(z.loc));
 }
 
-// the place-picture galleries were removed again; clear their old cache
-try { localStorage.removeItem("r2compass.pictures.v1"); } catch { /* ignore */ }
+try { localStorage.removeItem("r2compass.pictures.v1"); } catch { }
 
-// ---- lightbox: big picture, arrows, a strip to scroll through, click the picture to see it full size
 let lb = { key: null, i: 0 };
 function openLightbox(key, i = 0) {
   lb = { key, i };
@@ -1064,12 +983,11 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowLeft") stepLightbox(-1); else if (e.key === "ArrowRight") stepLightbox(1);
 }, true);
 
-/** inner = { fold, seen } when this is a secret, area or event shown further down its place's page. */
 function locationPanel(run, ctx, locId, inner = null) {
   const l = DB.loc.get(locId);
   const isActive = ctx.active.has(locId);
   const inRunLocs = run.locs.includes(locId);
-  const fold = inner ? inner.fold : new Set(foldedIn(run, ctx, locId)), seen = inner ? inner.seen : new Set(); // a choice or puzzle shows once on the page
+  const fold = inner ? inner.fold : new Set(foldedIn(run, ctx, locId)), seen = inner ? inner.seen : new Set();
   const choices = [...DB.choice.values()].filter((c) => c.locs.includes(locId) && !seen.has(c.id));
   choices.forEach((c) => seen.add(c.id));
   const items = visibleItems().filter((it) => it.world === run.world && it.sources.some((s) => s.loc === locId));
@@ -1108,9 +1026,7 @@ function locationPanel(run, ctx, locId, inner = null) {
     ${inside.map((id) => `<section class="inner-event" id="inner-${id}">${locationPanel(run, ctx, id, { fold, seen })}</section>`).join("")}`;
 }
 
-// ---- not-guaranteed items, reminders, run summary
 const CHANCE_LOCS = new Set(["cass", "aberration-event"]);
-/** Why an item might not be there in a run (or "" when it's a sure thing). */
 function chanceOf(it, src) {
   const list = src ? [src] : it.sources;
   for (const x of list) {
@@ -1126,7 +1042,6 @@ const pillChance = (it, src, run) => {
   if (src && src.chanceKey === "blood-moon" && run && (campaignOf(run).bloodMoon || {}).on) return `<span class="pill moon-up" title="Your game save says a Blood Moon is up right now">🌕 Blood Moon now</span>`;
   const c = chanceOf(it, src); return c ? `<span class="pill chance" title="${esc(c)}">🎲 Not guaranteed</span>` : "";
 };
-/** Yaesha: is a Blood Moon up right now, or how likely at the next area you load into (from the game save) */
 function bloodMoonLine(run) {
   const b = run && run.world === "yaesha" && campaignOf(run).bloodMoon;
   if (!b || (!b.on && b.chance == null)) return "";
@@ -1188,7 +1103,6 @@ function runSummary(run) {
   </div>`);
 }
 
-/** For a random drop in a run from the save: where the save says it lies. */
 function svWhere(run, it, locId) {
   const shut = run && run.saved && (run.saved.closed || {})[locId];
   if (shut && !owned(it.id)) return `⚠ ${esc(shut)}`;
@@ -1199,7 +1113,7 @@ function svWhere(run, it, locId) {
   return "";
 }
 function itemRow(it, s, locId, run) {
-  const sure = run && (svDrop(run, it.id) || svLaterDrop(run, it.id)); // the save says it's there
+  const sure = run && (svDrop(run, it.id) || svLaterDrop(run, it.id));
   const src = it.sources.find((x) => x.loc === locId) || it.sources[0];
   const needs = (src.needs || []).length ? `<div class="row" style="gap:4px;margin-top:3px;flex-wrap:wrap"><span class="dim" style="font-size:11.5px">Needs</span>${src.needs.map((n) => needChip(n, run)).join("")}</div>` : "";
   return `<div class="item-row ${s.st}" data-act="item" data-id="${it.id}">
@@ -1235,10 +1149,8 @@ function choiceCard(run, ctx, c) {
     <div class="options">${opts}</div></div>`;
 }
 
-// ---- pictures: "gg:<file>" = remnant2.wiki.gg, or a full URL
 function imgSrc(x) { return x.startsWith("gg:") ? "https://remnant2.wiki.gg/images/" + encodeURIComponent(x.slice(3).trim().replace(/[ _]+/g, "_")).replace(/%2C/g, ",") : x; }
-const GALLERIES = new Map(); // key -> [{ src, cap, from }]
-// smaller copy for previews (wiki.gg makes thumbnails on request); the lightbox shows the original
+const GALLERIES = new Map();
 const thumbOf = (src, w) => { const m = src.match(/^(https:\/\/remnant2\.wiki\.gg\/images\/)([^/]+)$/); return m ? `${m[1]}thumb/${m[2]}/${w}px-${m[2]}` : src; };
 const IMG_FALLBACK = `if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.remove()}`;
 const imgTag = (src, key, i, cls = "", w = 360) => `<img class="${cls}" src="${esc(thumbOf(src, w))}" data-full="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-act="lightbox" data-gal="${esc(key)}" data-i="${i}" onerror="${IMG_FALLBACK}">`;
@@ -1247,7 +1159,7 @@ const strip = (key, list, start = 0) => list.length > start ? `<div class="thumb
 const openPuzzles = new Set();
 const pegGrid = (g) => `<div class="peg-grid"><div class="pg-label">${esc(g.label)}</div>
   ${g.rows.map((v, r) => `<div class="pg-row"><span class="pg-n">${r + 1}</span>${Array.from({ length: g.cols }, (_, c) => `<span class="pg-cell ${v === c + 1 ? "on" : ""}"></span>`).join("")}<span class="pg-v">${v || "–"}</span></div>`).join("")}</div>`;
-function puzzleCard(z, compact = false, openIt = false) { // openIt: in an item's box, the solution with its pictures shows right away
+function puzzleCard(z, compact = false, openIt = false) {
   const tags = `${z.varies ? `<span class="pill" title="Part of the answer changes between runs">varies per run</span>` : ""}${z.coop ? `<span class="pill">part needs co-op</span>` : ""}`;
   const key = "pz:" + z.id;
   const pics = (z.images || []).map((x) => { const [f, cap] = x.split("|"); return { src: imgSrc(f), cap: cap ? cap.trim() : z.title, own: !!cap, from: "remnant2.wiki.gg" }; });
@@ -1270,9 +1182,7 @@ function puzzleCard(z, compact = false, openIt = false) { // openIt: in an item'
 }
 document.addEventListener("toggle", (e) => { const d = e.target; if (d.matches?.("details.puzzle")) { if (d.open) openPuzzles.add(d.dataset.pz); else openPuzzles.delete(d.dataset.pz); } }, true);
 
-/** A link out for a way to get an item, like the live Genesis code on the wiki. Only to remnant2.wiki.gg or GitHub. */
 const srcLink = (s) => s.link && /^https:\/\/(remnant2\.wiki\.gg|github\.com)\//.test(s.link[1]) ? `<a class="btn small src-link" href="${esc(s.link[1])}" target="_blank" rel="noopener">${esc(s.link[0])} ↗</a>` : "";
-/** An item you need first: its name, and whether this campaign can give it to you (and where), or why not. */
 function needWhere(run, id) {
   const it = DB.item.get(id), name = esc((it || { name: id }).name);
   if (!it || owned(id)) return name;
@@ -1285,11 +1195,8 @@ function needWhere(run, id) {
   if (s.st === "locked") return `${name} <span class="need-no">(a choice this run closed it: ${elsewhere})</span>`;
   return `${name} <span class="need-no">(not in this campaign: ${elsewhere})</span>`;
 }
-/** A campaign you haven't finished can still take you to a world it hasn't shown yet (it has three of Losomn, Yaesha and N'Erud). */
 const worldCanCome = (run, world) => ["losomn", "yaesha", "nerud"].includes(world) && run.campaign && campaignOf(run).kind !== "adventure"
   && campaignRuns(run).filter((r) => ["losomn", "yaesha", "nerud"].includes(r.world)).length < 3;
-/** Can this campaign still give you the item? Lists only show what you can still get: what it needs first has to come from
-    this campaign (or be in your bag), and a quest item it needs has to have rolled. s: its status in its own world's run. */
 function canStill(run, it, s, depth = 0) {
   if (!it || owned(it.id)) return true;
   if (it.id === "anguish") return !xtDranCheck(run).some((x) => ["no", "never"].includes(x.st));
@@ -1299,20 +1206,18 @@ function canStill(run, it, s, depth = 0) {
   return (s.missing || []).every((m) => {
     const need = DB.item.get(m);
     if (!need || owned(m)) return true;
-    if (need.sources.some((x) => DB.loc.get(x.loc)?.kind === "ward13")) return true; // Ward 13 is there in every run
+    if (need.sources.some((x) => DB.loc.get(x.loc)?.kind === "ward13")) return true;
     const r = campaignRuns(run).find((x) => x.world === need.world);
     if (!r) return worldCanCome(run, need.world);
     const s2 = statusIn(need, runCtx(r));
     return (s2.st === "available" || (s2.st === "blocked" && depth < 3)) && canStill(run, need, s2, depth + 1);
   });
 }
-/** For the lists (Next steps, Left behind, counts): what you still get at a place. An archetype trait isn't: it comes with levelling its archetype to 10. */
 const toGet = (run, it, s) => !ARCH_TRAITS.has(it.id) && canStill(run, it, s);
 function miniItem(it, sub) {
   return `<div class="mini-item" data-act="item" data-id="${it.id}">${thumb(it)}<div><div class="nm">${esc(it.name)}</div><div class="sub">${sub}</div></div></div>`;
 }
 
-/** What's still to get in the other worlds of the same campaign: you can travel back to them through the World Stone in Ward 13. */
 const openElsewhere = new Set();
 function leftElsewhere(run) {
   return campaignRuns(run).filter((r) => r.id !== run.id && r.world !== run.world).map((r) => {
@@ -1344,7 +1249,6 @@ function nextPanel(run, ctx) {
   const zoneOrder = [...ctx.story.zones, ...run.locs];
   const rank = (locId) => { const l = DB.loc.get(locId); const i = zoneOrder.indexOf(l.within || locId); return i < 0 ? 999 : i; };
 
-  // 1. decisions coming up
   const decide = openChoices(ctx).map((c) => ({ c, counts: choiceNeeds(c, ctx) })).filter((x) => x.counts.some((y) => y.need.length));
   const decideHtml = decide.map(({ c, counts }) => {
     const top = Math.max(...counts.map((x) => x.need.length));
@@ -1358,8 +1262,7 @@ function nextPanel(run, ctx) {
       <div class="t">${esc(c.title)}</div><div class="s">${advice}</div></div>`;
   }).join("");
 
-  // 2. grab now, grouped by location in route order
-  const dropAt = (it) => { const d = svDrop(run, it.id); return d && d.loc; }; // a world drop the save knows the place of
+  const dropAt = (it) => { const d = svDrop(run, it.id); return d && d.loc; };
   const avail = [...its.filter((it) => (st.get(it.id).st === "available" && toGet(run, it, st.get(it.id))) || (dropAt(it) && !owned(it.id))), ...svDrops(run).map((d) => DB.item.get(d.item)).filter((it) => it.world !== run.world && !owned(it.id) && dropAt(it))]
     .map((it) => ({ it, loc: dropAt(it) || st.get(it.id).sources.map((s) => s.loc).sort((a, b) => rank(a) - rank(b))[0] }))
     .sort((a, b) => rank(a.loc) - rank(b.loc) || a.it.name.localeCompare(b.it.name));
@@ -1369,17 +1272,14 @@ function nextPanel(run, ctx) {
   const grab = avail.map(grabRow).join(""), split = run.saved ? svSplit(run, avail) : null;
   const part = (title, list, cls = "") => (list.length ? `<div class="next-group-title ${cls}">${title} (${list.length})</div>${list.map(grabRow).join("")}` : "");
 
-  // 3. blocked
   const blocked = its.filter((it) => st.get(it.id).st === "blocked" && toGet(run, it, st.get(it.id)))
     .map((it) => miniItem(it, `First get: ${st.get(it.id).missing.map((m) => needWhere(run, m)).join("; ")}`)).join("");
 
-  // 4. hope to roll: pool locations that would give needed items. A run from your game save already knows what rolled
   const pool = run.saved ? [] : poolFor(run, ctx).filter((x) => x.n > 0 && !ctx.active.has(x.l.id)).sort((a, b) => b.n - a.n).slice(0, 8);
   const poolHtml = pool.map((x) => `<div class="mini-item" data-act="go" data-href="#/run/${run.id}/${x.l.id}">
       <div class="thumb"><span class="fallback">⌖</span></div><div style="flex:1"><div class="nm">${esc(x.l.name)}</div><div class="sub">${esc(KIND_LABEL[x.l.kind])}</div></div>
       <span class="pill need">${x.n}</span></div>`).join("");
 
-  // 5. locked
   const locked = its.filter((it) => st.get(it.id).st === "locked");
 
   const rem = remindsOf(run).map(([id, loc]) => miniItem(DB.item.get(id), `🔔 ${esc(DB.loc.get(loc)?.name || "Come back later")}`)).join("");
@@ -1409,7 +1309,6 @@ function nextPanel(run, ctx) {
     ${xtReroll(run)}`;
 }
 
-// ---- checklist
 function viewChecklist() {
   const q = ui.q.trim().toLowerCase();
   const vis = visibleItems();
@@ -1469,14 +1368,13 @@ function viewChecklist() {
 function checklistCard(it) {
   const src = it.sources[0];
   const loc = DB.loc.get(src.loc);
-  const lit = it.id === "anguish" && xtDranOk(P.activeRun && getRun(P.activeRun)); // this campaign has every Dran stop
+  const lit = it.id === "anguish" && xtDranOk(P.activeRun && getRun(P.activeRun));
   return `<div class="item-row ${owned(it.id) ? "owned" : ""} ${lit ? "lit" : ""}" data-act="item" data-id="${it.id}" ${lit ? `title="Your campaign has every Dran stop for the Occult Vessel"` : ""}>
     ${checkBox(it.id)}${thumb(it)}
     <div class="info"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nm">${esc(it.name)}</span>${xtRewardPill(it.id)}${pillDlc(it)}${pillVerify(it)}</div>
     <div class="how">${xtReward(it.id) && !owned(it.id) ? esc(xtRewardText(it.id)) : builtInWeapon(it) ? `<span class="built-in">⚔ Built into <b>${esc(DB.item.get(builtInWeapon(it))?.name || "")}</b></span>` : `${esc(DB.world.get(it.world).world.name)} · ${esc(loc?.name || src.loc)}`}</div></div></div>`;
 }
 
-// ---------------------------------------------------------------- modals
 function openModal(html) {
   $("#modalBody").innerHTML = wkBackBar() + html;
   $("#modal").hidden = false;
@@ -1484,7 +1382,6 @@ function openModal(html) {
 }
 function closeModal() { $("#modal").hidden = true; $("#modalBody").innerHTML = ""; }
 
-/** A place an item also needs in the same run: green ✓ when it's in your run, blue when it rolled but you haven't been there, red ✗ when it isn't. */
 function placeNeedChip(id, run, ctx) {
   const n = esc(DB.loc.get(id).name), a = `data-act="place" data-id="${id}"`;
   if (!ctx) return `<a class="chip link" ${a}>${n}</a>`;
@@ -1549,7 +1446,7 @@ function itemModal(id) {
     <div class="section-title">How to get it</div>
     ${sources}
     ${typeof brItemNote === "function" ? brItemNote(id) : ""}
-    ${(() => { // what this one opens up, also in other worlds: the Dreamcatcher → the Invader in Root Earth
+    ${(() => {
       const used = DB.items.filter((x) => dlcOn(x) && x.id !== id && x.sources.some((s) => (s.needs || []).includes(id)) && !consumedBy(id).some((c) => c.id === x.id));
       return used.length ? `<div class="kv needed-for">You need it for: ${used.map((x) => itemChip(x.id) + (x.world !== it.world ? ` <span class="dim">(${esc(worldShort(x.world))})</span>` : "")).join(" ")}</div>` : "";
     })()}
@@ -1571,7 +1468,7 @@ function runButtons(it, s, l, run, ctx) {
   if (ctx && !run.saved && l.storylines.includes(run.storyline) && !ctx.active.has(l.id) && !ctx.active.has(target) && pickable && !targetIsZone) {
     btns.push(`<button class="btn small" data-act="add-this-loc" data-id="${run.id}" data-loc="${target}">+ Add ${esc(DB.loc.get(target).name)} to “${esc(run.name)}”</button>`);
   }
-  if (!svKnown()) for (const sid of l.storylines) { // otherwise your runs come from the game
+  if (!svKnown()) for (const sid of l.storylines) {
     const story = DB.world.get(it.world).storylines.find((x) => x.id === sid);
     if (!story || !dlcOn(story)) continue;
     btns.push(`<button class="btn small ghost" data-act="new-run" data-world="${it.world}" data-story="${sid}" data-loc="${pickable ? target : ""}">New run: ${esc(story.name)}</button>`);
@@ -1630,7 +1527,6 @@ function toast(msg, ms = 2200) {
   clearTimeout(t._h); t._h = setTimeout(() => (t.hidden = true), ms);
 }
 
-// ---------------------------------------------------------------- global search
 const norm = (t) => String(t || "").toLowerCase().replace(/['’]/g, "");
 let searchHits = [];
 
@@ -1680,7 +1576,6 @@ function renderSearch() {
 }
 function hideSearch() { const b = $("#searchResults"); if (b) b.hidden = true; }
 
-/** A place guide that works without a run: items, choices, puzzles. */
 function placeModal(id) {
   const l = DB.loc.get(id);
   if (!l) return;
@@ -1733,11 +1628,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// ---------------------------------------------------------------- hunt check: is this campaign worth playing for your hunt list?
-// Counts every place that rolled, also the ones you haven't seen yet and worlds you haven't reached (from the game save),
-// but only ever says WHICH ITEMS are possible, never which places rolled: the surprise stays.
 const huntWanted = () => Object.keys(P.wanted || {}).filter((id) => P.wanted[id] && !owned(id) && DB.item.has(id)).map((id) => DB.item.get(id)).filter(dlcOn);
-/** Worlds of this campaign that are in the game save but not in Run Compass yet (you haven't been there), as runs to check with */
 function huntUnseenWorlds(cid) {
   const out = [];
   if (typeof svSeen === "undefined" || !svSeen || !svSeen.world || !svSeen.link) return out;
@@ -1752,12 +1643,10 @@ function huntUnseenWorlds(cid) {
   }
   return out;
 }
-/** Your hunt list in one campaign: [{ it, st: "yes" | "later" | "no", chance }]. "later": a world the campaign hasn't shown yet */
 function huntVerdict(cid) {
   if (!cid || !P.campaigns[cid]) return [];
   return huntCheck(cid, huntUnseenWorlds(cid));
 }
-/** A roll in the game save you haven't set foot in yet (just rerolled): it has no runs in Run Compass, so check it straight from the save */
 function huntRollVerdict(mode, roll) {
   const id = "_roll", runs = roll.worlds.map((w) => svWorld(w, mode)).filter((x) => x.world && x.story)
     .map((x, i) => ({ id: "_rolled" + i, campaign: id, world: x.world, storyline: x.story, locs: [...x.locs, ...x.hidden], choices: {}, done: {}, saved: { hidden: [] } }));
@@ -1774,11 +1663,11 @@ function huntCheck(cid, extra) {
     const runs = P.runs.filter((r) => r.campaign === cid), adventure = (P.campaigns[cid] || {}).kind === "adventure";
     if (!runs.length) return [];
     return wanted.map((it) => {
-      if (it.id === "anguish") { // the Dran stops (xtDranCheck): how many are missing, not which (that would give the places away)
+      if (it.id === "anguish") {
         const d = xtDranCheck(runs[0]), miss = d.filter((x) => ["no", "never"].includes(x.st)).length;
         return { it, st: d.every((x) => ["yes", "always"].includes(x.st)) ? "yes" : miss ? "no" : "later", why: miss ? `${miss} of the ${d.length} Dran stops missing` : "" };
       }
-      if (it.sources.every((s) => ["ward13"].includes(DB.loc.get(s.loc)?.kind))) return null; // no run needed
+      if (it.sources.every((s) => ["ward13"].includes(DB.loc.get(s.loc)?.kind))) return null;
       const r = runs.find((x) => x.world === it.world);
       if (!r) return { it, st: !adventure && (["labyrinth", "root-earth"].includes(it.world) || worldCanCome(runs[0], it.world)) ? "later" : "no" };
       const s = statusIn(it, runCtx(r));
@@ -1786,14 +1675,11 @@ function huntCheck(cid, extra) {
     }).filter(Boolean);
   } finally { huntUnveil = false; P.runs = runs0; }
 }
-/** One line for a campaign card or a toast: "3 of 7 hunted · ✓ Anguish" */
 function huntLine(cid, v = huntVerdict(cid)) {
   if (!v.length) return "";
   const yes = v.filter((x) => x.st === "yes"), f = v.find((x) => x.it.id === P.huntFocus);
   return `${yes.length} of ${v.length} hunted possible${f ? ` · ${f.st === "yes" ? "✓" : f.st === "later" ? "?" : "✗"} ${f.it.name}` : ""}`;
 }
-/** The roll you're playing now, straight from the game save (also right after a reroll, before you've set foot in it):
-    { mode, worlds: [{ world, story }], v: verdict }, or null without a live game save */
 function huntNowRoll() {
   if (typeof svSeen === "undefined" || !svSeen || !svSeen.world) return null;
   const mode = svSeen.world.active === "adventure" ? "adventure" : "campaign", roll = svSeen.world[mode];
@@ -1801,22 +1687,19 @@ function huntNowRoll() {
   const worlds = roll.worlds.map((w) => svWorld(w, mode)).filter((x) => x.world && x.story).map((x) => ({ world: x.world, story: x.story }));
   return { mode, worlds, v: huntRollVerdict(mode, roll) };
 }
-/** Reroll counter: every new campaign or adventure of the same character counts (P.huntRolls = { n, last, focus }).
-    It starts again when you pick another focus item, or with ↺. */
 function huntCountRoll(slot, w) {
   const mode = w && (w.active === "adventure" ? "adventure" : w.active === "campaign" ? "campaign" : "");
   const roll = mode && w[mode];
   if (!roll) return;
   const key = `${slot}:${mode}:${roll.rollId}`, c = P.huntRolls = P.huntRolls || { n: 0, last: "" };
   if (c.last === key) return;
-  if (c.last && c.last.replace(/[^:]+$/, "") === key.replace(/[^:]+$/, "")) c.n++; // same character and mode, another roll
+  if (c.last && c.last.replace(/[^:]+$/, "") === key.replace(/[^:]+$/, "")) c.n++;
   c.last = key;
 }
 function huntRollsHtml() {
   const c = P.huntRolls || { n: 0 }, f = P.huntFocus && DB.item.get(P.huntFocus);
   return `<div class="hunt-rolls"><span>🎲 <b>${c.n}</b> ${c.n === 1 ? "reroll" : "rerolls"}${f ? ` since you picked ${esc(f.name)}` : ""}</span><button class="btn tiny ghost" data-act="hunt-rolls-reset" title="Start counting again">↺</button></div>`;
 }
-/** The box at the top of Next steps: keep this campaign or reroll? */
 function huntBox(run) {
   return huntBoxHtml(huntVerdict(run.campaign), campaignOf(run).kind === "adventure");
 }
@@ -1836,14 +1719,12 @@ function huntBoxHtml(v, adventure, title = "Your hunt list here", extra = "") {
     <p class="dim hunt-tip">Counts the places you haven't seen yet too, without telling which ones.${extra ? " After a reroll, the game only saves the new roll once you load into it: this updates right after that." : ""}</p>${extra}</div>`;
 }
 
-// ---------------------------------------------------------------- hunt (plan a run for missing items)
 let huntCache = null;
 const WARD_KINDS = new Set(["ward13"]);
 function huntTargets() {
   const wanted = Object.keys(P.wanted).filter((id) => P.wanted[id] && !owned(id));
   return visibleItems().filter((it) => !owned(it.id) && !builtInWeapon(it) && (ui.hunt === "all" || wanted.includes(it.id)));
 }
-/** Sort a target's sources in one storyline into sure / if-it-rolls / random-drop. */
 function huntClass(it, ctx) {
   const out = { sure: [], maybe: [], rnd: [] };
   for (const s of ctx.relevant(it)) {
@@ -1986,7 +1867,6 @@ function viewHuntRoute(worldId, storyId) {
     <div class="row" style="margin-top:20px"><span class="spacer"></span><button class="btn primary" data-act="new-run" data-world="${worldId}" data-story="${storyId}">▶ Start this run</button></div>`;
 }
 
-/** On a route: does the roll you're playing have this storyline, and what of your hunt list can it give in this world? */
 function huntRouteNow(worldId, storyId) {
   const now = huntNowRoll();
   if (!now) return "";
@@ -1999,16 +1879,13 @@ function huntRouteNow(worldId, storyId) {
     || `<div class="hunt-box f-yes"><div class="hunt-box-title">🎯 ✓ Your current ${name} in game has this storyline.</div></div>`;
 }
 
-/** The Dranception for Anguish, done with your Campaign plus Adventure rerolls. From remnant2.wiki.gg (Anguish, Dreaming Dran)
-    and Fextralife (Lurking Dran Event), checked against each other in Dec 2026. Each stop shows whether your campaign has it. */
 function viewDranGuide() {
   const isCamp = (r) => r && r.campaign && campaignOf(r).kind !== "adventure", act = getRun(P.activeRun);
-  const camp = isCamp(act) ? act : [...P.runs].reverse().find(isCamp) || null; // the campaign you're looking at, or the newest
+  const camp = isCamp(act) ? act : [...P.runs].reverse().find(isCamp) || null;
   const st = new Map(camp ? xtDranCheck(camp).map((x) => [x.id, x.st]) : []);
   const PILL = { yes: ["✓ in your campaign", "nd have-it"], always: ["✓ every campaign has it", "nd have-it"], hidden: ["✓ in your campaign, not reached yet", "nd can"],
     later: ["? your campaign hasn't shown it yet", "nd can"], no: ["✗ not in your campaign", "nd no"], never: ["✗ not in an Adventure", "nd no"] };
   const pill = (id, adv) => { const s = st.get(id); if (!camp || !s) return ""; if (adv && s === "no") return `<span class="chip nd can">Adventure reroll</span>`; const [t, c] = PILL[s] || []; return t ? `<span class="chip ${c}">${t}</span>` : ""; };
-  // every step the same way: what to roll, where to travel, where the Dran stands, what to watch out for
   const step = (n, title, mode, id, adv, rows) => `<div class="hunt-step"><div class="step-no">${n}</div><div class="step-body">
       <div class="row" style="flex-wrap:wrap;gap:6px"><h3>${title}</h3><span class="pill ${mode === "Adventure" ? "dlc" : "kind"}">${mode}</span>${id ? pill(id, adv) : ""}</div>
       <dl class="dran-rows">${rows.filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div></div>`;
@@ -2069,7 +1946,6 @@ function viewDranGuide() {
     <p class="wk-credit">Put together from <a target="_blank" rel="noopener" href="https://remnant2.wiki.gg/wiki/Anguish">Anguish</a>, <a target="_blank" rel="noopener" href="https://remnant2.wiki.gg/wiki/Ethereal_Manor">Ethereal Manor</a> and <a target="_blank" rel="noopener" href="https://remnant2.wiki.gg/wiki/Dran%27s_Dream">Dran's Dream on remnant2.wiki.gg ↗</a> (CC BY-NC-SA 4.0) and <a target="_blank" rel="noopener" href="https://remnant2.wiki.fextralife.com/Lurking+Dran+Event">Lurking Dran Event on Fextralife ↗</a>.</p>`;
 }
 
-// ---------------------------------------------------------------- how to recognise a storyline (checked against Fextralife's Game Progress Route)
 const STORY_SIGNS = {
   asylum: ["You arrive in Morrow Parish: gothic Dran town streets", "The Asylum, with the Head Doctor locked up inside", "Bring her three Stone-Carved Dolls", "Ends with the Nightweaver in the Tormented Asylum"],
   imposter: ["You arrive in the Palace Courtyard (Beatific Palace): a locked gate with a big mural missing its faces", "The Jester gives you the Magic Quill", "Dark Portals lead into the dark Shaed side (Malefic Palace)", "Two mural pieces open a giant ornate door", "Ends with Faelin or Faerin (you pick one)"],
@@ -2088,13 +1964,11 @@ function storySigns(worldId, story, sameParts = false) {
   const L = (id) => w.locations.find((l) => l.id === id)?.name || "";
   const signs = STORY_SIGNS[story.id] || [];
   const areas = story.zones.map(L).filter(Boolean);
-  // fixed parts of those areas (e.g. the Lost Temple in the Forbidden Grove) and the world stones in them
   const inZone = (l) => { for (let x = l, n = 0; x && n < 6; x = w.locations.find((y) => y.id === x.within), n++) if (story.zones.includes(x.id)) return true; return false; };
   const fixed = w.locations.filter((l) => story.zones.includes(l.id) || (l.within && l.storylines.includes(story.id) && ["special", "area", "fixed-event", "zone", "world-boss"].includes(l.kind) && inZone(l)));
   const stones = [...new Set(fixed.flatMap((l) => l.stones || []))];
   const aka = story.aka || [];
   const text = norm([story.name, ...aka, story.worldBoss, ...signs, ...areas, ...stones, ...fixed.map((l) => l.name)].join(" "));
-  // sameParts: every part is there, even when empty, so storyline cards next to each other line up
   const html = `${aka.length ? `<div class="aka">Also called: ${aka.map(esc).join(" · ")}</div>` : sameParts ? `<div class="aka"></div>` : ""}<ul class="story-signs">${signs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <div class="story-areas"><span class="dim">Areas:</span> ${areas.map((a) => `<span class="chip">${esc(a)}</span>`).join(" ")}</div>
     ${stones.length ? `<div class="story-areas"><span class="dim">World stones:</span> ${stones.map((a) => `<span class="chip stone">◈ ${esc(a)}</span>`).join(" ")}</div>` : sameParts ? `<div class="story-areas"></div>` : ""}`;
@@ -2103,7 +1977,6 @@ function storySigns(worldId, story, sameParts = false) {
 const storyFinder = (scope) => `<div class="story-finder"><input type="search" data-act="story-find" data-scope="${scope}" placeholder="Not sure which storyline? Type a place, boss or character you've seen (e.g. Sentinel's Keep)…" autocomplete="off" />
   <div class="story-find-hint dim" hidden></div></div>`;
 
-// ---------------------------------------------------------------- campaign chain (world → Labyrinth → world → world → Root Earth)
 const MAIN_WORLDS = ["losomn", "yaesha", "nerud"];
 const campaignRuns = (run) => (run.campaign ? P.runs.filter((r) => r.campaign === run.campaign).sort((a, b) => a.created - b.created) : [run]);
 const worldShort = (w) => (w === "labyrinth" ? "The Labyrinth" : DB.world.get(w)?.world.name || w);
@@ -2119,7 +1992,6 @@ function campaignBar(run, ward = false) {
     <span class="spacer"></span>${run.saved ? "" : run.finished ? `<button class="btn small ghost" data-act="camp-unfinish" data-id="${run.id}">Not finished yet</button>` : `<button class="btn small ghost" data-act="camp-finish" data-id="${run.id}">✓ I finished this world</button>`}</div>`;
 }
 
-/** Items you still need that this storyline can give, plus what they need from other worlds. */
 function storyOutlook(worldId, storyId) {
   const ctx = runCtx({ id: "_peek", world: worldId, storyline: storyId, locs: [], choices: {} });
   const need = [], cross = [];
@@ -2180,14 +2052,13 @@ function campaignGo(fromId, world, story) {
   from.finished = true;
   createRun(world, story, null, from.campaign);
   const created = P.runs[P.runs.length - 1];
-  created.campFrom = { id: from.id, wasFinished }; // so a misclick can be undone
+  created.campFrom = { id: from.id, wasFinished };
   const sn = DB.world.get(world).storylines.find((s) => s.id === story).name;
   created.name = sn === worldShort(world) ? sn : `${worldShort(world)} · ${sn}`;
   save();
   toast(`${worldShort(world)} added to your campaign`);
 }
 
-// remove the newest step of a campaign (misclick in "where did you go?")
 function campaignRemove(runId) {
   const run = getRun(runId); if (!run) return;
   const list = campaignRuns(run);
@@ -2207,7 +2078,6 @@ function campaignRemove(runId) {
   toast(`${name} removed. Pick the right world with “Next: where did you go?”`);
 }
 
-// ---------------------------------------------------------------- actions
 function createRun(world, storyline, loc, campaign) {
   const story = DB.world.get(world).storylines.find((s) => s.id === storyline);
   const wn = worldShort(world);
@@ -2222,7 +2092,6 @@ function createRun(world, storyline, loc, campaign) {
   closeModal();
   location.hash = `#/run/${run.id}${loc ? "/" + loc : ""}`;
 }
-
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-close]") || e.target.id === "modal") { closeModal(); render(); return; }
@@ -2297,7 +2166,7 @@ document.addEventListener("click", (e) => {
       const l = el.dataset.loc;
       run.locs = run.locs.includes(l) ? run.locs.filter((x) => x !== l) : [...run.locs, l];
       save(); render();
-      el.classList.toggle("on", run.locs.includes(l)); // keep the window (and its search) open
+      el.classList.toggle("on", run.locs.includes(l));
       break;
     }
     case "add-this-loc": {
@@ -2328,13 +2197,13 @@ document.addEventListener("click", (e) => {
     case "unchoose":
       if (confirm("Undo this choice in the tracker? (In-game it can't be undone. Only do this if you clicked the wrong one.)")) {
         delete run.choices[el.dataset.choice];
-        if ((run.auto || {})[el.dataset.choice]) { delete run.auto[el.dataset.choice]; run.notAuto = { ...run.notAuto, [el.dataset.choice]: true }; } // don't fill it in again
+        if ((run.auto || {})[el.dataset.choice]) { delete run.auto[el.dataset.choice]; run.notAuto = { ...run.notAuto, [el.dataset.choice]: true }; }
         save(); render();
       }
       break;
     case "zoom":
       zoom = Math.min(2.5, Math.max(0.5, Math.round((zoom + 0.1 * Number(id)) * 10) / 10));
-      try { localStorage.setItem(ZOOM_KEY, String(zoom)); } catch { /* ignore */ }
+      try { localStorage.setItem(ZOOM_KEY, String(zoom)); } catch { }
       applyZoom();
       break;
     case "ftype": ui.type = id; ui.sub = "all"; render(); break;
@@ -2375,7 +2244,6 @@ document.addEventListener("input", (e) => {
     const s = $("[data-act=search]"); s.focus(); s.setSelectionRange(pos, pos);
   }
 });
-// colour pickers and sliders change the look live while you drag
 document.addEventListener("input", (e) => {
   const { act, id } = e.target.dataset || {};
   if (act === "theme-color") { theme.colors[id] = e.target.value; applyTheme(); }
@@ -2400,7 +2268,6 @@ document.addEventListener("change", (e) => {
   }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modal").hidden) { closeModal(); render(); } });
-// the run's name: Enter saves it, Escape puts the old one back, and the box grows with the text
 document.addEventListener("keydown", (e) => {
   if (e.target.dataset?.act !== "rename") return;
   if (e.key === "Enter") e.target.blur();
@@ -2408,9 +2275,8 @@ document.addEventListener("keydown", (e) => {
 });
 document.addEventListener("input", (e) => { if (e.target.dataset?.act === "rename") e.target.size = Math.max(4, e.target.value.length + 1); });
 
-// ---------------------------------------------------------------- boot
 (async function init() {
-  applyTheme(); // before anything shows, so there's no flash of the default colours
+  applyTheme();
   try {
     const [data, cfg] = await Promise.all([
       fetch("/api/data").then((r) => r.json()),
@@ -2424,7 +2290,6 @@ document.addEventListener("input", (e) => { if (e.target.dataset?.act === "renam
     chMigrate();
     syncBuiltIns();
     migrateRuns();
-    // drop runs whose world file was removed
     P.runs = P.runs.filter((r) => DB.world.has(r.world));
     window.addEventListener("hashchange", render);
     render();
@@ -2435,7 +2300,6 @@ document.addEventListener("input", (e) => { if (e.target.dataset?.act === "renam
   }
 })();
 
-// Keyboard: clickable cards and rows (divs with data-act) can be reached with Tab and opened with Enter or Space.
 const KEYABLE = "[data-act]:not(button):not(a):not(input):not(select):not(textarea):not(label):not(option):not(details):not([tabindex])";
 const makeKeyable = (root) => root.querySelectorAll?.(KEYABLE).forEach((el) => { el.tabIndex = 0; el.setAttribute("role", "button"); });
 new MutationObserver((muts) => { for (const m of muts) m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.matches(KEYABLE)) makeKeyable(n.parentNode); makeKeyable(n); } }); })
@@ -2447,20 +2311,16 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault(); e.target.click();
 });
 
-
-// ---- runs page: drag a card to another spot. The other cards slide out of the way and the card snaps into place.
-// The order is saved in progress.json as runOrder (campaign ids). A short click still opens the run.
 (() => {
   let drag = null, justDragged = false, frame = 0, lastMove = null;
   const cardsIn = (box) => [...box.querySelectorAll(":scope > .run-card")];
-  // slide a card from where it was on screen to its new spot (also from the middle of an earlier slide)
   const slideFrom = (c, r) => {
     const n = c.getBoundingClientRect(), dx = (r.left - n.left) / zoom, dy = (r.top - n.top) / zoom;
     if (c._slide) c._slide.cancel();
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
     c._slide = c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 180, easing: "ease-out" });
   };
-  const follow = (e) => { // keep the dragged card under the pointer, wherever it now sits in the layout
+  const follow = (e) => {
     const c = drag.card; c.style.transform = "";
     const r = c.getBoundingClientRect();
     c.style.transform = `translate(${(e.clientX - drag.dx - r.left) / zoom}px, ${(e.clientY - drag.dy - r.top) / zoom}px)`;
@@ -2468,11 +2328,8 @@ document.addEventListener("keydown", (e) => {
   const step = () => {
     frame = 0;
     const e = lastMove; if (!drag || !e) return;
-    // near the top or bottom of the window the page scrolls along, so you can drag to a card out of sight
     const edge = 70, v = e.clientY < edge ? -(edge - e.clientY) : e.clientY > innerHeight - edge ? e.clientY - (innerHeight - edge) : 0;
     if (v) { window.scrollBy(0, v / 3); frame = requestAnimationFrame(step); }
-    // the spot under the pointer, from where the cards sit in the layout (not where they are mid-slide), so a
-    // card that is still sliding out of the way never swaps straight back
     const b = drag.box.getBoundingClientRect(), px = (e.clientX - b.left) / zoom, py = (e.clientY - b.top) / zoom;
     const list = cardsIn(drag.box), from = list.indexOf(drag.card);
     const over = list.find((c) => c !== drag.card && px > c.offsetLeft && px < c.offsetLeft + c.offsetWidth && py > c.offsetTop && py < c.offsetTop + c.offsetHeight);
@@ -2487,7 +2344,7 @@ document.addEventListener("keydown", (e) => {
     const card = e.button === 0 && e.target.closest(".run-cards > .run-card");
     if (!card || drag || e.target.closest("button, a, summary, details, input")) return;
     if (card._snap) card._snap.cancel();
-    e.preventDefault(); // no text selection, and the page doesn't jump to show the whole card
+    e.preventDefault();
     const r = card.getBoundingClientRect();
     drag = { card, box: card.parentElement, id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, on: false };
   });
@@ -2496,20 +2353,19 @@ document.addEventListener("keydown", (e) => {
     if (!drag.on) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
       drag.on = true; drag.card.classList.add("dragging"); document.body.classList.add("drag-runs");
-      try { drag.card.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+      try { drag.card.setPointerCapture(e.pointerId); } catch { }
     }
     e.preventDefault();
     lastMove = e;
-    if (!frame) frame = requestAnimationFrame(step); // at most one update per screen refresh
+    if (!frame) frame = requestAnimationFrame(step);
   });
   const drop = (e) => {
     if (!drag || (e && e.pointerId !== drag.id)) return;
-    if (frame) { cancelAnimationFrame(frame); step(); } // the last move still counts
+    if (frame) { cancelAnimationFrame(frame); step(); }
     const { card, box, on } = drag; drag = null; lastMove = null;
     if (!on) return;
     justDragged = true; setTimeout(() => { justDragged = false; }, 0);
     document.body.classList.remove("drag-runs");
-    // snap into its spot: from where you let go to where it belongs
     const t = card.style.transform; card.style.transform = "";
     card._snap = card.animate([{ transform: t || "none" }, { transform: "none" }], { duration: 180, easing: "ease-out" });
     card._snap.onfinish = card._snap.oncancel = () => card.classList.remove("dragging");
@@ -2519,19 +2375,15 @@ document.addEventListener("keydown", (e) => {
   };
   document.addEventListener("pointerup", drop);
   document.addEventListener("pointercancel", drop);
-  // the click that ends a drag doesn't open the run
   document.addEventListener("click", (e) => { if (justDragged && e.target.closest(".run-card")) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 })();
 
-// ---- runs and characters: every card on both pages gets the same height, the height the fullest card needs
-// (on either page), so the two pages look the same and nothing has to scroll inside a card.
 function syncCardHeight() {
   const view = document.body.dataset.view;
   if (view !== "runs" && view !== "characters") return;
   const root = document.documentElement;
   root.style.setProperty("--card-h", "0px");
   const shown = [...document.querySelectorAll(".run-cards > .ch-card, .ch-grid > .ch-card")];
-  // the cards of the other page, drawn out of sight just to measure them
   let other = "";
   try {
     if (view === "runs" && typeof chCard === "function") other = chKeys().filter((k) => k !== "m" || chHasProgress(chData("m") || {})).map(chCard).join("");

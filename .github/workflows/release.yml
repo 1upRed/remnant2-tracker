@@ -67,6 +67,5 @@ jobs:
         run: |
           v="${{ steps.v.outputs.version }}"
           node scripts/release-notes.js "$v" > notes.md
-          cp "dist/RunCompass-Setup-$v.exe" dist/RunCompass-Setup.exe
-          gh release create "v$v" "dist/RunCompass-Setup-$v.exe" dist/RunCompass-Setup.exe --draft --target "$GITHUB_SHA" --title "Run Compass $v" --notes-file notes.md
+          gh release create "v$v" "dist/RunCompass-Setup-$v.exe" --draft --target "$GITHUB_SHA" --title "Run Compass $v" --notes-file notes.md
           echo "Draft release v$v made. Open the Releases page, try the installer, then click Publish release."

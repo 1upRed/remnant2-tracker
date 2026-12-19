@@ -67,7 +67,7 @@ All worlds are included: Losomn, Yaesha, N'Erud, the Labyrinth and Root Earth, p
 
 ## Install (Windows)
 
-1. Download **[RunCompass-Setup.exe](https://github.com/1upRed/remnant2-tracker/releases/latest/download/RunCompass-Setup.exe)** and open it.
+1. Go to the **[latest release](https://github.com/1upRed/remnant2-tracker/releases/latest)**, download **RunCompass-Setup-*version*.exe** under Assets, and open it.
 2. Windows may say "Windows protected your PC", because the app isn't signed. Click **More info → Run anyway**.
 
 That's it: Run Compass opens in its own window, and you get a shortcut on your desktop. When there's a new version, the app tells you. Press **Alt** in the app for the menu.

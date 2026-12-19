@@ -198,7 +198,7 @@ function progressHelp() {
           <p><b>Use it when</b> you've been playing and want Run Compass to know what you have.</p>
           <p><b>Fills in</b> your current run, its dungeons and events, and every item you own.</p>
           <p><b>What's here now</b> stays; it only adds to it.</p>
-          <p class="dim">${d ? "Run Compass finds it by itself" : "You find it in"} <code>Saved Games\\Remnant2\\Steam\\…</code></p>
+          <p class="dim">${d ? "Run Compass finds it by itself" : "You find it in"} <code>Saved Games\\Remnant2</code>, or the Xbox app's own folder for Game Pass</p>
           <div class="row">${svButton("Read game save", "btn primary")}</div>
         </div>
         <div class="which-card">

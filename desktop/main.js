@@ -4,6 +4,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { REPO, updateFrom, isProgress, tagFromUrl, releaseFromSite } = require("./lib");
+const { findSave, xboxStores, xboxSaveStores } = require("./saves");
 
 const SMOKE = process.argv.includes("--smoke-test");
 const PKG = require("../package.json");
@@ -128,27 +129,28 @@ function savedGames() {
   } catch { }
   return saveBases;
 }
-function findSaveDir() {
-  const subs = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => path.join(d, x.name)); } catch { return []; } };
-  const bases = savedGames().map((d) => path.join(d, "Remnant2"));
-  const first = bases.flatMap(subs);
-  const when = (d) => { try { return fs.statSync(path.join(d, "profile.sav")).mtimeMs; } catch { return 0; } };
-  return [...bases, ...first, ...first.flatMap(subs)].map((d) => [when(d), d]).filter((x) => x[0]).sort((a, b) => b[0] - a[0]).map((x) => x[1])[0] || null;
+let stores = null;
+function gamePassStores(fresh) {
+  if (stores && !fresh) return stores;
+  const local = process.env.LOCALAPPDATA || path.join(app.getPath("home"), "AppData", "Local");
+  const drives = process.platform === "win32" ? "CDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((l) => `${l}:\\`).filter((d) => fs.existsSync(path.join(d, "XboxGames"))) : [];
+  stores = [...new Set([...xboxStores([path.join(local, "Packages")]), ...xboxSaveStores(drives)])];
+  return stores;
 }
+const currentSave = (fresh) => findSave(savedGames().map((d) => path.join(d, "Remnant2")), gamePassStores(fresh));
 ipcMain.handle("read-save", () => {
-  const dir = findSaveDir();
-  if (!dir) return null;
-  const files = fs.readdirSync(dir).filter((f) => /^(profile|save_\d+)\.sav$/i.test(f)).map((name) => {
-    const p = path.join(dir, name);
-    return { name, mtime: fs.statSync(p).mtimeMs, data: new Uint8Array(fs.readFileSync(p)) };
-  });
-  return { dir, files };
+  const s = currentSave(false) || currentSave(true);
+  if (!s) return null;
+  const files = s.files.map((f) => ({ name: f.name, mtime: fs.statSync(f.path).mtimeMs, data: new Uint8Array(fs.readFileSync(f.path)) }));
+  return { dir: s.dir, kind: s.kind, files };
 });
 
 function saveState() {
-  const dir = findSaveDir();
-  if (!dir) return "";
-  try { return fs.readdirSync(dir).filter((f) => /^(profile|save_\d+)\.sav$/i.test(f)).map((f) => { const s = fs.statSync(path.join(dir, f)); return `${f}:${s.mtimeMs}:${s.size}`; }).join("|"); } catch { return null; }
+  try {
+    const s = currentSave(false);
+    if (!s) return "";
+    return s.files.map((f) => { const st = fs.statSync(f.path); return `${f.name}:${st.mtimeMs}:${st.size}`; }).join("|");
+  } catch { return null; }
 }
 let watching = false;
 ipcMain.on("watch-save", () => {

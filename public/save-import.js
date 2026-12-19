@@ -17,6 +17,45 @@ function svPickFiles() {
     inp.click();
   });
 }
+function svPickFolder() {
+  return new Promise((resolve, reject) => {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.webkitdirectory = true;
+    inp.oncancel = () => resolve(null);
+    inp.onchange = () => svFromFolder([...inp.files]).then(resolve, reject);
+    inp.click();
+  });
+}
+async function svFromFolder(list) {
+  const rel = (f) => (f.webkitRelativePath || f.name).replace(/\\/g, "/").toLowerCase();
+  const byPath = new Map(list.map((f) => [rel(f), f]));
+  const read = async (f) => ({ name: f.name.toLowerCase(), mtime: f.lastModified, data: new Uint8Array(await f.arrayBuffer()) });
+  const loose = list.filter((f) => /^(profile|save_\d+)\.sav$/i.test(f.name));
+  const stores = [];
+  for (const f of list.filter((x) => x.name.toLowerCase() === "containers.index")) {
+    try {
+      const idx = WGS.index(new Uint8Array(await f.arrayBuffer()));
+      if (WGS.isGame(idx.pkg)) stores.push({ base: rel(f).replace(/containers\.index$/, ""), idx });
+    } catch { }
+  }
+  if (!stores.length) {
+    const dirOf = (f) => rel(f).replace(/[^/]*$/, ""), prof = loose.filter((f) => /^profile\.sav$/i.test(f.name)).sort((a, b) => b.lastModified - a.lastModified)[0];
+    if (!prof) throw new Error("There's no Remnant 2 save in that folder. For Steam or Epic, pick the folder with profile.sav in it. For Game Pass, pick the folder with the long name inside wgs.");
+    return Promise.all(loose.filter((f) => dirOf(f) === dirOf(prof)).map(read));
+  }
+  const store = stores.sort((a, b) => b.idx.mtime - a.idx.mtime)[0], out = [];
+  for (const c of store.idx.containers) {
+    const name = WGS.fileName(c);
+    if (!name || out.some((f) => f.name === name)) continue;
+    const folder = store.base + c.folder.toLowerCase() + "/", cf = byPath.get(`${folder}container.${c.num}`);
+    if (!cf) continue;
+    const blob = WGS.pickBlob(WGS.container(new Uint8Array(await cf.arrayBuffer())));
+    const f = blob && (byPath.get(folder + blob.file.toLowerCase()) || byPath.get(folder + blob.cloud.toLowerCase()));
+    if (f) out.push({ ...(await read(f)), name });
+  }
+  if (!out.length) throw new Error("Found the Game Pass save, but couldn't find the files in it.");
+  return out;
+}
 const svFile = (name) => SV.files.find((f) => f.name.toLowerCase() === name);
 
 const svCache = new Map();
@@ -53,7 +92,7 @@ async function svOpen(pick, fix = false) {
   if (SV.busy) { if (!SV.live) return; while (SV.busy) await new Promise((r) => setTimeout(r, 100)); }
   SV.busy = true;
   try {
-    const files = pick ? await svPickFiles() : await svFindFiles();
+    const files = pick === "folder" ? await svPickFolder() : pick ? await svPickFiles() : await svFindFiles();
     if (!files) { if (!pick) svHelp(); return; }
     await svLoad(files);
     if (P.char === "m" || !chFromGame(P.char) || (!fix && /^#\/characters/.test(location.hash))) { closeModal(); location.hash = "#/characters"; render(); return; }
@@ -176,11 +215,15 @@ function svHelp(problem) {
   openModal(`<h2>Read your Remnant 2 game save</h2>
     ${problem ? `<div class="choice"><h3>That didn't work</h3><p>${esc(problem)}</p></div>` : app ? `<p>Run Compass couldn't find your game save by itself, so please point it out.</p>` : ""}
     <p>Run Compass fills in your current run and ticks off what you own. It only reads the files; your save is never changed, and nothing leaves your PC.</p>
+    <h3>Steam or Epic Games</h3>
     <ol><li>Click <b>Choose save files…</b></li>
-      <li>Paste this in the address bar of the window that opens, and press Enter:<br><code>%USERPROFILE%\\Saved Games\\Remnant2\\Steam</code></li>
-      <li>Open the folder with the number, and select <b>profile.sav</b> and <b>every save_….sav</b> (hold Ctrl).</li></ol>
-    <p class="dim">Game Pass saves work differently and can't be read yet.</p>
-    <div class="modal-actions"><span class="spacer"></span><button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-act="sv-pick">Choose save files…</button></div>`);
+      <li>Paste this in the address bar of the window that opens, and press Enter:<br><code>%USERPROFILE%\\Saved Games\\Remnant2</code></li>
+      <li>Open the <b>Steam</b> or <b>Epic</b> folder, then the folder with the number, and select <b>profile.sav</b> and <b>every save_….sav</b> (hold Ctrl).</li></ol>
+    <h3>Xbox app (Game Pass)</h3>
+    <ol><li>Click <b>Choose Game Pass folder…</b></li>
+      <li>Paste this in the address bar, and press Enter:<br><code>%LOCALAPPDATA%\\Packages\\PerfectWorldEntertainment.GFREMP2_jrajkyc4tsa6w\\SystemAppData\\wgs</code></li>
+      <li>Select the folder with the long name and confirm. If your browser asks whether to upload, say yes: it only means the page may read the files, nothing is sent anywhere.</li></ol>
+    <div class="modal-actions"><span class="spacer"></span><button class="btn ghost" data-close>Cancel</button><button class="btn" data-act="sv-pick-folder">Choose Game Pass folder…</button><button class="btn primary" data-act="sv-pick">Choose save files…</button></div>`);
 }
 
 function svModeHtml(mode) {
@@ -216,7 +259,7 @@ function svModal() {
         <div class="sv-names">${plan.extra.map((i) => `<span class="chip">${esc(i.name)}</span>`).join("")}</div></details>` : ""}
       ${plan.used.length ? `<p class="dim sv-small">Used up, so they'll be unticked and you can get them again: ${plan.used.map((i) => esc(i.name)).join(", ")}.</p>` : ""}
     </section>
-    <div class="modal-actions"><button class="btn ghost" data-act="sv-pick">Other save files…</button><span class="spacer"></span><button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-act="sv-apply" ${o.items || o.campaign || o.adventure ? "" : "disabled"}>Fill it in</button></div></div>`);
+    <div class="modal-actions"><button class="btn ghost" data-act="sv-other">Other save files…</button><span class="spacer"></span><button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-act="sv-apply" ${o.items || o.campaign || o.adventure ? "" : "disabled"}>Fill it in</button></div></div>`);
 }
 
 function svApplyMode(mode, live = false) {
@@ -555,6 +598,8 @@ document.addEventListener("click", (e) => {
   if (act === "sv-open") svOpen(false);
   else if (act === "sv-fix") svOpen(false, true);
   else if (act === "sv-pick") svOpen(true);
+  else if (act === "sv-pick-folder") svOpen("folder");
+  else if (act === "sv-other") svHelp();
   else if (act === "sv-fade-try") svFadeTry();
   else if (act === "sv-reveal-world") svRevealWorld(getRun(el.dataset.id), el.dataset.loc);
   else if (act === "sv-reveal-all") svReveal(getRun(el.dataset.id));

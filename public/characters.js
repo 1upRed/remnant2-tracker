@@ -220,7 +220,7 @@ document.addEventListener("click", (e) => {
   const { act, id } = el.dataset;
   if (act === "ch-use") chUse(id, { run: el.dataset.run || null, keep: el.dataset.keep ? el.dataset.keep === "yes" : undefined });
   else if (act === "ch-read") { delete P.settings.fresh; render(); }
-  else if (act === "ch-files") svOpen(true);
+  else if (act === "ch-files") svHelp();
   else if (act === "ch-style") chStyleModal(id);
   else if (act === "ch-restart") chRestart(id);
   else if (act === "ch-remove") chRemove(id);

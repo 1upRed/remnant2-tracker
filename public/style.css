@@ -1512,3 +1512,4 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .pb-ring-link.pb-hl { color: var(--gold); border-color: var(--gold); }
 .pb-keep b.pb-do { color: var(--green); } .pb-keep b.pb-wait { color: var(--gold); }
 .pb-keep li > p.dim { margin: 0; }
+.modal code { overflow-wrap: anywhere; }

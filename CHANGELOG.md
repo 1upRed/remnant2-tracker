@@ -1,5 +1,34 @@
 # What's new
 
+## 1.6.3
+
+### Added
+
+- **Game Pass and Epic Games:** Run Compass now reads saves from the Xbox app (Game Pass) and Epic Games, not just Steam. The Windows app finds them by itself, and the browser version has a **Choose Game Pass folder…** button.
+- **Hunt check:** run cards show how many hunted items each run can still give. Pick a focus item and it tells you to keep the roll or reroll. After a reroll it checks the new roll as soon as you load in, with a reroll counter.
+- **Hunt page:** it checks your current campaign in game and marks the storylines it has.
+- **Blood Moon:** shows when one is up, with a pill on Blood Moon items, or the chance of one.
+- **Anguish:** a step-by-step Dranception page. Each stop says what to roll, where to go, where the Dran is, and whether your campaign has it.
+- **Prism:** fragments in your relic get a clear "feed it" or "keep it for now", plus a suggestion for what to put in their place. The suggestions are marked ⇄ in the wheel.
+
+### Changed
+
+- **Characters per store:** characters from different stores (Steam, Epic Games, Game Pass) stay separate. Each card shows its store when you have more than one.
+- **Installers:** the version is in the file name.
+- **Wiki:** when wiki.gg can't be reached, it shows the copy saved earlier.
+- **Save read:** used-up items, and items ticked here but not in your game, are unticked when the save is read.
+- **Prism Look ahead:** it shows what comes next as the prism is now, and what changes if you feed first.
+
+### Fixed
+
+- The "Fix these…" button did nothing.
+- The Profane Soul Stone showed as a difference after you'd used it for the Profane Heart.
+
+### Known issues
+
+- **Game Pass and Epic Games:** neither has been tested with a real save yet, as I only have the Steam version to test on. If anything is off, please [make a bug report](https://github.com/1upRed/remnant2-tracker/issues/new/choose).
+- **Dranception:** not tested yet whether the N'Erud stop works from an Adventure. Guides also disagree on where the Dran stands in the Tormented Asylum.
+
 ## 1.6.2
 
 ### Added

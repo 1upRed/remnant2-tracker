@@ -1,6 +1,6 @@
 {
   "name": "remnant2-run-compass",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "A Remnant 2 companion that reads your game save (Steam, Epic Games or Game Pass) and shows what's in your run: every item with a guide, puzzle answers, choices that lock rewards, loadouts and prism plans.",
   "main": "server.js",
   "scripts": {

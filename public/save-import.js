@@ -6,7 +6,9 @@ const WORLD_DROPS = new Set(SAVE_MAP.worldDrops);
 async function svFindFiles() {
   if (!(window.runCompass && window.runCompass.readSave)) return null;
   const r = await window.runCompass.readSave().catch(() => null);
-  return r && r.files && r.files.length ? r.files : null;
+  if (!(r && r.files && r.files.length)) return null;
+  r.files.kind = r.kind;
+  return r.files;
 }
 function svPickFiles() {
   return new Promise((resolve) => {
@@ -41,7 +43,9 @@ async function svFromFolder(list) {
   if (!stores.length) {
     const dirOf = (f) => rel(f).replace(/[^/]*$/, ""), prof = loose.filter((f) => /^profile\.sav$/i.test(f.name)).sort((a, b) => b.lastModified - a.lastModified)[0];
     if (!prof) throw new Error("There's no Remnant 2 save in that folder. For Steam or Epic, pick the folder with profile.sav in it. For Game Pass, pick the folder with the long name inside wgs.");
-    return Promise.all(loose.filter((f) => dirOf(f) === dirOf(prof)).map(read));
+    const got = await Promise.all(loose.filter((f) => dirOf(f) === dirOf(prof)).map(read));
+    got.kind = /(^|\/)(epic|eos)\//.test(dirOf(prof)) ? "epic" : /(^|\/)steam\//.test(dirOf(prof)) ? "steam" : "";
+    return got;
   }
   const store = stores.sort((a, b) => b.idx.mtime - a.idx.mtime)[0], out = [];
   for (const c of store.idx.containers) {
@@ -54,6 +58,7 @@ async function svFromFolder(list) {
     if (f) out.push({ ...(await read(f)), name });
   }
   if (!out.length) throw new Error("Found the Game Pass save, but couldn't find the files in it.");
+  out.kind = "xbox";
   return out;
 }
 const svFile = (name) => SV.files.find((f) => f.name.toLowerCase() === name);
@@ -61,6 +66,8 @@ const svFile = (name) => SV.files.find((f) => f.name.toLowerCase() === name);
 const svCache = new Map();
 async function svLoad(files) {
   SV.files = files;
+  SV.store = files.kind || null;
+  if (SV.store) { P.settings.homeStore = P.settings.homeStore || SV.store; P.settings.stores = { ...P.settings.stores, [SV.store]: 1 }; }
   if (files.some((f) => /\.json$/i.test(f.name))) throw new Error("That's a progress.json, Run Compass's own file. Use “Import progress.json” for that one. Here you need the game's .sav files.");
   const prof = svFile("profile.sav");
   if (!prof) throw new Error("profile.sav isn't among these files. Pick profile.sav together with the save_0.sav, save_1.sav… files.");
@@ -442,7 +449,7 @@ function svDiffs() {
 }
 function svNowHtml(run, full) {
   if (!svFollowing() || !SV.profile) return svLastHtml(run);
-  const gkey = "s" + SV.profile.active;
+  const gkey = chKey(SV.profile.active);
   if (svGame && !svInWorld()) return run ? "" : `<div class="sv-now-head"><span class="sv-now-badge">Main menu</span><div class="sv-now-main"><b>Load a character in Remnant 2</b><span class="dim">Its run opens here by itself</span></div>${svLastButton()}</div>`;
   if (!chIsGame(P.char)) return svInWorld() && !run ? `<div class="sv-now-head"><span class="sv-now-badge">Now in game</span><div class="sv-now-main"><b>${esc(chInfo(gkey).name)}</b><span class="dim">You're looking at ${esc(chInfo(P.char).name)}</span></div><button class="btn small" data-act="ch-use" data-id="${gkey}">Show ${esc(chInfo(gkey).name)}</button></div>` : svLastHtml(run);
   if (!svSeen) return svLastHtml(run);
@@ -641,7 +648,7 @@ async function svLive(tries = 0) {
     if (!files) throw new Error("no save files");
     const broken = await svLoad(files);
     if (!svFollowing()) return;
-    const slot = SV.profile.active, key = "s" + slot;
+    const slot = SV.profile.active, key = chKey(slot);
     if (broken.includes(slot)) throw new Error("the game is still saving");
     if (!svInWorld()) { }
     else if (P.char === "m" && chHasProgress(P) && chFromGame(key)) {
@@ -836,7 +843,7 @@ function svNowRun() {
 }
 async function svGoNow() {
   if (!svFollowing()) return;
-  if (SV.profile && !chIsGame(P.char)) { await chUse("s" + SV.profile.active, { quiet: true }); await svLive(); }
+  if (SV.profile && !chIsGame(P.char)) { await chUse(chKey(SV.profile.active), { quiet: true }); await svLive(); }
   const run = svSeen && svNowRun();
   if (!run) { location.hash = "#/runs"; return; }
   const mode = svMode(), at = svHere(svSeen.world[mode], mode), l = at && at.world >= 0 && svPlace(run.world, at.place);

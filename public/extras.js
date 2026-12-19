@@ -11,12 +11,12 @@ function xtFromSave(profile) {
   xtCheckRolls(profile);
   const before = JSON.stringify([P.goals, P.prisms, P.awards, P.reward]);
   const reward = {};
-  for (const c of profile.characters) reward["s" + c.slot] = [...Object.values(XT.challenges).flat().map(([id]) => id), ...BS.bosses.map((b) => b.done).filter(Boolean)].filter((id) => c.goals[id]);
+  for (const c of profile.characters) reward[chKey(c.slot)] = [...Object.values(XT.challenges).flat().map(([id]) => id), ...BS.bosses.map((b) => b.done).filter(Boolean)].filter((id) => c.goals[id]);
   P.awards = profile.awards; P.reward = reward;
   const goals = { ...P.goals }, prisms = { ...P.prisms };
   for (const c of profile.characters) {
     for (const a of XT.achievements) if (c.goals[a.id]) goals[a.id] = Math.max(goals[a.id] || 0, c.goals[a.id]);
-    const key = "s" + c.slot;
+    const key = chKey(c.slot);
     prisms[key] = { hand: (prisms[key] || {}).hand || {}, list: c.prisms, materials: c.materials, fragments: c.fragments, worn: c.worn };
   }
   P.goals = goals; P.prisms = prisms;
@@ -248,7 +248,7 @@ function xtPrisms() {
 }
 function xtCheckRolls(profile) {
   for (const c of profile.characters) for (const now of c.prisms) {
-    const was = (((P.prisms || {})["s" + c.slot] || {}).list || []).find((x) => x.id === now.id);
+    const was = (((P.prisms || {})[chKey(c.slot)] || {}).list || []).find((x) => x.id === now.id);
     if (!was || was.seed === undefined || was.seed === now.seed || !now.parts.length) continue;
     let seed = was.seed >>> 0, ok = false;
     let n = 0;

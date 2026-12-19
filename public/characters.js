@@ -1,7 +1,12 @@
 "use strict";
 const CH_COLORS = ["#e0a63c", "#5fa8d3", "#7fc97f", "#c18be8", "#ef7d6c", "#4fc3b5", "#e88bb5", "#b9b4a7"];
 const CH_FIELDS = { owned: () => ({}), wanted: () => ({}), runs: () => [], campaigns: () => ({}), activeRun: () => null, prismGoals: () => [], prismGoal: () => null, loadouts: () => [], loSet: () => ({}), bossLoads: () => ({}), bag: () => null, ownedAt: () => ({}) };
-const chSlot = (key) => (key === "m" ? -1 : +key.slice(1));
+const chSlot = (key) => (key === "m" ? -1 : parseInt(key.slice(1), 10));
+const CH_STORES = { steam: "Steam", epic: "Epic Games", xbox: "Game Pass" };
+const chStore = (key) => (key.includes("@") ? key.split("@")[1] : P.settings.homeStore || "");
+const svStoreNow = () => SV.store || P.settings.homeStore || "";
+const chKey = (slot) => `s${slot}${SV.store && P.settings.homeStore && SV.store !== P.settings.homeStore ? `@${SV.store}` : ""}`;
+const chManyStores = () => Object.keys(P.settings.stores || {}).length > 1;
 const chUi = { type: "weapon", only: true, compare: false, loading: false, problem: "" };
 
 function chMigrate() {
@@ -27,8 +32,8 @@ function chSwap(key) {
   P.char = key;
 }
 
-const chFromGame = (key) => (SV.profile ? SV.profile.characters.find((c) => c.slot === chSlot(key)) : null);
-const chIsGame = (key) => !!SV.profile && key === "s" + SV.profile.active;
+const chFromGame = (key) => (SV.profile && key !== "m" && chStore(key) === svStoreNow() ? SV.profile.characters.find((c) => c.slot === chSlot(key)) : null);
+const chIsGame = (key) => !!SV.profile && key === chKey(SV.profile.active);
 function chInfo(key) {
   const g = chFromGame(key), m = P.chars[key] || {}, w = SV.worlds.get(chSlot(key));
   const i = g ? { archetypes: g.archetypes, hardcore: g.hardcore, traitRank: g.traitRank, time: w && w.timePlayed, saved: w && w.mtime } : m.info || { archetypes: [] };
@@ -49,7 +54,7 @@ function chOwned(key) {
 }
 function chKeys() {
   const keys = new Set(Object.keys(P.chars));
-  if (SV.profile) for (const c of SV.profile.characters) keys.add("s" + c.slot);
+  if (SV.profile) for (const c of SV.profile.characters) keys.add(chKey(c.slot));
   if (keys.has("m") && P.char !== "m" && !chHasProgress(chData("m") || {})) keys.delete("m");
   if (P.char === "m" && keys.size > 1 && !chHasProgress(P)) keys.delete("m");
   return [...keys].sort((a, b) => chSlot(a) - chSlot(b));
@@ -158,7 +163,7 @@ function chCard(key) {
   const i = chInfo(key), shown = key === P.char, mine = !!P.chars[key], g = chFromGame(key);
   const vis = visibleItems(), own = chOwned(key), n = vis.filter((x) => own.has(x.id)).length;
   const hours = i.time ? (i.time >= 3600 ? `${Math.round(i.time / 3600)} h played` : `${Math.max(1, Math.round(i.time / 60))} min played`) : "";
-  const bits = [i.hardcore && P.chars[key] && P.chars[key].name ? "Hardcore" : "", i.traitRank ? `Trait rank ${i.traitRank}` : "", hours].filter(Boolean);
+  const bits = [key !== "m" && chManyStores() ? CH_STORES[chStore(key)] || "" : "", i.hardcore && P.chars[key] && P.chars[key].name ? "Hardcore" : "", i.traitRank ? `Trait rank ${i.traitRank}` : "", hours].filter(Boolean);
   return `<article class="ch-card ${shown ? "shown" : ""}" style="--ch:${i.color}">
     <header>${chEmblem(key, "lg")}<div class="ch-title"><h2>${esc(i.name)}</h2>
         <div class="dim">${P.chars[key] && P.chars[key].name && i.archetypes.length ? esc(i.archetypes.join(" / ")) + " · " : ""}${bits.join(" · ") || (key === "m" ? "Not linked to a game character" : "")}</div></div>

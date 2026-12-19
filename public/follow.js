@@ -1,7 +1,7 @@
 "use strict";
 const flShown = new Set();
 function flNow() {
-  const live = svSeen && P.char === "s" + svSeen.link.slot ? svNowRun() : null, last = P.lastRun && P.lastRun.key === P.char ? P.lastRun : null;
+  const live = svSeen && P.char === chKey(svSeen.link.slot) ? svNowRun() : null, last = P.lastRun && P.lastRun.key === P.char ? P.lastRun : null;
   const run = live || (last && getRun(last.run)) || (P.activeRun && getRun(P.activeRun)) || null;
   if (!run) return { run: null, loc: "", town: false };
   const roll = live && svSeen.world[svMode()], at = roll && svHere(roll, svMode());
@@ -9,7 +9,7 @@ function flNow() {
   return { run, loc: svAtLoc(run) || (was && was.storylines.includes(run.storyline) ? was.id : ""), town: (at ? at.place : last && last.place) === "Ward 13" };
 }
 const flKey = () => { const n = flNow(); return `follow/${n.run ? n.run.id : ""}/${n.loc}`; };
-const flAgo = () => (svLast && svSeen && P.char === "s" + svSeen.link.slot ? `game saved ${svAgo(svLast)}` : "");
+const flAgo = () => (svLast && svSeen && P.char === chKey(svSeen.link.slot) ? `game saved ${svAgo(svLast)}` : "");
 
 function flView() {
   const { run, loc, town } = flNow();

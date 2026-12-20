@@ -1542,13 +1542,47 @@ body.overlay.adjust #ovHint { display: block; }
 .ov-puz, .ov-behind, .ov-note { font-size: 13px; color: var(--muted); margin: 0; }
 .ov-behind { color: #ef9a6c; }
 .ov-behind b { color: inherit; }
-.ov-menu { position: fixed; z-index: 60; width: 340px; max-height: calc(100vh - 80px); overflow: auto; padding: 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
-.ov-menu-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.ov-menu-sect { display: flex; flex-direction: column; gap: 6px; }
-.ov-menu-sect .seg { align-self: flex-start; }
-.ov-check { display: flex; align-items: center; gap: 8px; }
-.ov-check select { margin-left: auto; }
-.ov-menu-note { margin: 0; font-size: 12px; }
+.ov-menu { position: fixed; z-index: 60; width: 360px; max-height: calc(100vh - 80px); overflow: auto; padding: 14px 12px 12px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px; background: rgba(30, 30, 32, .86); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 20px 50px rgba(0, 0, 0, .55); font: 14px/1.35 -apple-system, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #f2f2f7; scrollbar-width: thin; }
+.ov-menu .ios-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 6px 10px; }
+.ov-menu .ios-top b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.ov-menu .ios-top small { color: #98989f; font-size: 13px; }
+.ov-menu .ios-title { margin: 14px 12px 6px; color: #98989f; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.ov-menu .ios-group { border-radius: 12px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.ov-menu .ios-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; position: relative; }
+.ov-menu .ios-row + .ios-row::before { content: ""; position: absolute; left: 12px; right: 0; top: 0; border-top: 1px solid rgba(255, 255, 255, .09); }
+.ov-menu .ios-row > span small { display: block; color: #98989f; font-size: 12px; }
+.ov-menu .ios-row.ios-full { justify-content: stretch; }
+.ov-menu .ios-row.ios-full .ios-seg { flex: 1; }
+.ov-menu .ios-btn { cursor: pointer; }
+.ov-menu .ios-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .05); }
+.ov-menu .ios-btn em { color: #6e6e73; font-style: normal; font-size: 20px; }
+.ov-menu .ios-btn:disabled { opacity: .4; cursor: default; }
+.ov-menu .ios-foot { margin: 12px 8px 2px; color: #98989f; font-size: 12px; }
+.ov-menu .ios-foot b { color: #f2f2f7; font-weight: 600; }
+.ios-switch { appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: rgba(120, 120, 128, .36); cursor: pointer; transition: background .2s; }
+.ios-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .3); transition: transform .2s; }
+.ios-switch:checked { background: #34c759; }
+.ios-switch:checked::before { transform: translateX(18px); }
+.ios-switch:disabled { opacity: .4; cursor: default; }
+.ios-switch.big { width: 51px; height: 31px; border-radius: 16px; }
+.ios-switch.big::before { width: 27px; height: 27px; }
+.ios-switch.big:checked::before { transform: translateX(20px); }
+.ios-seg { display: flex; padding: 2px; border-radius: 9px; background: rgba(118, 118, 128, .24); }
+.ios-seg button { flex: 1; min-width: 34px; padding: 5px 8px; border: 0; border-radius: 7px; background: none; color: #f2f2f7; font: 500 13px/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.ios-seg button.on { background: #636366; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.ios-corners { display: flex; gap: 6px; }
+.ios-corners button { position: relative; width: 30px; height: 22px; padding: 0; border: 1.5px solid #8e8e93; border-radius: 5px; background: none; cursor: pointer; }
+.ios-corners button:hover:not(:disabled) { border-color: #f2f2f7; }
+.ios-corners button:disabled { opacity: .4; cursor: default; }
+.ios-corners i { position: absolute; width: 9px; height: 6px; border-radius: 2px; background: #0a84ff; }
+.ios-corners .c-top-left { top: 2px; left: 2px; } .ios-corners .c-top-right { top: 2px; right: 2px; }
+.ios-corners .c-bottom-left { bottom: 2px; left: 2px; } .ios-corners .c-bottom-right { bottom: 2px; right: 2px; }
+.ov-menu .ios-row.ios-slide, .ov-menu .ios-row.ios-stack { flex-direction: column; align-items: stretch; gap: 6px; }
+.ov-menu .ios-slide > span { display: flex; justify-content: space-between; }
+.ios-slide b { color: #98989f; font-weight: 500; }
+.ios-range { appearance: none; width: 100%; height: 4px; margin: 6px 0 4px; border-radius: 2px; background: rgba(120, 120, 128, .4); cursor: pointer; }
+.ios-range::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.ov-run { margin: -4px 0 0; color: var(--gold); font-size: 12px; letter-spacing: .04em; }
 .ov-puz b { display: block; color: var(--text); }
 .ov-puz ol { margin: 4px 0 0; padding-left: 18px; color: var(--text); }
 .ov-puz .peg-grids { margin-top: 6px; }

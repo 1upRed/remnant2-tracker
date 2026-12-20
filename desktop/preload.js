@@ -17,5 +17,6 @@ contextBridge.exposeInMainWorld("runCompass", {
   overlayState: () => ipcRenderer.invoke("overlay-state"),
   overlayOpacity: (v) => ipcRenderer.invoke("overlay-opacity", v),
   overlayShow: (data) => ipcRenderer.send("overlay-show", data),
+  overlayCorner: (corner) => ipcRenderer.invoke("overlay-corner", corner),
   onOverlayState: (cb) => { ipcRenderer.on("overlay-state", (e, st) => cb(st)); },
 });

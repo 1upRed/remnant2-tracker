@@ -31,6 +31,7 @@ function flView(overlay = false) {
   const can = its.filter((it) => (st.get(it.id).st === "available" && toGet(run, it, st.get(it.id))) || dropAt(it)).map((it) => ({ it, loc: placeOf(it) })).filter((x) => x.loc);
   const wait = its.filter((it) => st.get(it.id).st === "blocked" && !dropAt(it) && toGet(run, it, st.get(it.id))).map((it) => ({ it, loc: placeOf(it), missing: st.get(it.id).missing }));
   const all = svSplit(run, can), waitHere = loc ? wait.filter((x) => svInside(x.loc, loc)) : [];
+  if (loc && !svAtLoc(run)) for (const k of ["behind", "ahead"]) { all.here.push(...all[k].filter((x) => svInside(x.loc, loc))); all[k] = all[k].filter((x) => !svInside(x.loc, loc)); }
 
   const choices = loc ? openChoices(ctx).filter((c) => c.locs.some((x) => svInside(x, loc))).map((c) => ({ c, counts: choiceNeeds(c, ctx) })).filter((x) => x.counts.some((y) => y.need.length)) : [];
   const choice = ({ c, counts }) => {
@@ -94,15 +95,15 @@ document.addEventListener("click", (e) => {
 document.addEventListener("fullscreenchange", () => { const b = document.querySelector("[data-act=fl-full]"); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && /^#\/follow/.test(location.hash) && $("#modal").hidden && !svFading && !document.fullscreenElement) flClose(); });
 
-const OV_ALL = { items: 99, choices: true, puzzles: true, steps: true, behind: true, ahead: true, carry: true, moon: true, hunt: true, saved: true };
 const OV_PRESETS = {
-  compact: { items: 3, choices: true, puzzles: true, steps: false, behind: false, ahead: false, carry: false, moon: false, hunt: false, saved: false },
-  normal: { items: 6, choices: true, puzzles: true, steps: true, behind: true, ahead: false, carry: false, moon: true, hunt: true, saved: false },
-  everything: OV_ALL,
+  compact: { items: 3, run: false, choices: true, puzzles: true, steps: false, behind: false, ahead: false, carry: false, moon: false, hunt: false, saved: false },
+  normal: { items: 6, run: true, choices: true, puzzles: true, steps: true, behind: true, ahead: false, carry: false, moon: true, hunt: true, saved: false },
+  everything: { items: 99, run: true, choices: true, puzzles: true, steps: true, behind: true, ahead: true, carry: true, moon: true, hunt: true, saved: true },
 };
-const OV_SHOW = [["choices", "Choices you can't undo"], ["puzzles", "Puzzles here"], ["steps", "Puzzle answers"], ["behind", "Left behind"], ["ahead", "Further on"], ["carry", "Keys and quest items you carry"], ["moon", "Blood Moon"], ["hunt", "Your hunt list"], ["saved", "When the game last saved"]];
+const OV_SHOW = [["run", "World and storyline"], ["choices", "Choices you can't undo"], ["puzzles", "Puzzles here"], ["steps", "Puzzle answers"], ["behind", "Left behind"], ["ahead", "Further on"], ["carry", "Keys and quest items you carry"], ["moon", "Blood Moon"], ["hunt", "Your hunt list"], ["saved", "When the game last saved"]];
+const OV_ITEMS = [[0, "None"], [3, "3"], [6, "6"], [10, "10"], [99, "All"]];
 function ovOpt() {
-  const o = (P.settings.overlay = { opacity: P.settings.overlayOpacity || 0.85, size: 1, ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
+  const o = (P.settings.overlay = { opacity: P.settings.overlayOpacity || 0.85, size: 1, auto: false, ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
   delete P.settings.overlayOpacity;
   return o;
 }
@@ -124,7 +125,9 @@ function flOverlay({ run, l, town, all, waitHere, choices, puzzles, L }) {
   const places = (list, cls, icon) => [...new Set(list.map((x) => x.loc))].slice(0, 3).map((at) => `<div class="${cls}">${icon} <b>${esc(L(at).name)}</b> ${list.filter((x) => x.loc === at).map((x) => esc(x.it.name)).join(", ")}</div>`).join("");
   const puzzle = (z) => `<div class="ov-puz"><b>🧩 ${esc(z.title)}</b>${o.steps ? `<ol>${z.steps.map((x) => `<li>${lk(x)}</li>`).join("")}</ol>${(z.grids || []).length ? `<div class="peg-grids">${z.grids.map(pegGrid).join("")}</div>` : ""}` : ""}</div>`;
   const hunt = o.hunt && run.campaign ? huntLine(run.campaign) : "", carry = o.carry ? xtRun(run).trim() : "";
+  const story = storyOf(run).name;
   return `<div class="ov"><div class="ov-head"><span class="ov-dot ${svInWorld() ? "on" : ""}"></span><b>${esc(title)}</b><span>${esc(status)}</span></div>
+    ${o.run ? `<p class="ov-run">${esc(worldShort(run.world))}${story !== worldShort(run.world) ? ` · ${esc(story)}` : ""}</p>` : ""}
     ${o.saved && flAgo() ? `<p class="ov-note">${esc(flAgo())}</p>` : ""}
     ${o.moon ? bloodMoonLine(run) : ""}
     ${o.choices ? choices.map(choice).join("") : ""}
@@ -141,7 +144,7 @@ function ovPush(force = false) {
   if (!ovOn) return;
   let html;
   try { html = flView(true); } catch (err) { console.warn(err); return; }
-  const data = { html, root: document.documentElement.style.cssText, size: ovOpt().size };
+  const data = { html, root: document.documentElement.style.cssText, size: ovOpt().size, hide: ovOpt().auto && !svInWorld() };
   const key = JSON.stringify(data);
   if (!force && key === ovSent) return;
   ovSent = key;
@@ -149,15 +152,27 @@ function ovPush(force = false) {
 }
 function ovMenuHtml() {
   const o = ovOpt(), pre = ovPreset(o);
-  const box = ([k, t]) => `<label class="ov-check"><input type="checkbox" data-ov="${k}" ${o[k] ? "checked" : ""} ${k === "steps" && !o.puzzles ? "disabled" : ""}/> ${t}</label>`;
-  return `<div class="ov-menu-row"><button class="btn small ${ovOn ? "" : "primary"}" data-act="fl-overlay">${ovOn ? "Close the overlay" : "Show the overlay"}</button>
-      <button class="btn small ghost" data-act="fl-overlay-move" ${ovOn ? "" : "disabled"}>${ovAdj ? "Done moving" : "Move or resize"}</button></div>
-    <div class="ov-menu-sect"><span class="dim">How much it shows</span><div class="seg">${Object.keys(OV_PRESETS).map((k) => `<button class="${pre === k ? "on" : ""}" data-act="fl-ov-preset" data-id="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div></div>
-    <div class="ov-menu-sect"><label class="ov-check">Items to get here <select data-ov="items">${[[0, "None"], [3, "3"], [6, "6"], [10, "10"], [99, "All"]].map(([v, t]) => `<option value="${v}" ${o.items === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-      ${OV_SHOW.map(box).join("")}</div>
-    <div class="ov-menu-sect"><label class="set-slider"><span>See-through <b data-ov-val="opacity">${Math.round(o.opacity * 100)}%</b></span><input type="range" min="0.3" max="1" step="0.05" value="${o.opacity}" data-ov="opacity" /></label>
-      <label class="set-slider"><span>Text size <b data-ov-val="size">${Math.round(o.size * 100)}%</b></span><input type="range" min="0.7" max="1.6" step="0.05" value="${o.size}" data-ov="size" /></label></div>
-    <p class="dim ov-menu-note">The mouse goes through the overlay. Remnant 2 has to run in Borderless or Windowed mode for it to show.</p>`;
+  const sw = (k, t, sub = "", off = false) => `<label class="ios-row"><span>${t}${sub ? `<small>${sub}</small>` : ""}</span><input type="checkbox" class="ios-switch" data-ov="${k}" ${o[k] ? "checked" : ""} ${off ? "disabled" : ""}/></label>`;
+  const seg = (list, act, on) => `<div class="ios-seg">${list.map(([v, t]) => `<button class="${on === v ? "on" : ""}" data-act="${act}" data-id="${v}">${t}</button>`).join("")}</div>`;
+  const slider = (k, t, min, max, step) => `<div class="ios-row ios-slide"><span>${t}<b data-ov-val="${k}">${Math.round(o[k] * 100)}%</b></span><input type="range" class="ios-range" min="${min}" max="${max}" step="${step}" value="${o[k]}" data-ov="${k}" /></div>`;
+  const corner = (c, t) => `<button data-act="fl-ov-corner" data-id="${c}" title="${t}" ${ovOn ? "" : "disabled"}><i class="c-${c}"></i></button>`;
+  return `<div class="ios-top"><div><b>Overlay</b><small>${ovOn ? (ovAdj ? "Drag it, or drag its edges" : "On top of the game") : "Off"}</small></div>
+      <input type="checkbox" class="ios-switch big" data-act="fl-overlay" ${ovOn ? "checked" : ""} title="${ovOn ? "Close the overlay" : "Show the overlay"}"/></div>
+    <div class="ios-title">Place</div>
+    <div class="ios-group">
+      <div class="ios-row"><span>Corner</span><div class="ios-corners">${corner("top-left", "Top left")}${corner("top-right", "Top right")}${corner("bottom-left", "Bottom left")}${corner("bottom-right", "Bottom right")}</div></div>
+      <button class="ios-row ios-btn" data-act="fl-overlay-move" ${ovOn ? "" : "disabled"}><span>${ovAdj ? "Done moving" : "Move or resize by hand"}</span><em>›</em></button>
+      ${sw("auto", "Only while you're in a world", "Hides in the main menu and when the game is closed")}
+    </div>
+    <div class="ios-title">How much it shows</div>
+    <div class="ios-group">
+      <div class="ios-row ios-full">${seg(Object.keys(OV_PRESETS).map((k) => [k, k[0].toUpperCase() + k.slice(1)]), "fl-ov-preset", pre)}</div>
+      <div class="ios-row ios-stack"><span>Items to get here</span>${seg(OV_ITEMS, "fl-ov-items", o.items)}</div>
+      ${OV_SHOW.map(([k, t]) => sw(k, t, "", k === "steps" && !o.puzzles)).join("")}
+    </div>
+    <div class="ios-title">Look</div>
+    <div class="ios-group">${slider("opacity", "See-through", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
+    <p class="ios-foot">Your mouse goes straight through the overlay. <b>Ctrl + Shift + O</b> shows or closes it from inside the game. Remnant 2 has to run in Borderless or Windowed mode.</p>`;
 }
 function ovMenu(open) {
   let m = $("#ovMenu");
@@ -179,6 +194,7 @@ function ovSet(st) {
 }
 document.addEventListener("input", (e) => {
   const el = e.target.closest("[data-ov]");
+  if (el && el.matches("[data-act]")) return;
   if (!el) return;
   const o = ovOpt(), k = el.dataset.ov;
   if (el.type === "checkbox") o[k] = el.checked;
@@ -195,6 +211,10 @@ document.addEventListener("click", (e) => {
   if (!m) return;
   const p = e.target.closest("[data-act=fl-ov-preset]");
   if (p) { Object.assign(ovOpt(), OV_PRESETS[p.dataset.id]); save(); ovPush(true); ovMenu(true); return; }
+  const it = e.target.closest("[data-act=fl-ov-items]");
+  if (it) { e.stopPropagation(); ovOpt().items = +it.dataset.id; save(); ovPush(true); ovMenu(true); return; }
+  const c = e.target.closest("[data-act=fl-ov-corner]");
+  if (c) { e.stopPropagation(); window.runCompass.overlayCorner(c.dataset.id).then(ovSet); return; }
   if (e.target.isConnected && !m.contains(e.target) && !e.target.closest("#ovBtn")) ovMenu(false);
 }, true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#ovMenu")) ovMenu(false); });

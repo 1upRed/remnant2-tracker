@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, net, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, dialog, globalShortcut, ipcMain, net, screen, session, shell } = require("electron");
 const { execFile, execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -257,7 +257,7 @@ function openOverlay() {
   overlay.setAlwaysOnTop(true, "screen-saver");
   overlay.setIgnoreMouseEvents(true);
   overlay.setOpacity(overlayOpacity);
-  overlay.once("ready-to-show", () => overlay.showInactive());
+  overlay.once("ready-to-show", () => { if (!(overlayLast && overlayLast.hide)) overlay.showInactive(); });
   overlay.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   overlay.webContents.on("will-navigate", (e) => e.preventDefault());
   overlay.webContents.on("did-finish-load", () => { if (overlayLast) overlay.webContents.send("show", overlayLast); overlay.webContents.send("adjust", overlayAdjust); });
@@ -271,7 +271,22 @@ ipcMain.handle("overlay-toggle", () => { if (overlay) closeOverlay(); else openO
 ipcMain.handle("overlay-adjust", (e, on) => { setAdjust(on === undefined ? !overlayAdjust : on); return overlayState(); });
 ipcMain.handle("overlay-state", () => overlayState());
 ipcMain.handle("overlay-opacity", (e, v) => { overlayOpacity = Math.min(1, Math.max(0.3, +v || 0.85)); if (overlay) overlay.setOpacity(overlayOpacity); return overlayOpacity; });
-ipcMain.on("overlay-show", (e, data) => { overlayLast = data; if (overlay && !overlay.webContents.isLoading()) overlay.webContents.send("show", data); });
+ipcMain.on("overlay-show", (e, data) => {
+  overlayLast = data;
+  if (!overlay) return;
+  if (!overlay.webContents.isLoading()) overlay.webContents.send("show", data);
+  const hide = !!data.hide && !overlayAdjust;
+  if (hide && overlay.isVisible()) overlay.hide();
+  else if (!hide && !overlay.isVisible() && !overlay.webContents.isLoading()) overlay.showInactive();
+});
+ipcMain.handle("overlay-corner", (e, corner) => {
+  if (!overlay) return overlayState();
+  const b = overlay.getBounds(), a = screen.getDisplayMatching(b).workArea, m = 16;
+  const x = /left/.test(corner) ? a.x + m : a.x + a.width - b.width - m, y = /top/.test(corner) ? a.y + m : a.y + a.height - b.height - m;
+  overlay.setBounds({ ...b, x, y });
+  try { fs.writeFileSync(OVERLAY_FILE, JSON.stringify(overlay.getBounds())); } catch { }
+  return overlayState();
+});
 ipcMain.on("overlay-done", () => setAdjust(false));
 
 function buildMenu() {
@@ -344,8 +359,10 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.on("window-all-closed", () => app.quit());
+  app.on("will-quit", () => globalShortcut.unregisterAll());
   app.whenReady().then(async () => {
     buildMenu();
+    if (!SMOKE) try { globalShortcut.register("CommandOrControl+Shift+O", () => (overlay ? closeOverlay() : openOverlay())); } catch { }
     const isNew = !fs.existsSync(PROGRESS);
     origin = `http://127.0.0.1:${await startServer(FIRST_PORT)}`;
     session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ["https://remnant2.wiki.gg/api.php*"] }, (d, done) =>

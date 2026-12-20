@@ -12,4 +12,8 @@ contextBridge.exposeInMainWorld("runCompass", {
   onReadSave: (cb) => { ipcRenderer.on("open-game-save", () => cb()); },
   backupProgress: (name, json) => ipcRenderer.invoke("backup-progress", name, json),
   onReport: (cb) => { ipcRenderer.on("report", () => cb()); },
+  screenToggle: () => ipcRenderer.invoke("screen-toggle"),
+  screenOpen: () => ipcRenderer.invoke("screen-open"),
+  screenShow: (data) => ipcRenderer.send("screen-show", data),
+  onScreenState: (cb) => { ipcRenderer.on("screen-state", (e, on) => cb(on)); },
 });

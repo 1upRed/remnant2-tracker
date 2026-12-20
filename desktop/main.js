@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, net, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, screen, session, shell } = require("electron");
 const { execFile, execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -22,10 +22,13 @@ app.setAppUserModelId(TEST ? "com.red.runcompass.test" : "com.red.runcompass");
 
 const PROGRESS = path.join(DATA_DIR, "progress.json");
 const WINDOW_FILE = path.join(DATA_DIR, "window.json");
+const SCREEN_FILE = path.join(DATA_DIR, "second-screen.json");
 process.env.PROGRESS_FILE = PROGRESS;
 delete process.env.PUBLIC;
 
 let win = null;
+let screenWin = null;
+let screenLast = null;
 let origin = "";
 let update = null;
 
@@ -211,9 +214,44 @@ function createWindow() {
     if (SMOKE) return;
     try { fs.writeFileSync(WINDOW_FILE, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() })); } catch { }
   });
-  win.on("closed", () => { win = null; });
+  win.on("closed", () => { win = null; if (screenWin) screenWin.close(); });
   return win.loadURL(origin + "/");
 }
+
+function screenBounds() {
+  try {
+    const b = JSON.parse(fs.readFileSync(SCREEN_FILE, "utf8"));
+    if (b.width >= 300 && b.height >= 200 && screen.getAllDisplays().some((d) => { const a = d.workArea; return b.x < a.x + a.width - 50 && b.x + b.width > a.x + 50 && b.y >= a.y - 20 && b.y < a.y + a.height - 50; })) return b;
+  } catch { }
+  const here = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+  const other = screen.getAllDisplays().find((d) => d.id !== here.id) || here, a = other.workArea;
+  if (other === here) return { width: Math.round(a.width / 2), height: Math.round(a.height * 0.8), x: a.x + Math.round(a.width / 2), y: a.y + Math.round(a.height * 0.1) };
+  return { ...a, maximized: true };
+}
+function openScreen() {
+  if (screenWin) return;
+  const b = screenBounds();
+  screenWin = new BrowserWindow({
+    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 300, minHeight: 200,
+    show: false, backgroundColor: "#0c0d10", title: `${NAME} · Second screen`, autoHideMenuBar: true,
+    icon: path.join(__dirname, TEST ? "icon-test.png" : "icon.png"),
+    webPreferences: { preload: path.join(__dirname, "screen-preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  screenWin.setMenu(null);
+  screenWin.once("ready-to-show", () => { if (b.maximized) screenWin.maximize(); screenWin.showInactive(); });
+  screenWin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  screenWin.webContents.on("will-navigate", (e) => e.preventDefault());
+  screenWin.webContents.on("did-finish-load", () => { if (screenLast) screenWin.webContents.send("show", screenLast); });
+  screenWin.on("close", () => { try { fs.writeFileSync(SCREEN_FILE, JSON.stringify({ ...screenWin.getNormalBounds(), maximized: screenWin.isMaximized() })); } catch { } });
+  screenWin.on("closed", () => { screenWin = null; if (win) win.webContents.send("screen-state", false); buildMenu(); });
+  screenWin.loadURL(origin + "/screen.html");
+  if (win) win.webContents.send("screen-state", true);
+  buildMenu();
+}
+const closeScreen = () => { if (screenWin) screenWin.close(); };
+ipcMain.handle("screen-toggle", () => { if (screenWin) closeScreen(); else openScreen(); return !!screenWin; });
+ipcMain.handle("screen-open", () => !!screenWin);
+ipcMain.on("screen-show", (e, data) => { screenLast = data; if (screenWin && !screenWin.webContents.isLoading()) screenWin.webContents.send("show", data); });
 
 function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -226,6 +264,7 @@ function buildMenu() {
     { label: "View", submenu: [
       { role: "reload", label: "Reload" },
       { role: "togglefullscreen", label: "Full screen" },
+      { label: "Second screen", type: "checkbox", checked: !!screenWin, click: () => (screenWin ? closeScreen() : openScreen()) },
       { role: "toggleDevTools", label: "Developer tools" },
     ] },
     { label: "Help", submenu: [

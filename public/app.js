@@ -752,6 +752,7 @@ function render() {
   lastPageSel = b;
   placeZoomBox();
   syncCardHeight();
+  if (typeof scPush === "function") scPush();
 }
 let lastPageKey = null, lastPageSel = null;
 

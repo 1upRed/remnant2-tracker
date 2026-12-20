@@ -11,11 +11,11 @@ function flNow() {
 const flKey = () => { const n = flNow(); return `follow/${n.run ? n.run.id : ""}/${n.loc}`; };
 const flAgo = () => (svLast && svSeen && P.char === chKey(svSeen.link.slot) ? `game saved ${svAgo(svLast)}` : "");
 
-function flView() {
+function flView(screen = false) {
   const { run, loc, town } = flNow();
   const bar = `<div class="fl-bar"><span class="sv-now-badge fl-badge ${svInWorld() ? "on" : ""}">${svInWorld() ? "Now in game" : svGame ? "Main menu" : "Last run"}</span>
     ${run ? `<b>${esc(worldShort(run.world))}</b>${storyOf(run).name !== worldShort(run.world) ? `<span>${esc(storyOf(run).name)}</span>` : ""}` : ""}<span class="dim" id="flAgo">${flAgo()}</span>
-    <span class="spacer"></span><button class="btn small ghost" data-act="fl-full">${document.fullscreenElement ? "Exit full screen" : "Full screen"}</button><button class="btn small" data-act="fl-close">Close</button></div>`;
+    ${screen ? "" : `<span class="spacer"></span><button class="btn small ghost" data-act="fl-full">${document.fullscreenElement ? "Exit full screen" : "Full screen"}</button><button class="btn small" data-act="fl-close">Close</button>`}</div>`;
   if (!run) return `<div class="fl">${bar}<div class="fl-empty"><h1>No run yet</h1><p>Load a character in Remnant 2, and this page follows you.</p></div></div>`;
 
   const ctx = runCtx(run), L = (id) => DB.loc.get(id), l = loc && L(loc);
@@ -43,7 +43,7 @@ function flView() {
       <p>${missing ? `First get ${missing.map((m) => esc((DB.item.get(m) || { name: m }).name)).join(", ")}.` : drop ? "Lies somewhere in this area." : esc(src.how)}</p></div></div>`;
   };
   const puzzles = loc ? [...new Map([...DB.loc.values()].filter((x) => svInside(x.id, loc) && ctx.active.has(x.id)).flatMap((x) => puzzlesAt(x.id)).map((z) => [z.id, z])).values()].filter((z) => (z.rewards || []).some((x) => DB.item.has(x) && !owned(x))) : [];
-  for (const z of puzzles) if (!flShown.has(z.id)) { flShown.add(z.id); openPuzzles.add(z.id); }
+  if (!screen) for (const z of puzzles) if (!flShown.has(z.id)) { flShown.add(z.id); openPuzzles.add(z.id); }
   const pic = l ? locImg(l) : "";
   const title = l ? l.name : town ? "Ward 13" : worldShort(run.world);
   const here = [...all.here, ...waitHere];
@@ -82,8 +82,34 @@ document.addEventListener("click", (e) => {
   if (!el) return;
   e.preventDefault();
   if (el.dataset.act === "fl-close") flClose();
+  else if (el.dataset.act === "fl-screen") window.runCompass.screenToggle();
   else if (el.dataset.act === "fl-go-full") { location.hash = "#/follow"; flFull(true); }
   else flFull(!document.fullscreenElement);
 });
 document.addEventListener("fullscreenchange", () => { const b = document.querySelector("[data-act=fl-full]"); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && /^#\/follow/.test(location.hash) && $("#modal").hidden && !svFading && !document.fullscreenElement) flClose(); });
+
+let scOn = false, scSent = "";
+function scPush(force = false) {
+  if (!scOn) return;
+  let html;
+  try { html = flView(true); } catch (err) { console.warn(err); return; }
+  const data = { html, root: document.documentElement.style.cssText, body: document.body.style.cssText, cls: document.body.classList.contains("has-bg-image") ? "has-bg-image" : "" };
+  const key = JSON.stringify(data);
+  if (!force && key === scSent) return;
+  scSent = key;
+  window.runCompass.screenShow(data);
+}
+function scSet(on) {
+  scOn = !!on;
+  const b = $("#screenBtn");
+  if (b) { b.classList.toggle("on", scOn); b.title = scOn ? "Close the second-screen window" : "Open a window for your second screen that follows you in game"; }
+  if (scOn) scPush(true);
+}
+if (window.runCompass && window.runCompass.screenToggle) {
+  const b = $("#screenBtn");
+  if (b) b.hidden = false;
+  window.runCompass.onScreenState(scSet);
+  window.runCompass.screenOpen().then(scSet, () => {});
+  setInterval(() => scPush(), 15000);
+}

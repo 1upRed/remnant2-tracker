@@ -103,8 +103,9 @@ const OV_PRESETS = {
 const OV_SHOW = [["run", "World and storyline"], ["choices", "Choices you can't undo"], ["puzzles", "Puzzles here"], ["steps", "Puzzle answers"], ["behind", "Left behind"], ["ahead", "Further on"], ["carry", "Keys and quest items you carry"], ["moon", "Blood Moon"], ["hunt", "Your hunt list"], ["saved", "When the game last saved"]];
 const OV_ITEMS = [[0, "None"], [3, "3"], [6, "6"], [10, "10"], [99, "All"]];
 function ovOpt() {
-  const o = (P.settings.overlay = { opacity: P.settings.overlayOpacity || 0.85, size: 1, auto: false, ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
+  const o = (P.settings.overlay = { opacity: P.settings.overlayOpacity || 0.85, size: 1, shape: "round", ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
   delete P.settings.overlayOpacity;
+  delete o.auto;
   return o;
 }
 const ovPreset = (o) => Object.keys(OV_PRESETS).find((k) => Object.entries(OV_PRESETS[k]).every(([f, v]) => o[f] === v)) || "";
@@ -144,7 +145,7 @@ function ovPush(force = false) {
   if (!ovOn) return;
   let html;
   try { html = flView(true); } catch (err) { console.warn(err); return; }
-  const data = { html, root: document.documentElement.style.cssText, size: ovOpt().size, hide: ovOpt().auto && !svInWorld() };
+  const o = ovOpt(), data = { html, root: document.documentElement.style.cssText, size: o.size, alpha: o.opacity, round: o.shape !== "square" };
   const key = JSON.stringify(data);
   if (!force && key === ovSent) return;
   ovSent = key;
@@ -162,7 +163,6 @@ function ovMenuHtml() {
     <div class="ios-group">
       <div class="ios-row"><span>Corner</span><div class="ios-corners">${corner("top-left", "Top left")}${corner("top-right", "Top right")}${corner("bottom-left", "Bottom left")}${corner("bottom-right", "Bottom right")}</div></div>
       <button class="ios-row ios-btn" data-act="fl-overlay-move" ${ovOn ? "" : "disabled"}><span>${ovAdj ? "Done moving" : "Move or resize by hand"}</span><em>›</em></button>
-      ${sw("auto", "Only while you're in a world", "Hides in the main menu and when the game is closed")}
     </div>
     <div class="ios-title">How much it shows</div>
     <div class="ios-group">
@@ -171,7 +171,7 @@ function ovMenuHtml() {
       ${OV_SHOW.map(([k, t]) => sw(k, t, "", k === "steps" && !o.puzzles)).join("")}
     </div>
     <div class="ios-title">Look</div>
-    <div class="ios-group">${slider("opacity", "See-through", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
+    <div class="ios-group"><div class="ios-row"><span>Shape</span>${seg([["square", "Square"], ["round", "Round"]], "fl-ov-shape", o.shape === "square" ? "square" : "round")}</div>${slider("opacity", "Background", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
     <p class="ios-foot">Your mouse goes straight through the overlay. <b>Ctrl + Shift + O</b> shows or closes it from inside the game. Remnant 2 has to run in Borderless or Windowed mode.</p>`;
 }
 function ovMenu(open) {
@@ -199,7 +199,6 @@ document.addEventListener("input", (e) => {
   const o = ovOpt(), k = el.dataset.ov;
   if (el.type === "checkbox") o[k] = el.checked;
   else o[k] = +el.value;
-  if (k === "opacity") window.runCompass.overlayOpacity(o.opacity);
   const v = document.querySelector(`[data-ov-val="${k}"]`);
   if (v) v.textContent = Math.round(o[k] * 100) + "%";
   save();
@@ -213,6 +212,8 @@ document.addEventListener("click", (e) => {
   if (p) { Object.assign(ovOpt(), OV_PRESETS[p.dataset.id]); save(); ovPush(true); ovMenu(true); return; }
   const it = e.target.closest("[data-act=fl-ov-items]");
   if (it) { e.stopPropagation(); ovOpt().items = +it.dataset.id; save(); ovPush(true); ovMenu(true); return; }
+  const sh = e.target.closest("[data-act=fl-ov-shape]");
+  if (sh) { e.stopPropagation(); ovOpt().shape = sh.dataset.id; save(); ovPush(true); ovMenu(true); return; }
   const c = e.target.closest("[data-act=fl-ov-corner]");
   if (c) { e.stopPropagation(); window.runCompass.overlayCorner(c.dataset.id).then(ovSet); return; }
   if (e.target.isConnected && !m.contains(e.target) && !e.target.closest("#ovBtn")) ovMenu(false);
@@ -223,6 +224,5 @@ if (window.runCompass && window.runCompass.overlayToggle) {
   if (b) b.hidden = false;
   window.runCompass.onOverlayState(ovSet);
   window.runCompass.overlayState().then(ovSet, () => {});
-  window.runCompass.overlayOpacity(ovOpt().opacity);
   setInterval(() => ovPush(), 15000);
 }

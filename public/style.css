@@ -1516,10 +1516,17 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .ov-btn { padding: 4px 10px; border: 1px solid var(--line2); border-radius: 999px; background: none; color: var(--dim); font-size: 12px; white-space: nowrap; cursor: pointer; }
 .ov-btn:hover { color: var(--text); border-color: var(--gold); }
 .ov-btn.on { color: var(--text); border-color: #6fbf73; background: rgba(111, 191, 115, .12); }
-body.overlay { margin: 0; overflow: hidden; background: var(--bg); user-select: none; }
+html:has(body.overlay), body.overlay { background: transparent !important; }
+body.overlay { margin: 0; overflow: hidden; user-select: none; }
+body.overlay::after { content: ""; position: fixed; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) calc(var(--ov-alpha, .85) * 100%), transparent); border: 1px solid color-mix(in srgb, var(--line2) calc(var(--ov-alpha, .85) * 100%), transparent); }
+body.overlay.round::after { border-radius: 16px; }
+#ovGrip { display: none; position: fixed; right: 2px; bottom: 2px; z-index: 3; width: 22px; height: 22px; cursor: nwse-resize; -webkit-app-region: no-drag; background: linear-gradient(135deg, transparent 50%, var(--gold) 50%); border-bottom-right-radius: 6px; }
+body.overlay.round #ovGrip { border-bottom-right-radius: 14px; }
+body.overlay.adjust #ovGrip { display: block; }
 body.overlay:not(.adjust), body.overlay:not(.adjust) * { pointer-events: none !important; }
-body.overlay.adjust::before { content: ""; position: fixed; inset: 6px; z-index: 1; -webkit-app-region: drag; cursor: move; border: 2px dashed var(--gold); border-radius: 6px; }
-#ovDone { display: none; position: fixed; right: 8px; bottom: 8px; z-index: 2; -webkit-app-region: no-drag; }
+body.overlay.adjust::before { content: ""; position: fixed; inset: 4px; z-index: 1; -webkit-app-region: drag; cursor: move; border: 2px dashed var(--gold); border-radius: 6px; }
+body.overlay.round.adjust::before { border-radius: 13px; }
+#ovDone { display: none; position: fixed; right: 30px; bottom: 8px; z-index: 2; -webkit-app-region: no-drag; }
 body.overlay.adjust #ovDone { display: block; }
 #ovHint { display: none; position: fixed; left: 10px; bottom: 12px; z-index: 2; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--gold); font-size: 12px; }
 body.overlay.adjust #ovHint { display: block; }

@@ -30,7 +30,6 @@ let win = null;
 let overlay = null;
 let overlayLast = null;
 let overlayAdjust = false;
-let overlayOpacity = 0.85;
 let origin = "";
 let update = null;
 
@@ -239,7 +238,6 @@ function setAdjust(on) {
   if (overlay) {
     overlay.setIgnoreMouseEvents(!overlayAdjust);
     overlay.setFocusable(overlayAdjust);
-    overlay.setResizable(overlayAdjust);
     overlay.setAlwaysOnTop(true, "screen-saver");
     if (!overlayAdjust) { try { fs.writeFileSync(OVERLAY_FILE, JSON.stringify(overlay.getBounds())); } catch { } }
   }
@@ -250,14 +248,13 @@ function openOverlay() {
   const b = overlayBounds();
   overlay = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 200, minHeight: 120,
-    frame: false, resizable: false, focusable: false, alwaysOnTop: true, skipTaskbar: true, show: false,
-    backgroundColor: "#0c0d10", title: `${NAME} overlay`, hasShadow: false,
+    frame: false, transparent: true, resizable: false, focusable: false, alwaysOnTop: true, skipTaskbar: true, show: false,
+    backgroundColor: "#00000000", title: `${NAME} overlay`, hasShadow: false,
     webPreferences: { preload: path.join(__dirname, "overlay-preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   overlay.setAlwaysOnTop(true, "screen-saver");
   overlay.setIgnoreMouseEvents(true);
-  overlay.setOpacity(overlayOpacity);
-  overlay.once("ready-to-show", () => { if (!(overlayLast && overlayLast.hide)) overlay.showInactive(); });
+  overlay.once("ready-to-show", () => overlay.showInactive());
   overlay.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   overlay.webContents.on("will-navigate", (e) => e.preventDefault());
   overlay.webContents.on("did-finish-load", () => { if (overlayLast) overlay.webContents.send("show", overlayLast); overlay.webContents.send("adjust", overlayAdjust); });
@@ -270,15 +267,8 @@ const closeOverlay = () => { if (overlay) overlay.close(); };
 ipcMain.handle("overlay-toggle", () => { if (overlay) closeOverlay(); else openOverlay(); return overlayState(); });
 ipcMain.handle("overlay-adjust", (e, on) => { setAdjust(on === undefined ? !overlayAdjust : on); return overlayState(); });
 ipcMain.handle("overlay-state", () => overlayState());
-ipcMain.handle("overlay-opacity", (e, v) => { overlayOpacity = Math.min(1, Math.max(0.3, +v || 0.85)); if (overlay) overlay.setOpacity(overlayOpacity); return overlayOpacity; });
-ipcMain.on("overlay-show", (e, data) => {
-  overlayLast = data;
-  if (!overlay) return;
-  if (!overlay.webContents.isLoading()) overlay.webContents.send("show", data);
-  const hide = !!data.hide && !overlayAdjust;
-  if (hide && overlay.isVisible()) overlay.hide();
-  else if (!hide && !overlay.isVisible() && !overlay.webContents.isLoading()) overlay.showInactive();
-});
+ipcMain.on("overlay-show", (e, data) => { overlayLast = data; if (overlay && !overlay.webContents.isLoading()) overlay.webContents.send("show", data); });
+ipcMain.on("overlay-size", (e, w, h) => { if (overlay && overlayAdjust) overlay.setSize(Math.max(200, Math.round(w)), Math.max(120, Math.round(h))); });
 ipcMain.handle("overlay-corner", (e, corner) => {
   if (!overlay) return overlayState();
   const b = overlay.getBounds(), a = screen.getDisplayMatching(b).workArea, m = 16;

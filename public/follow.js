@@ -11,11 +11,12 @@ function flNow() {
 const flKey = () => { const n = flNow(); return `follow/${n.run ? n.run.id : ""}/${n.loc}`; };
 const flAgo = () => (svLast && svSeen && P.char === chKey(svSeen.link.slot) ? `game saved ${svAgo(svLast)}` : "");
 
-function flView(screen = false) {
+function flView(overlay = false) {
   const { run, loc, town } = flNow();
   const bar = `<div class="fl-bar"><span class="sv-now-badge fl-badge ${svInWorld() ? "on" : ""}">${svInWorld() ? "Now in game" : svGame ? "Main menu" : "Last run"}</span>
     ${run ? `<b>${esc(worldShort(run.world))}</b>${storyOf(run).name !== worldShort(run.world) ? `<span>${esc(storyOf(run).name)}</span>` : ""}` : ""}<span class="dim" id="flAgo">${flAgo()}</span>
-    ${screen ? "" : `<span class="spacer"></span><button class="btn small ghost" data-act="fl-full">${document.fullscreenElement ? "Exit full screen" : "Full screen"}</button><button class="btn small" data-act="fl-close">Close</button>`}</div>`;
+    <span class="spacer"></span><button class="btn small ghost" data-act="fl-full">${document.fullscreenElement ? "Exit full screen" : "Full screen"}</button><button class="btn small" data-act="fl-close">Close</button></div>`;
+  if (!run && overlay) return `<div class="ov"><div class="ov-head"><span class="ov-dot"></span><b>Run Compass</b></div><p class="ov-note">Load a character in Remnant 2, and this follows you.</p></div>`;
   if (!run) return `<div class="fl">${bar}<div class="fl-empty"><h1>No run yet</h1><p>Load a character in Remnant 2, and this page follows you.</p></div></div>`;
 
   const ctx = runCtx(run), L = (id) => DB.loc.get(id), l = loc && L(loc);
@@ -43,7 +44,8 @@ function flView(screen = false) {
       <p>${missing ? `First get ${missing.map((m) => esc((DB.item.get(m) || { name: m }).name)).join(", ")}.` : drop ? "Lies somewhere in this area." : esc(src.how)}</p></div></div>`;
   };
   const puzzles = loc ? [...new Map([...DB.loc.values()].filter((x) => svInside(x.id, loc) && ctx.active.has(x.id)).flatMap((x) => puzzlesAt(x.id)).map((z) => [z.id, z])).values()].filter((z) => (z.rewards || []).some((x) => DB.item.has(x) && !owned(x))) : [];
-  if (!screen) for (const z of puzzles) if (!flShown.has(z.id)) { flShown.add(z.id); openPuzzles.add(z.id); }
+  if (overlay) return flOverlay({ run, l, town, all, waitHere, choices, puzzles, L });
+  for (const z of puzzles) if (!flShown.has(z.id)) { flShown.add(z.id); openPuzzles.add(z.id); }
   const pic = l ? locImg(l) : "";
   const title = l ? l.name : town ? "Ward 13" : worldShort(run.world);
   const here = [...all.here, ...waitHere];
@@ -82,34 +84,77 @@ document.addEventListener("click", (e) => {
   if (!el) return;
   e.preventDefault();
   if (el.dataset.act === "fl-close") flClose();
-  else if (el.dataset.act === "fl-screen") window.runCompass.screenToggle();
+  else if (el.dataset.act === "fl-overlay") window.runCompass.overlayToggle().then(ovSet);
+  else if (el.dataset.act === "fl-overlay-move") window.runCompass.overlayAdjust().then(ovSet);
   else if (el.dataset.act === "fl-go-full") { location.hash = "#/follow"; flFull(true); }
   else flFull(!document.fullscreenElement);
 });
 document.addEventListener("fullscreenchange", () => { const b = document.querySelector("[data-act=fl-full]"); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && /^#\/follow/.test(location.hash) && $("#modal").hidden && !svFading && !document.fullscreenElement) flClose(); });
 
-let scOn = false, scSent = "";
-function scPush(force = false) {
-  if (!scOn) return;
+function flOverlay({ run, l, town, all, waitHere, choices, puzzles, L }) {
+  const title = l ? l.name : town ? "Ward 13" : worldShort(run.world);
+  const status = !l ? (town ? "Back in town" : "Go back into the world") : all.here.length ? plural(all.here.length, "item") + " to get here" : waitHere.length ? "Nothing you can get yet" : "✓ You have everything here";
+  const choice = ({ c, counts }) => {
+    const top = Math.max(...counts.map((x) => x.need.length)), best = counts.filter((x) => x.need.length === top);
+    return `<div class="ov-choice"><b>⚠ ${esc(c.title)}</b><span>${best.length === 1 ? `Best for you: <b>${esc(best[0].o.label)}</b> (${best[0].need.map((g) => esc(DB.item.get(g).name)).join(", ")})` : "Every option gives something you need"}. You can't undo this.</span></div>`;
+  };
+  const items = [...all.here.map((x) => ({ ...x, wait: false })), ...waitHere.map((x) => ({ ...x, wait: true }))], max = 6;
+  const row = ({ it, loc: at, wait, missing }) => {
+    const src = it.sources.find((x) => x.loc === at) || it.sources[0];
+    return `<li class="${wait ? "wait" : ""}">${thumb(it)}<div><b>${esc(it.name)}</b><span>${wait && missing ? `First get ${missing.map((m) => esc((DB.item.get(m) || { name: m }).name)).join(", ")}` : esc(src.how)}</span></div></li>`;
+  };
+  const behind = [...new Set(all.behind.map((x) => x.loc))].slice(0, 2).map((at) => `<div class="ov-behind">↩ <b>${esc(L(at).name)}</b> ${all.behind.filter((x) => x.loc === at).map((x) => esc(x.it.name)).join(", ")}</div>`).join("");
+  return `<div class="ov"><div class="ov-head"><span class="ov-dot ${svInWorld() ? "on" : ""}"></span><b>${esc(title)}</b><span>${esc(status)}</span></div>
+    ${choices.map(choice).join("")}
+    ${items.length ? `<ul class="ov-items">${items.slice(0, max).map(row).join("")}</ul>${items.length > max ? `<p class="ov-note">and ${plural(items.length - max, "more item")}</p>` : ""}` : ""}
+    ${puzzles.map((z) => `<div class="ov-puz">🧩 ${esc(z.title)}</div>`).join("")}
+    ${svSpot && svSpot.left && svInWorld() ? `<div class="ov-behind">↩ ${esc(svSpot.left)}</div>` : behind}</div>`;
+}
+
+let ovOn = false, ovSent = "";
+function ovPush(force = false) {
+  if (!ovOn) return;
   let html;
   try { html = flView(true); } catch (err) { console.warn(err); return; }
-  const data = { html, root: document.documentElement.style.cssText, body: document.body.style.cssText, cls: document.body.classList.contains("has-bg-image") ? "has-bg-image" : "" };
+  const data = { html, root: document.documentElement.style.cssText };
   const key = JSON.stringify(data);
-  if (!force && key === scSent) return;
-  scSent = key;
-  window.runCompass.screenShow(data);
+  if (!force && key === ovSent) return;
+  ovSent = key;
+  window.runCompass.overlayShow(data);
 }
-function scSet(on) {
-  scOn = !!on;
-  const b = $("#screenBtn");
-  if (b) { b.classList.toggle("on", scOn); b.title = scOn ? "Close the second-screen window" : "Open a window for your second screen that follows you in game"; }
-  if (scOn) scPush(true);
+function ovSet(st) {
+  ovOn = !!(st && st.open);
+  const b = $("#ovBtn"), m = $("#ovMove");
+  if (b) { b.classList.toggle("on", ovOn); b.title = ovOn ? "Close the overlay" : "Show what's left here on top of the game. It ignores your mouse"; }
+  if (m) { m.hidden = !ovOn; m.classList.toggle("on", !!(st && st.adjust)); m.textContent = st && st.adjust ? "Done" : "Move"; }
+  if (ovOn) ovPush(true);
+  if (/^#\/settings/.test(location.hash) && !document.querySelector("[data-ov=opacity]:active")) render();
 }
-if (window.runCompass && window.runCompass.screenToggle) {
-  const b = $("#screenBtn");
-  if (b) b.hidden = false;
-  window.runCompass.onScreenState(scSet);
-  window.runCompass.screenOpen().then(scSet, () => {});
-  setInterval(() => scPush(), 15000);
+function ovSettings() {
+  if (!(window.runCompass && window.runCompass.overlayToggle)) return "";
+  const op = P.settings.overlayOpacity || 0.85;
+  return `<section class="panel set-sect">
+      <h2>Overlay</h2>
+      <p class="dim">A small window on top of the game with the place you're in and what's left there. Your mouse goes straight through it, so it never gets in the way. Remnant 2 has to run in Borderless or Windowed mode for it to show.</p>
+      <label class="set-slider"><span>See-through <b data-ov-val>${Math.round(op * 100)}%</b></span>
+        <input type="range" min="0.3" max="1" step="0.05" value="${op}" data-ov="opacity" /></label>
+      <div class="row"><button class="btn" data-act="fl-overlay">${ovOn ? "Close the overlay" : "Show the overlay"}</button>${ovOn ? `<button class="btn ghost" data-act="fl-overlay-move">Move or resize</button>` : ""}</div>
+    </section>`;
+}
+document.addEventListener("input", (e) => {
+  const el = e.target.closest("[data-ov=opacity]");
+  if (!el) return;
+  P.settings.overlayOpacity = +el.value;
+  const v = document.querySelector("[data-ov-val]");
+  if (v) v.textContent = Math.round(el.value * 100) + "%";
+  window.runCompass.overlayOpacity(+el.value);
+  save();
+});
+if (window.runCompass && window.runCompass.overlayToggle) {
+  for (const id of ["#ovBtn"]) { const b = $(id); if (b) b.hidden = false; }
+  window.runCompass.onOverlayState(ovSet);
+  window.runCompass.overlayState().then(ovSet, () => {});
+  if (P.settings.overlayOpacity) window.runCompass.overlayOpacity(P.settings.overlayOpacity);
+  setInterval(() => ovPush(), 15000);
 }

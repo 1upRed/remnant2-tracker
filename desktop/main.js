@@ -22,13 +22,15 @@ app.setAppUserModelId(TEST ? "com.red.runcompass.test" : "com.red.runcompass");
 
 const PROGRESS = path.join(DATA_DIR, "progress.json");
 const WINDOW_FILE = path.join(DATA_DIR, "window.json");
-const SCREEN_FILE = path.join(DATA_DIR, "second-screen.json");
+const OVERLAY_FILE = path.join(DATA_DIR, "overlay.json");
 process.env.PROGRESS_FILE = PROGRESS;
 delete process.env.PUBLIC;
 
 let win = null;
-let screenWin = null;
-let screenLast = null;
+let overlay = null;
+let overlayLast = null;
+let overlayAdjust = false;
+let overlayOpacity = 0.85;
 let origin = "";
 let update = null;
 
@@ -214,44 +216,63 @@ function createWindow() {
     if (SMOKE) return;
     try { fs.writeFileSync(WINDOW_FILE, JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() })); } catch { }
   });
-  win.on("closed", () => { win = null; if (screenWin) screenWin.close(); });
+  win.on("closed", () => { win = null; if (overlay) overlay.close(); });
   return win.loadURL(origin + "/");
 }
 
-function screenBounds() {
+function overlayBounds() {
   try {
-    const b = JSON.parse(fs.readFileSync(SCREEN_FILE, "utf8"));
-    if (b.width >= 300 && b.height >= 200 && screen.getAllDisplays().some((d) => { const a = d.workArea; return b.x < a.x + a.width - 50 && b.x + b.width > a.x + 50 && b.y >= a.y - 20 && b.y < a.y + a.height - 50; })) return b;
+    const b = JSON.parse(fs.readFileSync(OVERLAY_FILE, "utf8"));
+    if (b.width >= 200 && b.height >= 120 && screen.getAllDisplays().some((d) => { const a = d.workArea; return b.x < a.x + a.width - 40 && b.x + b.width > a.x + 40 && b.y >= a.y - 20 && b.y < a.y + a.height - 40; })) return b;
   } catch { }
-  const here = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
-  const other = screen.getAllDisplays().find((d) => d.id !== here.id) || here, a = other.workArea;
-  if (other === here) return { width: Math.round(a.width / 2), height: Math.round(a.height * 0.8), x: a.x + Math.round(a.width / 2), y: a.y + Math.round(a.height * 0.1) };
-  return { ...a, maximized: true };
+  const a = screen.getPrimaryDisplay().workArea;
+  return { width: 380, height: 440, x: a.x + a.width - 400, y: a.y + 80 };
 }
-function openScreen() {
-  if (screenWin) return;
-  const b = screenBounds();
-  screenWin = new BrowserWindow({
-    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 300, minHeight: 200,
-    show: false, backgroundColor: "#0c0d10", title: `${NAME} · Second screen`, autoHideMenuBar: true,
-    icon: path.join(__dirname, TEST ? "icon-test.png" : "icon.png"),
-    webPreferences: { preload: path.join(__dirname, "screen-preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
-  });
-  screenWin.setMenu(null);
-  screenWin.once("ready-to-show", () => { if (b.maximized) screenWin.maximize(); screenWin.showInactive(); });
-  screenWin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  screenWin.webContents.on("will-navigate", (e) => e.preventDefault());
-  screenWin.webContents.on("did-finish-load", () => { if (screenLast) screenWin.webContents.send("show", screenLast); });
-  screenWin.on("close", () => { try { fs.writeFileSync(SCREEN_FILE, JSON.stringify({ ...screenWin.getNormalBounds(), maximized: screenWin.isMaximized() })); } catch { } });
-  screenWin.on("closed", () => { screenWin = null; if (win) win.webContents.send("screen-state", false); buildMenu(); });
-  screenWin.loadURL(origin + "/screen.html");
-  if (win) win.webContents.send("screen-state", true);
+function overlayState() { return { open: !!overlay, adjust: overlayAdjust }; }
+function overlayTell() {
+  if (win) win.webContents.send("overlay-state", overlayState());
+  if (overlay) overlay.webContents.send("adjust", overlayAdjust);
   buildMenu();
 }
-const closeScreen = () => { if (screenWin) screenWin.close(); };
-ipcMain.handle("screen-toggle", () => { if (screenWin) closeScreen(); else openScreen(); return !!screenWin; });
-ipcMain.handle("screen-open", () => !!screenWin);
-ipcMain.on("screen-show", (e, data) => { screenLast = data; if (screenWin && !screenWin.webContents.isLoading()) screenWin.webContents.send("show", data); });
+function setAdjust(on) {
+  overlayAdjust = !!on && !!overlay;
+  if (overlay) {
+    overlay.setIgnoreMouseEvents(!overlayAdjust);
+    overlay.setFocusable(overlayAdjust);
+    overlay.setResizable(overlayAdjust);
+    overlay.setAlwaysOnTop(true, "screen-saver");
+    if (!overlayAdjust) { try { fs.writeFileSync(OVERLAY_FILE, JSON.stringify(overlay.getBounds())); } catch { } }
+  }
+  overlayTell();
+}
+function openOverlay() {
+  if (overlay) return;
+  const b = overlayBounds();
+  overlay = new BrowserWindow({
+    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 200, minHeight: 120,
+    frame: false, resizable: false, focusable: false, alwaysOnTop: true, skipTaskbar: true, show: false,
+    backgroundColor: "#0c0d10", title: `${NAME} overlay`, hasShadow: false,
+    webPreferences: { preload: path.join(__dirname, "overlay-preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  overlay.setAlwaysOnTop(true, "screen-saver");
+  overlay.setIgnoreMouseEvents(true);
+  overlay.setOpacity(overlayOpacity);
+  overlay.once("ready-to-show", () => overlay.showInactive());
+  overlay.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  overlay.webContents.on("will-navigate", (e) => e.preventDefault());
+  overlay.webContents.on("did-finish-load", () => { if (overlayLast) overlay.webContents.send("show", overlayLast); overlay.webContents.send("adjust", overlayAdjust); });
+  overlay.on("close", () => { try { fs.writeFileSync(OVERLAY_FILE, JSON.stringify(overlay.getBounds())); } catch { } });
+  overlay.on("closed", () => { overlay = null; overlayAdjust = false; overlayTell(); });
+  overlay.loadURL(origin + "/overlay.html");
+  overlayTell();
+}
+const closeOverlay = () => { if (overlay) overlay.close(); };
+ipcMain.handle("overlay-toggle", () => { if (overlay) closeOverlay(); else openOverlay(); return overlayState(); });
+ipcMain.handle("overlay-adjust", (e, on) => { setAdjust(on === undefined ? !overlayAdjust : on); return overlayState(); });
+ipcMain.handle("overlay-state", () => overlayState());
+ipcMain.handle("overlay-opacity", (e, v) => { overlayOpacity = Math.min(1, Math.max(0.3, +v || 0.85)); if (overlay) overlay.setOpacity(overlayOpacity); return overlayOpacity; });
+ipcMain.on("overlay-show", (e, data) => { overlayLast = data; if (overlay && !overlay.webContents.isLoading()) overlay.webContents.send("show", data); });
+ipcMain.on("overlay-done", () => setAdjust(false));
 
 function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -264,7 +285,8 @@ function buildMenu() {
     { label: "View", submenu: [
       { role: "reload", label: "Reload" },
       { role: "togglefullscreen", label: "Full screen" },
-      { label: "Second screen", type: "checkbox", checked: !!screenWin, click: () => (screenWin ? closeScreen() : openScreen()) },
+      { label: "Overlay", type: "checkbox", checked: !!overlay, click: () => (overlay ? closeOverlay() : openOverlay()) },
+      { label: "Move or resize the overlay", type: "checkbox", checked: overlayAdjust, enabled: !!overlay, click: () => setAdjust(!overlayAdjust) },
       { role: "toggleDevTools", label: "Developer tools" },
     ] },
     { label: "Help", submenu: [

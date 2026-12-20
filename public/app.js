@@ -313,6 +313,8 @@ function viewSettings() {
 
     ${svSettings()}
 
+    ${typeof ovSettings === "function" ? ovSettings() : ""}
+
     <section class="panel set-sect">
       <h2>DLC</h2>
       <p class="dim">Switch off DLC you don't own: its items, places and storylines are hidden everywhere. Nothing you ticked is lost.</p>
@@ -752,7 +754,7 @@ function render() {
   lastPageSel = b;
   placeZoomBox();
   syncCardHeight();
-  if (typeof scPush === "function") scPush();
+  if (typeof ovPush === "function") ovPush();
 }
 let lastPageKey = null, lastPageSel = null;
 

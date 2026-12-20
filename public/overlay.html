@@ -2,15 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Run Compass · Second screen</title>
+  <title>Run Compass overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body class="follow screen">
-  <main id="view"><div class="fl"><div class="fl-empty"><h1>Second screen</h1><p>Waiting for Run Compass…</p></div></div></main>
-  <script src="screen.js"></script>
+<body class="overlay">
+  <div id="ov"><div class="ov"><div class="ov-head"><span class="ov-dot"></span><b>Run Compass</b></div></div></div>
+  <span id="ovHint">Drag to move · drag the edges to resize</span>
+  <button class="btn small primary" id="ovDone">Done</button>
+  <script src="overlay.js"></script>
 </body>
 </html>

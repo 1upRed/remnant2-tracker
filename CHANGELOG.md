@@ -1,5 +1,21 @@
 # What's new
 
+## 1.7.0
+
+### Added
+
+- **Overlay:** a small window on top of the game, for people without a second screen. Your mouse goes straight through it, so it never gets in the way. Open it from **Overlay ▾** in the top bar, or with **Ctrl + Shift + O** from inside the game.
+- **Overlay shapes:** **Square**, a box with the place you're in, items to get and how, choices, puzzle answers and more, or **Round**, a minimap-style circle with the essentials.
+- **Overlay settings:** everything is in the Overlay menu. Pick how much it shows (Compact, Normal, Everything, or switch each part on or off), how many items to list, a corner to snap it to, the background see-through, and the text size. Use **Move or resize** to drag it, and its corner grip to resize it.
+
+### Fixed
+
+- **Full screen:** with the game closed, items at the last place you were at now count as "here" instead of "left behind".
+
+### Known issues
+
+- **Overlay:** Remnant 2 has to run in Borderless or Windowed mode for the overlay to show.
+
 ## 1.6.3
 
 ### Added

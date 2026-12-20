@@ -1519,14 +1519,28 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 html:has(body.overlay), body.overlay { background: transparent !important; }
 body.overlay { margin: 0; overflow: hidden; user-select: none; }
 body.overlay::after { content: ""; position: fixed; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) calc(var(--ov-alpha, .85) * 100%), transparent); border: 1px solid color-mix(in srgb, var(--line2) calc(var(--ov-alpha, .85) * 100%), transparent); }
-body.overlay.round::after { border-radius: 16px; }
+body.overlay.round::after { border-radius: 50%; }
+body.overlay.round #ov { display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-mask-image: radial-gradient(circle closest-side, #000 86%, transparent 100%); }
+.ovr { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 74%; text-align: center; }
+.ovr-world { color: var(--gold); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.ovr-title { font-family: var(--serif, Cinzel, serif); font-size: 19px; line-height: 1.15; }
+.ovr-status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.ovr-thumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 6px 0 2px; }
+.ovr-thumbs .thumb { width: 34px; height: 34px; }
+.ovr-thumbs span.wait { opacity: .5; }
+.ovr-thumbs em { align-self: center; color: var(--muted); font-style: normal; font-size: 12px; }
+.ovr-warn { padding: 2px 8px; border: 1px solid var(--red); border-radius: 999px; background: rgba(199, 80, 63, .15); font-size: 11px; }
+.ovr-line { color: var(--muted); font-size: 11px; }
+.ovr-line.behind { color: #ef9a6c; }
 #ovGrip { display: none; position: fixed; right: 2px; bottom: 2px; z-index: 3; width: 22px; height: 22px; cursor: nwse-resize; -webkit-app-region: no-drag; background: linear-gradient(135deg, transparent 50%, var(--gold) 50%); border-bottom-right-radius: 6px; }
-body.overlay.round #ovGrip { border-bottom-right-radius: 14px; }
+
 body.overlay.adjust #ovGrip { display: block; }
 body.overlay.cut #ov { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 body.overlay:not(.adjust), body.overlay:not(.adjust) * { pointer-events: none !important; }
 body.overlay.adjust::before { content: ""; position: fixed; inset: 4px; z-index: 1; -webkit-app-region: drag; cursor: move; border: 2px dashed var(--gold); border-radius: 6px; }
-body.overlay.round.adjust::before { border-radius: 13px; }
+body.overlay.round.adjust::before { border-radius: 50%; }
+body.overlay.round #ovHint { left: 50%; bottom: 46px; transform: translateX(-50%); white-space: nowrap; }
+body.overlay.round #ovDone { right: auto; left: 50%; bottom: 14px; transform: translateX(-50%); }
 #ovDone { display: none; position: fixed; right: 30px; bottom: 8px; z-index: 2; -webkit-app-region: no-drag; }
 body.overlay.adjust #ovDone { display: block; }
 #ovHint { display: none; position: fixed; left: 10px; bottom: 12px; z-index: 2; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--gold); font-size: 12px; }

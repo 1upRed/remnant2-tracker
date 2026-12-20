@@ -103,9 +103,10 @@ const OV_PRESETS = {
 const OV_SHOW = [["run", "World and storyline"], ["choices", "Choices you can't undo"], ["puzzles", "Puzzles here"], ["steps", "Puzzle answers"], ["behind", "Left behind"], ["ahead", "Further on"], ["carry", "Keys and quest items you carry"], ["moon", "Blood Moon"], ["hunt", "Your hunt list"], ["saved", "When the game last saved"]];
 const OV_ITEMS = [[0, "None"], [3, "3"], [6, "6"], [10, "10"], [99, "All"]];
 function ovOpt() {
-  const o = (P.settings.overlay = { opacity: P.settings.overlayOpacity || 0.85, size: 1, shape: "round", ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
+  const o = (P.settings.overlay = { opacity: P.settings.overlayOpacity || 0.85, size: 1, shape: "square", ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
   delete P.settings.overlayOpacity;
   delete o.auto;
+  if (o.v !== 2) { o.shape = "square"; o.v = 2; }
   return o;
 }
 const ovPreset = (o) => Object.keys(OV_PRESETS).find((k) => Object.entries(OV_PRESETS[k]).every(([f, v]) => o[f] === v)) || "";
@@ -127,6 +128,18 @@ function flOverlay({ run, l, town, all, waitHere, choices, puzzles, L }) {
   const puzzle = (z) => `<div class="ov-puz"><b>🧩 ${esc(z.title)}</b>${o.steps ? `<ol>${z.steps.map((x) => `<li>${lk(x)}</li>`).join("")}</ol>${(z.grids || []).length ? `<div class="peg-grids">${z.grids.map(pegGrid).join("")}</div>` : ""}` : ""}</div>`;
   const hunt = o.hunt && run.campaign ? huntLine(run.campaign) : "", carry = o.carry ? xtRun(run).trim() : "";
   const story = storyOf(run).name;
+  if (o.shape === "round") {
+    const n = o.items ? items.slice(0, o.items) : [], best = choices.map(({ c, counts }) => { const top = Math.max(...counts.map((x) => x.need.length)), b = counts.filter((x) => x.need.length === top); return b.length === 1 ? `⚠ ${esc(b[0].o.label)}` : `⚠ ${esc(c.title)}`; });
+    const left = all.behind.length;
+    return `<div class="ovr">
+      ${o.run ? `<span class="ovr-world">${esc(worldShort(run.world))}${story !== worldShort(run.world) ? ` · ${esc(story)}` : ""}</span>` : ""}
+      <b class="ovr-title">${esc(title)}</b><span class="ovr-status"><i class="ov-dot ${svInWorld() ? "on" : ""}"></i>${esc(status)}</span>
+      ${n.length ? `<div class="ovr-thumbs">${n.map((x) => `<span class="${x.wait ? "wait" : ""}" title="${esc(x.it.name)}">${thumb(x.it)}</span>`).join("")}${items.length > n.length ? `<em>+${items.length - n.length}</em>` : ""}</div>` : ""}
+      ${o.choices ? best.map((t) => `<span class="ovr-warn">${t}</span>`).join("") : ""}
+      ${o.puzzles ? puzzles.map((z) => `<span class="ovr-line">🧩 ${esc(z.title)}</span>`).join("") : ""}
+      ${o.behind && left ? `<span class="ovr-line behind">↩ ${plural(left, "item")} left behind</span>` : ""}
+      ${o.moon && run.world === "yaesha" && (campaignOf(run).bloodMoon || {}).on ? `<span class="ovr-line">🌕 Blood Moon</span>` : ""}</div>`;
+  }
   return `<div class="ov"><div class="ov-head"><span class="ov-dot ${svInWorld() ? "on" : ""}"></span><b>${esc(title)}</b><span>${esc(status)}</span></div>
     ${o.run ? `<p class="ov-run">${esc(worldShort(run.world))}${story !== worldShort(run.world) ? ` · ${esc(story)}` : ""}</p>` : ""}
     ${o.saved && flAgo() ? `<p class="ov-note">${esc(flAgo())}</p>` : ""}
@@ -145,7 +158,7 @@ function ovPush(force = false) {
   if (!ovOn) return;
   let html;
   try { html = flView(true); } catch (err) { console.warn(err); return; }
-  const o = ovOpt(), data = { html, root: document.documentElement.style.cssText, size: o.size, alpha: o.opacity, round: o.shape !== "square" };
+  const o = ovOpt(), data = { html, root: document.documentElement.style.cssText, size: o.size, alpha: o.opacity, round: o.shape === "round" };
   const key = JSON.stringify(data);
   if (!force && key === ovSent) return;
   ovSent = key;
@@ -171,7 +184,7 @@ function ovMenuHtml() {
       ${OV_SHOW.map(([k, t]) => sw(k, t, "", k === "steps" && !o.puzzles)).join("")}
     </div>
     <div class="ios-title">Look</div>
-    <div class="ios-group"><div class="ios-row"><span>Shape</span>${seg([["square", "Square"], ["round", "Round"]], "fl-ov-shape", o.shape === "square" ? "square" : "round")}</div>${slider("opacity", "Background", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
+    <div class="ios-group"><div class="ios-row"><span>Shape</span>${seg([["square", "Square"], ["round", "Round"]], "fl-ov-shape", o.shape === "round" ? "round" : "square")}</div>${slider("opacity", "Background", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
     <p class="ios-foot">Your mouse goes straight through the overlay. <b>Ctrl + Shift + O</b> shows or closes it from inside the game. Remnant 2 has to run in Borderless or Windowed mode.</p>`;
 }
 function ovMenu(open) {

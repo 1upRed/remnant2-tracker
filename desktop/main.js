@@ -30,6 +30,8 @@ let win = null;
 let overlay = null;
 let overlayLast = null;
 let overlayAdjust = false;
+let overlayRound = false;
+let sizing = null;
 let origin = "";
 let update = null;
 
@@ -239,6 +241,7 @@ function setAdjust(on) {
     overlay.setIgnoreMouseEvents(!overlayAdjust);
     overlay.setFocusable(overlayAdjust);
     overlay.setAlwaysOnTop(true, "screen-saver");
+    if (!overlayAdjust) stopSizing();
     if (!overlayAdjust) { try { fs.writeFileSync(OVERLAY_FILE, JSON.stringify(overlay.getBounds())); } catch { } }
   }
   overlayTell();
@@ -247,14 +250,14 @@ function openOverlay() {
   if (overlay) return;
   const b = overlayBounds();
   overlay = new BrowserWindow({
-    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 200, minHeight: 120,
+    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 160, minHeight: 120,
     frame: false, transparent: true, resizable: false, focusable: false, alwaysOnTop: true, skipTaskbar: true, show: false,
     backgroundColor: "#00000000", title: `${NAME} overlay`, hasShadow: false,
     webPreferences: { preload: path.join(__dirname, "overlay-preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   overlay.setAlwaysOnTop(true, "screen-saver");
   overlay.setIgnoreMouseEvents(true);
-  overlay.once("ready-to-show", () => overlay.showInactive());
+  overlay.once("ready-to-show", () => { overlayRound = !!(overlayLast && overlayLast.round); squareUp(); overlay.showInactive(); });
   overlay.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   overlay.webContents.on("will-navigate", (e) => e.preventDefault());
   overlay.webContents.on("did-finish-load", () => { if (overlayLast) overlay.webContents.send("show", overlayLast); overlay.webContents.send("adjust", overlayAdjust); });
@@ -267,8 +270,35 @@ const closeOverlay = () => { if (overlay) overlay.close(); };
 ipcMain.handle("overlay-toggle", () => { if (overlay) closeOverlay(); else openOverlay(); return overlayState(); });
 ipcMain.handle("overlay-adjust", (e, on) => { setAdjust(on === undefined ? !overlayAdjust : on); return overlayState(); });
 ipcMain.handle("overlay-state", () => overlayState());
-ipcMain.on("overlay-show", (e, data) => { overlayLast = data; if (overlay && !overlay.webContents.isLoading()) overlay.webContents.send("show", data); });
-ipcMain.on("overlay-size", (e, w, h) => { if (overlay && overlayAdjust) overlay.setSize(Math.max(200, Math.round(w)), Math.max(120, Math.round(h))); });
+function squareUp() {
+  if (!overlay || !overlayRound) return;
+  const b = overlay.getBounds(), s = Math.max(160, Math.min(b.width, b.height));
+  if (b.width !== s || b.height !== s) overlay.setBounds({ ...b, width: s, height: s });
+}
+ipcMain.on("overlay-show", (e, data) => {
+  overlayLast = data;
+  if (!!data.round !== overlayRound) { overlayRound = !!data.round; squareUp(); }
+  if (overlay && !overlay.webContents.isLoading()) overlay.webContents.send("show", data);
+});
+function stopSizing() {
+  if (!sizing) return;
+  clearInterval(sizing.timer);
+  sizing = null;
+  if (overlay) try { fs.writeFileSync(OVERLAY_FILE, JSON.stringify(overlay.getBounds())); } catch { }
+}
+ipcMain.on("overlay-size-start", () => {
+  if (!overlay || !overlayAdjust || sizing) return;
+  const b = overlay.getBounds(), c = screen.getCursorScreenPoint();
+  sizing = { b, c, timer: setInterval(() => {
+    if (!overlay || !overlayAdjust) return stopSizing();
+    const p = screen.getCursorScreenPoint(), min = overlayRound ? 160 : 200;
+    let w = Math.max(min, b.width + p.x - c.x), h = Math.max(overlayRound ? 160 : 120, b.height + p.y - c.y);
+    if (overlayRound) w = h = Math.max(w, h);
+    const now = overlay.getBounds();
+    if (now.width !== w || now.height !== h) overlay.setBounds({ x: b.x, y: b.y, width: w, height: h });
+  }, 16) };
+});
+ipcMain.on("overlay-size-end", stopSizing);
 ipcMain.handle("overlay-corner", (e, corner) => {
   if (!overlay) return overlayState();
   const b = overlay.getBounds(), a = screen.getDisplayMatching(b).workArea, m = 16;

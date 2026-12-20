@@ -1518,7 +1518,7 @@ body.drag-runs, body.drag-runs * { cursor: grabbing !important; user-select: non
 .ov-btn.on { color: var(--text); border-color: #6fbf73; background: rgba(111, 191, 115, .12); }
 html:has(body.overlay), body.overlay { background: transparent !important; }
 body.overlay { margin: 0; overflow: hidden; user-select: none; }
-body.overlay::after { content: ""; position: fixed; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) calc(var(--ov-alpha, .85) * 100%), transparent); border: 1px solid color-mix(in srgb, var(--line2) calc(var(--ov-alpha, .85) * 100%), transparent); }
+body.overlay::after { content: ""; position: fixed; inset: 0; box-sizing: border-box; z-index: -1; background: color-mix(in srgb, var(--bg) calc(var(--ov-alpha, .85) * 100%), transparent); border: 1px solid color-mix(in srgb, var(--line2) calc(var(--ov-alpha, .85) * 100%), transparent); }
 body.overlay.round::after { border-radius: 50%; }
 body.overlay.round #ov { display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-mask-image: radial-gradient(circle closest-side, #000 86%, transparent 100%); }
 .ovr { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 74%; text-align: center; }
@@ -1537,7 +1537,7 @@ body.overlay.round #ov { display: flex; align-items: center; justify-content: ce
 body.overlay.adjust #ovGrip { display: block; }
 body.overlay.cut #ov { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 body.overlay:not(.adjust), body.overlay:not(.adjust) * { pointer-events: none !important; }
-body.overlay.adjust::before { content: ""; position: fixed; inset: 4px; z-index: 1; -webkit-app-region: drag; cursor: move; border: 2px dashed var(--gold); border-radius: 6px; }
+body.overlay.adjust::before { content: ""; position: fixed; inset: 4px; box-sizing: border-box; z-index: 1; -webkit-app-region: drag; cursor: move; border: 2px dashed var(--gold); border-radius: 6px; }
 body.overlay.round.adjust::before { border-radius: 50%; }
 body.overlay.round #ovHint { left: 50%; bottom: 46px; transform: translateX(-50%); white-space: nowrap; }
 body.overlay.round #ovDone { right: auto; left: 50%; bottom: 14px; transform: translateX(-50%); }

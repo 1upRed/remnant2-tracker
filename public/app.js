@@ -313,8 +313,6 @@ function viewSettings() {
 
     ${svSettings()}
 
-    ${typeof ovSettings === "function" ? ovSettings() : ""}
-
     <section class="panel set-sect">
       <h2>DLC</h2>
       <p class="dim">Switch off DLC you don't own: its items, places and storylines are hidden everywhere. Nothing you ticked is lost.</p>

@@ -84,6 +84,8 @@ document.addEventListener("click", (e) => {
   if (!el) return;
   e.preventDefault();
   if (el.dataset.act === "fl-close") flClose();
+  else if (el.dataset.act === "fl-overlay-menu") ovMenu();
+  else if (el.dataset.act === "fl-ov-preset") return;
   else if (el.dataset.act === "fl-overlay") window.runCompass.overlayToggle().then(ovSet);
   else if (el.dataset.act === "fl-overlay-move") window.runCompass.overlayAdjust().then(ovSet);
   else if (el.dataset.act === "fl-go-full") { location.hash = "#/follow"; flFull(true); }
@@ -92,69 +94,115 @@ document.addEventListener("click", (e) => {
 document.addEventListener("fullscreenchange", () => { const b = document.querySelector("[data-act=fl-full]"); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && /^#\/follow/.test(location.hash) && $("#modal").hidden && !svFading && !document.fullscreenElement) flClose(); });
 
+const OV_ALL = { items: 99, choices: true, puzzles: true, steps: true, behind: true, ahead: true, carry: true, moon: true, hunt: true, saved: true };
+const OV_PRESETS = {
+  compact: { items: 3, choices: true, puzzles: true, steps: false, behind: false, ahead: false, carry: false, moon: false, hunt: false, saved: false },
+  normal: { items: 6, choices: true, puzzles: true, steps: true, behind: true, ahead: false, carry: false, moon: true, hunt: true, saved: false },
+  everything: OV_ALL,
+};
+const OV_SHOW = [["choices", "Choices you can't undo"], ["puzzles", "Puzzles here"], ["steps", "Puzzle answers"], ["behind", "Left behind"], ["ahead", "Further on"], ["carry", "Keys and quest items you carry"], ["moon", "Blood Moon"], ["hunt", "Your hunt list"], ["saved", "When the game last saved"]];
+function ovOpt() {
+  const o = (P.settings.overlay = { opacity: P.settings.overlayOpacity || 0.85, size: 1, ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
+  delete P.settings.overlayOpacity;
+  return o;
+}
+const ovPreset = (o) => Object.keys(OV_PRESETS).find((k) => Object.entries(OV_PRESETS[k]).every(([f, v]) => o[f] === v)) || "";
+
 function flOverlay({ run, l, town, all, waitHere, choices, puzzles, L }) {
+  const o = ovOpt();
   const title = l ? l.name : town ? "Ward 13" : worldShort(run.world);
   const status = !l ? (town ? "Back in town" : "Go back into the world") : all.here.length ? plural(all.here.length, "item") + " to get here" : waitHere.length ? "Nothing you can get yet" : "✓ You have everything here";
   const choice = ({ c, counts }) => {
     const top = Math.max(...counts.map((x) => x.need.length)), best = counts.filter((x) => x.need.length === top);
     return `<div class="ov-choice"><b>⚠ ${esc(c.title)}</b><span>${best.length === 1 ? `Best for you: <b>${esc(best[0].o.label)}</b> (${best[0].need.map((g) => esc(DB.item.get(g).name)).join(", ")})` : "Every option gives something you need"}. You can't undo this.</span></div>`;
   };
-  const items = [...all.here.map((x) => ({ ...x, wait: false })), ...waitHere.map((x) => ({ ...x, wait: true }))], max = 6;
+  const items = [...all.here.map((x) => ({ ...x, wait: false })), ...waitHere.map((x) => ({ ...x, wait: true }))];
   const row = ({ it, loc: at, wait, missing }) => {
     const src = it.sources.find((x) => x.loc === at) || it.sources[0];
     return `<li class="${wait ? "wait" : ""}">${thumb(it)}<div><b>${esc(it.name)}</b><span>${wait && missing ? `First get ${missing.map((m) => esc((DB.item.get(m) || { name: m }).name)).join(", ")}` : esc(src.how)}</span></div></li>`;
   };
-  const behind = [...new Set(all.behind.map((x) => x.loc))].slice(0, 2).map((at) => `<div class="ov-behind">↩ <b>${esc(L(at).name)}</b> ${all.behind.filter((x) => x.loc === at).map((x) => esc(x.it.name)).join(", ")}</div>`).join("");
+  const places = (list, cls, icon) => [...new Set(list.map((x) => x.loc))].slice(0, 3).map((at) => `<div class="${cls}">${icon} <b>${esc(L(at).name)}</b> ${list.filter((x) => x.loc === at).map((x) => esc(x.it.name)).join(", ")}</div>`).join("");
+  const puzzle = (z) => `<div class="ov-puz"><b>🧩 ${esc(z.title)}</b>${o.steps ? `<ol>${z.steps.map((x) => `<li>${lk(x)}</li>`).join("")}</ol>${(z.grids || []).length ? `<div class="peg-grids">${z.grids.map(pegGrid).join("")}</div>` : ""}` : ""}</div>`;
+  const hunt = o.hunt && run.campaign ? huntLine(run.campaign) : "", carry = o.carry ? xtRun(run).trim() : "";
   return `<div class="ov"><div class="ov-head"><span class="ov-dot ${svInWorld() ? "on" : ""}"></span><b>${esc(title)}</b><span>${esc(status)}</span></div>
-    ${choices.map(choice).join("")}
-    ${items.length ? `<ul class="ov-items">${items.slice(0, max).map(row).join("")}</ul>${items.length > max ? `<p class="ov-note">and ${plural(items.length - max, "more item")}</p>` : ""}` : ""}
-    ${puzzles.map((z) => `<div class="ov-puz">🧩 ${esc(z.title)}</div>`).join("")}
-    ${svSpot && svSpot.left && svInWorld() ? `<div class="ov-behind">↩ ${esc(svSpot.left)}</div>` : behind}</div>`;
+    ${o.saved && flAgo() ? `<p class="ov-note">${esc(flAgo())}</p>` : ""}
+    ${o.moon ? bloodMoonLine(run) : ""}
+    ${o.choices ? choices.map(choice).join("") : ""}
+    ${items.length && o.items ? `<ul class="ov-items">${items.slice(0, o.items).map(row).join("")}</ul>${items.length > o.items ? `<p class="ov-note">and ${plural(items.length - o.items, "more item")}</p>` : ""}` : ""}
+    ${o.puzzles ? puzzles.map(puzzle).join("") : ""}
+    ${o.behind ? (svSpot && svSpot.left && svInWorld() ? `<div class="ov-behind">↩ ${esc(svSpot.left)}</div>` : places(all.behind, "ov-behind", "↩")) : ""}
+    ${o.ahead ? places(all.ahead, "ov-ahead", "→") : ""}
+    ${carry ? `<div class="ov-carry">${carry}</div>` : ""}
+    ${hunt ? `<p class="ov-note">🎯 ${esc(hunt)}</p>` : ""}</div>`;
 }
 
-let ovOn = false, ovSent = "";
+let ovOn = false, ovAdj = false, ovSent = "";
 function ovPush(force = false) {
   if (!ovOn) return;
   let html;
   try { html = flView(true); } catch (err) { console.warn(err); return; }
-  const data = { html, root: document.documentElement.style.cssText };
+  const data = { html, root: document.documentElement.style.cssText, size: ovOpt().size };
   const key = JSON.stringify(data);
   if (!force && key === ovSent) return;
   ovSent = key;
   window.runCompass.overlayShow(data);
 }
+function ovMenuHtml() {
+  const o = ovOpt(), pre = ovPreset(o);
+  const box = ([k, t]) => `<label class="ov-check"><input type="checkbox" data-ov="${k}" ${o[k] ? "checked" : ""} ${k === "steps" && !o.puzzles ? "disabled" : ""}/> ${t}</label>`;
+  return `<div class="ov-menu-row"><button class="btn small ${ovOn ? "" : "primary"}" data-act="fl-overlay">${ovOn ? "Close the overlay" : "Show the overlay"}</button>
+      <button class="btn small ghost" data-act="fl-overlay-move" ${ovOn ? "" : "disabled"}>${ovAdj ? "Done moving" : "Move or resize"}</button></div>
+    <div class="ov-menu-sect"><span class="dim">How much it shows</span><div class="seg">${Object.keys(OV_PRESETS).map((k) => `<button class="${pre === k ? "on" : ""}" data-act="fl-ov-preset" data-id="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div></div>
+    <div class="ov-menu-sect"><label class="ov-check">Items to get here <select data-ov="items">${[[0, "None"], [3, "3"], [6, "6"], [10, "10"], [99, "All"]].map(([v, t]) => `<option value="${v}" ${o.items === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      ${OV_SHOW.map(box).join("")}</div>
+    <div class="ov-menu-sect"><label class="set-slider"><span>See-through <b data-ov-val="opacity">${Math.round(o.opacity * 100)}%</b></span><input type="range" min="0.3" max="1" step="0.05" value="${o.opacity}" data-ov="opacity" /></label>
+      <label class="set-slider"><span>Text size <b data-ov-val="size">${Math.round(o.size * 100)}%</b></span><input type="range" min="0.7" max="1.6" step="0.05" value="${o.size}" data-ov="size" /></label></div>
+    <p class="dim ov-menu-note">The mouse goes through the overlay. Remnant 2 has to run in Borderless or Windowed mode for it to show.</p>`;
+}
+function ovMenu(open) {
+  let m = $("#ovMenu");
+  if (open === undefined) open = !m;
+  if (!open) { if (m) m.remove(); return; }
+  if (!m) { m = document.createElement("div"); m.id = "ovMenu"; m.className = "ov-menu"; document.body.appendChild(m); }
+  const b = $("#ovBtn").getBoundingClientRect();
+  m.style.top = `${Math.round(b.bottom + 6)}px`;
+  m.style.right = `${Math.max(8, Math.round(window.innerWidth - b.right))}px`;
+  m.innerHTML = ovMenuHtml();
+}
 function ovSet(st) {
   ovOn = !!(st && st.open);
-  const b = $("#ovBtn"), m = $("#ovMove");
-  if (b) { b.classList.toggle("on", ovOn); b.title = ovOn ? "Close the overlay" : "Show what's left here on top of the game. It ignores your mouse"; }
-  if (m) { m.hidden = !ovOn; m.classList.toggle("on", !!(st && st.adjust)); m.textContent = st && st.adjust ? "Done" : "Move"; }
+  ovAdj = !!(st && st.adjust);
+  const b = $("#ovBtn");
+  if (b) b.classList.toggle("on", ovOn);
+  if ($("#ovMenu")) ovMenu(true);
   if (ovOn) ovPush(true);
-  if (/^#\/settings/.test(location.hash) && !document.querySelector("[data-ov=opacity]:active")) render();
-}
-function ovSettings() {
-  if (!(window.runCompass && window.runCompass.overlayToggle)) return "";
-  const op = P.settings.overlayOpacity || 0.85;
-  return `<section class="panel set-sect">
-      <h2>Overlay</h2>
-      <p class="dim">A small window on top of the game with the place you're in and what's left there. Your mouse goes straight through it, so it never gets in the way. Remnant 2 has to run in Borderless or Windowed mode for it to show.</p>
-      <label class="set-slider"><span>See-through <b data-ov-val>${Math.round(op * 100)}%</b></span>
-        <input type="range" min="0.3" max="1" step="0.05" value="${op}" data-ov="opacity" /></label>
-      <div class="row"><button class="btn" data-act="fl-overlay">${ovOn ? "Close the overlay" : "Show the overlay"}</button>${ovOn ? `<button class="btn ghost" data-act="fl-overlay-move">Move or resize</button>` : ""}</div>
-    </section>`;
 }
 document.addEventListener("input", (e) => {
-  const el = e.target.closest("[data-ov=opacity]");
+  const el = e.target.closest("[data-ov]");
   if (!el) return;
-  P.settings.overlayOpacity = +el.value;
-  const v = document.querySelector("[data-ov-val]");
-  if (v) v.textContent = Math.round(el.value * 100) + "%";
-  window.runCompass.overlayOpacity(+el.value);
+  const o = ovOpt(), k = el.dataset.ov;
+  if (el.type === "checkbox") o[k] = el.checked;
+  else o[k] = +el.value;
+  if (k === "opacity") window.runCompass.overlayOpacity(o.opacity);
+  const v = document.querySelector(`[data-ov-val="${k}"]`);
+  if (v) v.textContent = Math.round(o[k] * 100) + "%";
   save();
+  ovPush(true);
+  if (el.type !== "range") ovMenu(true);
 });
+document.addEventListener("click", (e) => {
+  const m = $("#ovMenu");
+  if (!m) return;
+  const p = e.target.closest("[data-act=fl-ov-preset]");
+  if (p) { Object.assign(ovOpt(), OV_PRESETS[p.dataset.id]); save(); ovPush(true); ovMenu(true); return; }
+  if (e.target.isConnected && !m.contains(e.target) && !e.target.closest("#ovBtn")) ovMenu(false);
+}, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#ovMenu")) ovMenu(false); });
 if (window.runCompass && window.runCompass.overlayToggle) {
-  for (const id of ["#ovBtn"]) { const b = $(id); if (b) b.hidden = false; }
+  const b = $("#ovBtn");
+  if (b) b.hidden = false;
   window.runCompass.onOverlayState(ovSet);
   window.runCompass.overlayState().then(ovSet, () => {});
-  if (P.settings.overlayOpacity) window.runCompass.overlayOpacity(P.settings.overlayOpacity);
+  window.runCompass.overlayOpacity(ovOpt().opacity);
   setInterval(() => ovPush(), 15000);
 }

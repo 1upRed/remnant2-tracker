@@ -1542,3 +1542,17 @@ body.overlay.adjust #ovHint { display: block; }
 .ov-puz, .ov-behind, .ov-note { font-size: 13px; color: var(--muted); margin: 0; }
 .ov-behind { color: #ef9a6c; }
 .ov-behind b { color: inherit; }
+.ov-menu { position: fixed; z-index: 60; width: 340px; max-height: calc(100vh - 80px); overflow: auto; padding: 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+.ov-menu-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ov-menu-sect { display: flex; flex-direction: column; gap: 6px; }
+.ov-menu-sect .seg { align-self: flex-start; }
+.ov-check { display: flex; align-items: center; gap: 8px; }
+.ov-check select { margin-left: auto; }
+.ov-menu-note { margin: 0; font-size: 12px; }
+.ov-puz b { display: block; color: var(--text); }
+.ov-puz ol { margin: 4px 0 0; padding-left: 18px; color: var(--text); }
+.ov-puz .peg-grids { margin-top: 6px; }
+.ov-ahead { font-size: 13px; color: var(--muted); }
+.ov-ahead b { color: var(--text); }
+.ov-carry { font-size: 12px; }
+.ov .moon-line { font-size: 13px; }

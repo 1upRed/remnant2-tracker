@@ -1523,6 +1523,7 @@ body.overlay.round::after { border-radius: 16px; }
 #ovGrip { display: none; position: fixed; right: 2px; bottom: 2px; z-index: 3; width: 22px; height: 22px; cursor: nwse-resize; -webkit-app-region: no-drag; background: linear-gradient(135deg, transparent 50%, var(--gold) 50%); border-bottom-right-radius: 6px; }
 body.overlay.round #ovGrip { border-bottom-right-radius: 14px; }
 body.overlay.adjust #ovGrip { display: block; }
+body.overlay.cut #ov { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 body.overlay:not(.adjust), body.overlay:not(.adjust) * { pointer-events: none !important; }
 body.overlay.adjust::before { content: ""; position: fixed; inset: 4px; z-index: 1; -webkit-app-region: drag; cursor: move; border: 2px dashed var(--gold); border-radius: 6px; }
 body.overlay.round.adjust::before { border-radius: 13px; }

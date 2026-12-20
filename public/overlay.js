@@ -2,12 +2,11 @@
 const box = document.getElementById("ov");
 let size = 1;
 function fit() {
-  const root = document.documentElement.style;
-  root.zoom = size;
-  for (let i = 0; i < 2; i++) {
-    const z = parseFloat(root.zoom) || 1, h = box.scrollHeight * z, room = window.innerHeight;
-    root.zoom = h > room ? Math.max(0.4, (z * room) / h) : z;
-  }
+  document.documentElement.style.zoom = size;
+  box.style.height = "";
+  const cut = box.scrollHeight * size > window.innerHeight + 2;
+  document.body.classList.toggle("cut", cut);
+  if (cut) box.style.height = `${window.innerHeight / size}px`;
 }
 const api = window.runCompassOverlay;
 if (api) {

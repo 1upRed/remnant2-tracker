@@ -319,7 +319,6 @@ if (window.runCompass && window.runCompass.overlayToggle) {
   const b = $("#ovBtn");
   if (b) b.hidden = false;
   window.runCompass.onOverlayState(ovSet);
-  ovKeysApply();
   if (window.runCompass.onOverlayKey) window.runCompass.onOverlayKey((what) => {
     const o = ovOpt(), names = Object.keys(OV_PRESETS), now = names.indexOf(ovPreset(o));
     if (what === "preset") { const k = names[(now + 1) % names.length]; Object.assign(o, OV_PRESETS[k]); ovFlash = k[0].toUpperCase() + k.slice(1); }

@@ -153,6 +153,7 @@ function applyProgress(p) {
   P = Object.assign(blankProgress(), p);
   P.settings = Object.assign(blankProgress().settings, P.settings || {});
   P.wanted = P.wanted || {};
+  ovKeysApply();
   chMigrate();
   syncBuiltIns();
   migrateRuns();
@@ -2288,6 +2289,7 @@ document.addEventListener("input", (e) => { if (e.target.dataset?.act === "renam
     if (window.runCompass && window.runCompass.buildInfo) desktopInfo = await window.runCompass.buildInfo().catch(() => null);
     indexData(data.worlds);
     await loadProgress();
+    ovKeysApply();
     chMigrate();
     syncBuiltIns();
     migrateRuns();

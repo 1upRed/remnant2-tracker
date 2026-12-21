@@ -20,4 +20,6 @@ contextBridge.exposeInMainWorld("runCompass", {
   overlayCorner: (corner) => ipcRenderer.invoke("overlay-corner", corner),
   onOverlayState: (cb) => { ipcRenderer.on("overlay-state", (e, st) => cb(st)); },
   onOverlayKey: (cb) => { ipcRenderer.on("overlay-key", (e, what) => cb(what)); },
+  overlayKeys: (map) => ipcRenderer.invoke("overlay-keys", map),
+  overlayKeysPause: () => ipcRenderer.invoke("overlay-keys-pause"),
 });

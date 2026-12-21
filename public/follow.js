@@ -149,7 +149,39 @@ function flOverlay({ run, l, town, all, waitHere, choices, puzzles, L }) {
     ${hunt ? `<p class="ov-note">Hunt list: ${esc(hunt)}</p>` : ""}</div>`;
 }
 
-let ovOn = false, ovAdj = false, ovSent = "", ovFlash = "", ovTaken = [];
+let ovOn = false, ovAdj = false, ovSent = "", ovFlash = "", ovTaken = [], ovKeys = {}, ovListen = "";
+const OV_KEYS = [["toggle", "Show or close the overlay"], ["preset", "Compact, Normal or Everything"], ["shape", "Square or round"], ["bigger", "Text bigger"], ["smaller", "Text smaller"]];
+const ovKeyName = (acc) => (acc ? acc.replace("CommandOrControl", "Ctrl").split("+").map((k) => ({ Up: "↑", Down: "↓", Left: "←", Right: "→" })[k] || k).join(" + ") : "None");
+function ovKeyFrom(e) {
+  const code = e.code, key = /^Key[A-Z]$/.test(code) ? code.slice(3) : /^Digit\d$/.test(code) ? code.slice(5) : /^F\d{1,2}$/.test(code) ? code : /^Numpad\d$/.test(code) ? "num" + code.slice(6) : { ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Insert: "Insert", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown" }[code];
+  if (!key) return "";
+  const mods = [e.ctrlKey && "CommandOrControl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
+  if (!mods.length && !/^F\d/.test(key)) return "";
+  return [...mods, key].join("+");
+}
+function ovKeysApply() {
+  if (!(window.runCompass && window.runCompass.overlayKeys)) return;
+  window.runCompass.overlayKeys(ovOpt().keys || {}).then(ovSet, () => {});
+}
+function ovKeyListen(what) {
+  ovListen = what;
+  if (what) window.runCompass.overlayKeysPause();
+  else ovKeysApply();
+  ovMenu(true);
+}
+window.addEventListener("keydown", (e) => {
+  if (!ovListen) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.key === "Escape") { ovKeyListen(""); return; }
+  if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
+  const acc = ovKeyFrom(e);
+  if (!acc) { const b = document.querySelector(`[data-act=fl-ov-key][data-id="${ovListen}"]`); if (b) b.textContent = "Use Ctrl, Shift or Alt with a key"; return; }
+  const o = ovOpt(), keys = (o.keys = { ...(o.keys || {}) }), what = ovListen;
+  for (const [k, v] of Object.entries({ ...ovKeys, ...keys })) if (k !== what && v === acc) keys[k] = "";
+  keys[what] = acc;
+  save();
+  ovKeyListen("");
+}, true);
 function ovPush(force = false) {
   if (!ovOn) return;
   let html;
@@ -182,9 +214,10 @@ function ovMenuHtml() {
     </div>
     <div class="ios-title">Look</div>
     <div class="ios-group"><div class="ios-row"><span>Shape</span>${seg([["square", "Square"], ["round", "Round"]], "fl-ov-shape", o.shape === "round" ? "round" : "square")}</div>${slider("opacity", "Background", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
-    <div class="ios-group ios-gap"><button class="ios-row ios-btn ios-danger" data-act="fl-ov-reset"><span>Reset to default</span></button></div>
     <div class="ios-title">Hotkeys, also inside the game</div>
-    <div class="ios-group">${[["O", "Show or close the overlay"], ["P", "Compact, Normal or Everything"], ["R", "Square or round"], ["↑ ↓", "Text size"]].map(([k, t]) => { const taken = k.split(" ").some((x) => ovTaken.includes({ "↑": "Up", "↓": "Down" }[x] || x)); return `<div class="ios-row"><span>${t}${taken ? `<small class="ios-warn">Another program already uses this key, so it won't work. Close that program and restart Run Compass.</small>` : ""}</span><kbd class="ios-key ${taken ? "taken" : ""}">Ctrl + Shift + ${k}</kbd></div>`; }).join("")}</div>
+    <div class="ios-group">${OV_KEYS.map(([k, t]) => { const acc = ovKeys[k] || "", taken = acc && ovTaken.includes(k), on = ovListen === k; return `<div class="ios-row"><span>${t}${taken ? `<small class="ios-warn">Another program already uses this. Click it to pick another.</small>` : on ? `<small>Press the keys you want, or Esc to keep the old ones</small>` : ""}</span><button class="ios-key ${taken ? "taken" : ""} ${on ? "listening" : ""}" data-act="fl-ov-key" data-id="${k}" title="Click to change">${on ? "Press keys…" : esc(ovKeyName(acc))}</button></div>`; }).join("")}</div>
+    <p class="ios-foot">Click a hotkey to change it.</p>
+    <div class="ios-group ios-gap"><button class="ios-row ios-btn ios-danger" data-act="fl-ov-reset"><span>Reset to default</span></button></div>
     <p class="ios-foot">Your mouse goes straight through the overlay. Remnant 2 has to run in Borderless or Windowed mode.</p>`;
 }
 function ovMenu(open) {
@@ -201,6 +234,7 @@ function ovSet(st) {
   ovOn = !!(st && st.open);
   ovAdj = !!(st && st.adjust);
   ovTaken = (st && st.taken) || [];
+  if (st && st.keys) ovKeys = st.keys;
   const b = $("#ovBtn");
   if (b) b.classList.toggle("on", ovOn);
   if ($("#ovMenu")) ovMenu(true);
@@ -246,23 +280,27 @@ document.addEventListener("click", (e) => {
   if (it) { e.stopPropagation(); ovOpt().items = +it.dataset.id; ovChanged(); return; }
   if (e.target.closest("[data-act=fl-ov-reset]")) {
     e.stopPropagation();
-    if (!confirm("Put all overlay settings back to how they started?\n\nWhere the overlay is and its size stay as they are.")) return;
+    if (!confirm("Put all overlay settings and hotkeys back to how they started?\n\nWhere the overlay is and its size stay as they are.")) return;
     P.settings.overlay = {};
     ovOpt();
     ovChanged();
+    ovKeysApply();
     return;
   }
   const sh = e.target.closest("[data-act=fl-ov-shape]");
   if (sh) { e.stopPropagation(); ovOpt().shape = sh.dataset.id; ovChanged(); return; }
+  const kb = e.target.closest("[data-act=fl-ov-key]");
+  if (kb) { e.stopPropagation(); ovKeyListen(ovListen === kb.dataset.id ? "" : kb.dataset.id); return; }
   const c = e.target.closest("[data-act=fl-ov-corner]");
   if (c) { e.stopPropagation(); window.runCompass.overlayCorner(c.dataset.id).then(ovSet); return; }
-  if (e.target.isConnected && !m.contains(e.target) && !e.target.closest("#ovBtn")) ovMenu(false);
+  if (e.target.isConnected && !m.contains(e.target) && !e.target.closest("#ovBtn")) { if (ovListen) ovKeyListen(""); ovMenu(false); }
 }, true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#ovMenu")) ovMenu(false); });
 if (window.runCompass && window.runCompass.overlayToggle) {
   const b = $("#ovBtn");
   if (b) b.hidden = false;
   window.runCompass.onOverlayState(ovSet);
+  ovKeysApply();
   if (window.runCompass.onOverlayKey) window.runCompass.onOverlayKey((what) => {
     const o = ovOpt(), names = Object.keys(OV_PRESETS), now = names.indexOf(ovPreset(o));
     if (what === "preset") { const k = names[(now + 1) % names.length]; Object.assign(o, OV_PRESETS[k]); ovFlash = k[0].toUpperCase() + k.slice(1); }

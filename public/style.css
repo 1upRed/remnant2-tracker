@@ -1535,7 +1535,9 @@ body.overlay.adjust #ovGrip { display: block; }
 #ovFlash { position: absolute; left: 50%; top: 10px; z-index: 4; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: var(--gold); color: #111; font-size: 13px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; }
 #ovFlash.on { animation: ov-flash 1.4s ease-out both; }
 @keyframes ov-flash { 0% { opacity: 0; transform: translate(-50%, -4px); } 12%, 70% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
-.ov-menu .ios-key { padding: 2px 7px; border-radius: 6px; background: rgba(118, 118, 128, .3); color: #f2f2f7; font: 500 12px/1.4 inherit; font-family: inherit; white-space: nowrap; }
+.ov-menu .ios-key { flex: none; padding: 3px 9px; border: 1px solid transparent; border-radius: 6px; background: rgba(118, 118, 128, .3); color: #f2f2f7; font: 500 12px/1.4 inherit; font-family: inherit; white-space: nowrap; cursor: pointer; }
+.ov-menu .ios-key:hover { border-color: rgba(255, 255, 255, .25); }
+.ov-menu .ios-key.listening { border-color: #0a84ff; background: rgba(10, 132, 255, .2); }
 body.overlay.cut #ov { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 body.overlay:not(.adjust), body.overlay:not(.adjust) * { pointer-events: none !important; }
 body.overlay.adjust #frame::before { content: ""; position: absolute; inset: 4px; box-sizing: border-box; z-index: 1; -webkit-app-region: drag; cursor: move; border: 2px dashed var(--gold); border-radius: 6px; }

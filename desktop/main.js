@@ -239,8 +239,28 @@ function overlayBounds() {
   const a = screen.getPrimaryDisplay().workArea;
   return { width: 380, height: 440, x: a.x + a.width - 400, y: a.y + 80 };
 }
-const keysTaken = [];
-function overlayState() { return { open: !!overlay, adjust: overlayAdjust, taken: keysTaken }; }
+const KEY_DEFAULT = { toggle: "CommandOrControl+Shift+O", preset: "CommandOrControl+Shift+P", shape: "CommandOrControl+Shift+R", bigger: "CommandOrControl+Shift+Up", smaller: "CommandOrControl+Shift+Down" };
+const keyTell = (what) => () => { if (overlay && win) win.webContents.send("overlay-key", what); };
+const KEY_DO = { toggle: () => (overlay ? closeOverlay() : openOverlay()), preset: keyTell("preset"), shape: keyTell("shape"), bigger: keyTell("bigger"), smaller: keyTell("smaller") };
+let keyMap = { ...KEY_DEFAULT }, keysTaken = [];
+function applyKeys() {
+  globalShortcut.unregisterAll();
+  keysTaken = [];
+  if (SMOKE) return;
+  for (const [what, acc] of Object.entries(keyMap)) {
+    if (!acc || !KEY_DO[what]) continue;
+    let ok = false;
+    try { ok = globalShortcut.register(acc, KEY_DO[what]); } catch { }
+    if (!ok) keysTaken.push(what);
+  }
+}
+ipcMain.handle("overlay-keys", (e, map) => {
+  if (map && typeof map === "object") keyMap = { ...KEY_DEFAULT, ...Object.fromEntries(Object.entries(map).filter(([k, v]) => k in KEY_DEFAULT && typeof v === "string")) };
+  applyKeys();
+  return overlayState();
+});
+ipcMain.handle("overlay-keys-pause", () => { globalShortcut.unregisterAll(); return true; });
+function overlayState() { return { open: !!overlay, adjust: overlayAdjust, taken: keysTaken, keys: keyMap }; }
 function overlayTell() {
   if (win) win.webContents.send("overlay-state", overlayState());
   if (overlay) overlay.webContents.send("adjust", overlayAdjust);
@@ -397,16 +417,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("will-quit", () => globalShortcut.unregisterAll());
   app.whenReady().then(async () => {
     buildMenu();
-    if (!SMOKE) {
-      const keys = {
-        "CommandOrControl+Shift+O": () => (overlay ? closeOverlay() : openOverlay()),
-        "CommandOrControl+Shift+P": () => { if (overlay && win) win.webContents.send("overlay-key", "preset"); },
-        "CommandOrControl+Shift+R": () => { if (overlay && win) win.webContents.send("overlay-key", "shape"); },
-        "CommandOrControl+Shift+Up": () => { if (overlay && win) win.webContents.send("overlay-key", "bigger"); },
-        "CommandOrControl+Shift+Down": () => { if (overlay && win) win.webContents.send("overlay-key", "smaller"); },
-      };
-      for (const [k, fn] of Object.entries(keys)) { let ok = false; try { ok = globalShortcut.register(k, fn); } catch { } if (!ok) keysTaken.push(k.split("+").pop()); }
-    }
+    applyKeys();
     const isNew = !fs.existsSync(PROGRESS);
     origin = `http://127.0.0.1:${await startServer(FIRST_PORT)}`;
     session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ["https://remnant2.wiki.gg/api.php*"] }, (d, done) =>

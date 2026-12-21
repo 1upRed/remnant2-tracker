@@ -1579,6 +1579,8 @@ body.overlay.adjust #ovHint { display: block; }
 .ov-menu .ios-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .05); }
 .ov-menu .ios-btn em { color: #6e6e73; font-style: normal; font-size: 20px; }
 .ov-menu .ios-btn:disabled { opacity: .4; cursor: default; }
+.ov-menu .ios-gap { margin-top: 16px; }
+.ov-menu .ios-danger { justify-content: center; color: #ff453a; font-weight: 500; }
 .ov-menu .ios-foot { margin: 12px 8px 2px; color: #98989f; font-size: 12px; }
 .ov-menu .ios-foot b { color: #f2f2f7; font-weight: 600; }
 .ios-switch { appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: rgba(120, 120, 128, .36); cursor: pointer; transition: background .2s; }

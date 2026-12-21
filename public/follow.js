@@ -185,6 +185,7 @@ function ovMenuHtml() {
     </div>
     <div class="ios-title">Look</div>
     <div class="ios-group"><div class="ios-row"><span>Shape</span>${seg([["square", "Square"], ["round", "Round"]], "fl-ov-shape", o.shape === "round" ? "round" : "square")}</div>${slider("opacity", "Background", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
+    <div class="ios-group ios-gap"><button class="ios-row ios-btn ios-danger" data-act="fl-ov-reset"><span>Reset to default</span></button></div>
     <p class="ios-foot">Your mouse goes straight through the overlay. <b>Ctrl + Shift + O</b> shows or closes it from inside the game. Remnant 2 has to run in Borderless or Windowed mode.</p>`;
 }
 function ovMenu(open) {
@@ -225,6 +226,14 @@ document.addEventListener("click", (e) => {
   if (p) { Object.assign(ovOpt(), OV_PRESETS[p.dataset.id]); save(); ovPush(true); ovMenu(true); return; }
   const it = e.target.closest("[data-act=fl-ov-items]");
   if (it) { e.stopPropagation(); ovOpt().items = +it.dataset.id; save(); ovPush(true); ovMenu(true); return; }
+  if (e.target.closest("[data-act=fl-ov-reset]")) {
+    e.stopPropagation();
+    if (!confirm("Put all overlay settings back to how they started?\n\nWhere the overlay is and its size stay as they are.")) return;
+    P.settings.overlay = {};
+    ovOpt();
+    save(); ovPush(true); ovMenu(true);
+    return;
+  }
   const sh = e.target.closest("[data-act=fl-ov-shape]");
   if (sh) { e.stopPropagation(); ovOpt().shape = sh.dataset.id; save(); ovPush(true); ovMenu(true); return; }
   const c = e.target.closest("[data-act=fl-ov-corner]");

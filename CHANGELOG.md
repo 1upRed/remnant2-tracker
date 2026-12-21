@@ -2,6 +2,8 @@
 
 ## 1.7.0
 
+Happy holidays and a happy new year, everyone!
+
 ### Added
 
 - **Overlay:** a small window on top of the game, for people without a second screen. Your mouse goes straight through it, so it never gets in the way. Open it from **Overlay ▾** in the top bar, or with a hotkey from inside the game.
@@ -9,7 +11,7 @@
 - **What the overlay shows:** how many items you've got in this place, bosses you haven't beaten with their weak spot and weaknesses, aberrations and what they drop, choices you can't undo with the best pick for you, items to get and how (keys you carry come first), puzzle answers, and where to go next once a place is done.
 - **Overlay settings:** everything is in the Overlay menu. Pick how much it shows (Compact, Normal, Everything, or switch each part on or off), how many items to list, a corner to snap it to, the background see-through, and the text size. Use **Move or resize** to drag it, and its corner grip to resize it. **Reset to default** puts the settings back.
 - **Overlay hotkeys:** show or hide the overlay, switch how much it shows, switch the shape and change the text size, all from inside the game. Click a hotkey in the Overlay menu to change it. The menu tells you when another program already uses one.
-- **Share a build:** share a loadout as a code or a picture from the Loadouts page, and open builds others shared with you.
+- **Share my build:** share what you're wearing, or a saved loadout, as a code or a picture from the Loadouts page, and open builds others shared with you.
 
 ### Changed
 

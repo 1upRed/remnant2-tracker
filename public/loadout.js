@@ -189,7 +189,7 @@ function viewLoadouts() {
     <div class="lo-grid">
       <aside class="panel lo-side">${loSide(parts, prism, rate)}</aside>
       <section class="panel">
-        <div class="row">${cur ? `<input class="pb-name" value="${esc(cur.name)}" data-lo="name" maxlength="40" title="Name of this loadout" />` : `<h2>Wearing now</h2>`}<span class="spacer"></span><button class="btn tiny" data-act="sh-share">Share this build</button>${cur ? `<button class="btn tiny ghost" data-act="lo-delete">Delete</button>` : ""}</div>
+        <div class="row">${cur ? `<input class="pb-name" value="${esc(cur.name)}" data-lo="name" maxlength="40" title="Name of this loadout" />` : `<h2>Wearing now</h2>`}<span class="spacer"></span><button class="btn tiny" data-act="sh-share">Share my build</button>${cur ? `<button class="btn tiny ghost" data-act="lo-delete">Delete</button>` : ""}</div>
         <div class="lo-rate"><b>${loPct(rate)}</b><span>${loWord()}, where 100% is wearing nothing at all</span></div>
         <div class="lo-slots">${LO_SLOTS.map(([slot, label]) => loSlot(slot, label, parts, prism, rate)).join("")}</div>
         ${loFrags().length ? `<p class="dim pb-note">Fragments in your relic: ${loFrags().map(([f, lv]) => `${esc((loFragOf(f) || { frag: xtWords(f) }).frag)} ${lv}`).join(", ")}</p>` : ""}

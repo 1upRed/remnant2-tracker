@@ -65,7 +65,7 @@ async function shOpen() {
   const b = shBuild();
   shNow = { b, code: await shEncode(b) };
   const app = !!(window.runCompass && window.runCompass.capture);
-  openModal(`<h2>Share this build</h2>
+  openModal(`<h2>Share my build</h2>
     <p class="dim">Copy the code and post it anywhere. Anyone with Run Compass can open it with <b>Open a shared build</b> on their Loadouts page.</p>
     ${shCard(b)}
     <div class="sh-code"><code>${esc(shNow.code)}</code></div>

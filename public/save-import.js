@@ -64,6 +64,27 @@ async function svFromFolder(list) {
 const svFile = (name) => SV.files.find((f) => f.name.toLowerCase() === name);
 
 const svCache = new Map();
+const svJobs = new Map();
+let svWorker = null, svJobId = 0;
+async function svReadHere(kind, data) {
+  const parsed = await SaveReader.parse(data);
+  return kind === "profile" ? SaveReader.characters(parsed) : SaveReader.world(parsed);
+}
+function svWorkerFailed() {
+  svWorker = false;
+  for (const [id, job] of svJobs) { svJobs.delete(id); svReadHere(job.kind, job.data).then(job.ok, job.no); }
+}
+function svRead(kind, data) {
+  if (svWorker === null) {
+    try {
+      svWorker = new Worker("save-worker.js");
+      svWorker.onmessage = (e) => { const job = svJobs.get(e.data.id); if (!job) return; svJobs.delete(e.data.id); if (e.data.ok) job.ok(e.data.value); else job.no(new Error(e.data.error)); };
+      svWorker.onerror = (e) => { e.preventDefault(); svWorkerFailed(); };
+    } catch { svWorker = false; }
+  }
+  if (!svWorker) return svReadHere(kind, data);
+  return new Promise((ok, no) => { const id = ++svJobId; svJobs.set(id, { kind, data, ok, no }); svWorker.postMessage({ id, kind, data }); });
+}
 async function svLoad(files) {
   SV.files = files;
   SV.store = files.kind || null;
@@ -71,7 +92,7 @@ async function svLoad(files) {
   if (files.some((f) => /\.json$/i.test(f.name))) throw new Error("That's a progress.json, Run Compass's own file. Use “Import progress.json” for that one. Here you need the game's .sav files.");
   const prof = svFile("profile.sav");
   if (!prof) throw new Error("profile.sav isn't among these files. Pick profile.sav together with the save_0.sav, save_1.sav… files.");
-  const profile = SaveReader.characters(await SaveReader.parse(prof.data));
+  const profile = await svRead("profile", prof.data);
   if (!profile.characters.length) throw new Error("There's no character in this save yet.");
   const worlds = new Map(), broken = [];
   for (const c of profile.characters) {
@@ -80,7 +101,7 @@ async function svLoad(files) {
     const id = `${f.mtime}:${f.data.length}`, had = svCache.get(c.slot);
     if (had && had.id === id) { worlds.set(c.slot, had.w); continue; }
     try {
-      const w = SaveReader.world(await SaveReader.parse(f.data));
+      const w = await svRead("world", f.data);
       w.mtime = f.mtime;
       svCache.set(c.slot, { id, w });
       worlds.set(c.slot, w);
@@ -970,7 +991,9 @@ function svGoThere(roll, mode, at, otherWorld) {
 
 const SV_FADE_COLORS = { bossrush: "#5a1c1c", ward13: "#5b4b38", losomn: "#7a4a22", yaesha: "#2f5a2c", nerud: "#23506e", labyrinth: "#4a4570", "root-earth": "#6b2320" };
 let svFading = null;
+let svFadeTurn = 0;
 async function svFade(f, then) {
+  const turn = ++svFadeTurn;
   if (svFading) svFading();
   if (document.hidden) { then(); return; }
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -983,7 +1006,10 @@ async function svFade(f, then) {
     im.src = f.img;
     im.decode().then(() => ok(im), () => ok(null));
   });
+  if (turn !== svFadeTurn) return;
   then();
+  await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0)));
+  if (turn !== svFadeTurn) return;
   const el = document.createElement("div");
   el.className = `sv-fade ${f.big ? "big" : ""} ${calm ? "calm" : ""}`;
   el.setAttribute("role", "status");

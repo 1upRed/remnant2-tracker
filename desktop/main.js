@@ -204,7 +204,7 @@ function createWindow() {
     width: b.width, height: b.height, minWidth: 600, minHeight: 400,
     show: false, backgroundColor: "#0c0d10", title: NAME, autoHideMenuBar: true,
     icon: path.join(__dirname, TEST ? "icon-test.png" : "icon.png"),
-    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: !SMOKE },
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
   if (!SMOKE) win.once("ready-to-show", () => { if (b.maximized) win.maximize(); win.show(); });
   win.webContents.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: "deny" }; });

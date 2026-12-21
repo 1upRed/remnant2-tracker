@@ -25,6 +25,7 @@ async (FIX) => {
   await box(() => itemModal(DB.items[0].id), "no save, an item box");
 
   if (FIX) {
+    if (typeof svWorker !== "undefined") svWorker = false;
     SaveReader.parse = async (d) => d;
     SaveReader.characters = () => JSON.parse(JSON.stringify(FIX.profile));
     SaveReader.world = (d) => JSON.parse(JSON.stringify(FIX.worlds[d.slot]));

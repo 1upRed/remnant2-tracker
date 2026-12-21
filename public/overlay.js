@@ -42,16 +42,18 @@ if (api) {
     apply();
     api.sizeStart();
   });
-  grip.addEventListener("pointermove", (e) => {
+  const move = (e) => {
     if (!from) return;
+    const p = (e.getPredictedEvents && e.getPredictedEvents().slice(-1)[0]) || e;
     const round = body.classList.contains("round");
-    let w = Math.max(round ? 160 : 200, from.w + e.clientX - from.x), h = Math.max(round ? 160 : 120, from.h + e.clientY - from.y);
+    let w = Math.max(round ? 160 : 200, from.w + p.clientX - from.x), h = Math.max(round ? 160 : 120, from.h + p.clientY - from.y);
     if (round) w = h = Math.max(w, h);
     want = { w: Math.min(w, window.innerWidth), h: Math.min(h, window.innerHeight) };
     if (round) want.w = want.h = Math.min(want.w, want.h);
     if ((w > window.innerWidth - 60 || h > window.innerHeight - 60) && performance.now() - grew > 150) { grew = performance.now(); api.grow(); }
-    if (!frameReq) frameReq = requestAnimationFrame(apply);
-  });
+    apply();
+  };
+  grip.addEventListener("onpointerrawupdate" in window ? "pointerrawupdate" : "pointermove", move);
   const end = () => {
     if (!from) return;
     from = null;

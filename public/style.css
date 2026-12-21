@@ -1540,6 +1540,8 @@ body.overlay:not(.adjust), body.overlay:not(.adjust) * { pointer-events: none !i
 body.overlay.adjust #frame::before { content: ""; position: absolute; inset: 4px; box-sizing: border-box; z-index: 1; -webkit-app-region: drag; cursor: move; border: 2px dashed var(--gold); border-radius: 6px; }
 body.overlay.sizing #frame::before { -webkit-app-region: no-drag; }
 body.overlay.sizing #frame { overflow: hidden; }
+body.overlay.sizing, body.overlay.sizing * { cursor: none !important; }
+body.overlay.sizing #ovGrip { width: 28px; height: 28px; right: 0; bottom: 0; }
 body.overlay.round.sizing #frame { border-radius: 50%; }
 body.overlay.sizing #ov { will-change: transform; }
 body.overlay.round.sizing #ov { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }

@@ -184,7 +184,7 @@ function ovMenuHtml() {
     <div class="ios-group"><div class="ios-row"><span>Shape</span>${seg([["square", "Square"], ["round", "Round"]], "fl-ov-shape", o.shape === "round" ? "round" : "square")}</div>${slider("opacity", "Background", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
     <div class="ios-group ios-gap"><button class="ios-row ios-btn ios-danger" data-act="fl-ov-reset"><span>Reset to default</span></button></div>
     <div class="ios-title">Hotkeys, also inside the game</div>
-    <div class="ios-group">${[["O", "Show or close the overlay"], ["H", "Hide it for a moment"], ["P", "Compact, Normal or Everything"], ["R", "Square or round"], ["↑ ↓", "Text size"]].map(([k, t]) => `<div class="ios-row"><span>${t}</span><kbd class="ios-key">Ctrl + Shift + ${k}</kbd></div>`).join("")}</div>
+    <div class="ios-group">${[["O", "Show or close the overlay"], ["P", "Compact, Normal or Everything"], ["R", "Square or round"], ["↑ ↓", "Text size"]].map(([k, t]) => `<div class="ios-row"><span>${t}</span><kbd class="ios-key">Ctrl + Shift + ${k}</kbd></div>`).join("")}</div>
     <p class="ios-foot">Your mouse goes straight through the overlay. Remnant 2 has to run in Borderless or Windowed mode.</p>`;
 }
 function ovMenu(open) {

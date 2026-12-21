@@ -399,7 +399,6 @@ if (!app.requestSingleInstanceLock()) {
     if (!SMOKE) {
       const keys = {
         "CommandOrControl+Shift+O": () => (overlay ? closeOverlay() : openOverlay()),
-        "CommandOrControl+Shift+H": () => { if (!overlay) return; if (overlay.isVisible()) overlay.hide(); else overlay.showInactive(); },
         "CommandOrControl+Shift+P": () => { if (overlay && win) win.webContents.send("overlay-key", "preset"); },
         "CommandOrControl+Shift+R": () => { if (overlay && win) win.webContents.send("overlay-key", "shape"); },
         "CommandOrControl+Shift+Up": () => { if (overlay && win) win.webContents.send("overlay-key", "bigger"); },

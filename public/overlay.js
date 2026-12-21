@@ -1,6 +1,6 @@
 "use strict";
 const box = document.getElementById("ov"), frame = document.getElementById("frame"), body = document.body;
-let size = 1;
+let size = 1, flashOff = 0;
 function fit() {
   if (body.classList.contains("sizing")) return;
   box.style.zoom = size;
@@ -18,12 +18,9 @@ if (api) {
     size = d.size || 1;
     document.documentElement.style.setProperty("--ov-alpha", d.alpha == null ? 0.85 : d.alpha);
     body.classList.toggle("round", !!d.round);
-    const was = box.firstElementChild && box.firstElementChild.dataset.place;
     box.innerHTML = d.html;
-    const now = box.firstElementChild && box.firstElementChild.dataset.place;
-    if (was && now && was !== now) { box.classList.remove("enter"); void box.offsetWidth; box.classList.add("enter"); }
     fit();
-    if (d.flash) { const f = document.getElementById("ovFlash"); f.textContent = d.flash; f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); }
+    if (d.flash) { const f = document.getElementById("ovFlash"); f.textContent = d.flash; f.classList.add("on"); clearTimeout(flashOff); flashOff = setTimeout(() => f.classList.remove("on"), 1200); }
   });
   api.onAdjust((on) => body.classList.toggle("adjust", !!on));
   document.getElementById("ovDone").addEventListener("click", () => api.done());

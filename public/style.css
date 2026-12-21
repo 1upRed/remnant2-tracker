@@ -1522,8 +1522,7 @@ body.overlay.round #ov { position: relative; display: flex; align-items: center;
 #ovGrip { display: none; position: absolute; right: 2px; bottom: 2px; z-index: 3; width: 22px; height: 22px; cursor: nwse-resize; -webkit-app-region: no-drag; background: linear-gradient(135deg, transparent 50%, var(--gold) 50%); border-bottom-right-radius: 6px; }
 body.overlay.adjust #ovGrip { display: block; }
 #ovFlash { position: absolute; left: 50%; top: 10px; z-index: 4; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: var(--gold); color: #111; font-size: 13px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; }
-#ovFlash.on { animation: ov-flash 1.4s ease-out both; }
-@keyframes ov-flash { 0% { opacity: 0; transform: translate(-50%, -4px); } 12%, 70% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+#ovFlash.on { opacity: 1; }
 .ov-menu .ios-key { flex: none; padding: 3px 9px; border: 1px solid transparent; border-radius: 6px; background: rgba(118, 118, 128, .3); color: #f2f2f7; font: 500 12px/1.4 inherit; font-family: inherit; white-space: nowrap; cursor: pointer; }
 .ov-menu .ios-key:hover { border-color: rgba(255, 255, 255, .25); }
 .ov-menu .ios-key.listening { border-color: #0a84ff; background: rgba(10, 132, 255, .2); }
@@ -1663,5 +1662,3 @@ body.overlay.round #ovDone { right: auto; left: 50%; bottom: 14px; transform: tr
 .ovr-line.behind { color: #ef9a6c; }
 .ovr-line.boss { color: var(--gold); }
 .ovr-line.moon { color: #ef8a78; }
-#ov.enter > :not(.ovr-ring) { animation: ov-in .35s ease-out backwards; }
-@keyframes ov-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

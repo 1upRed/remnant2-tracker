@@ -103,11 +103,7 @@ const OV_PRESETS = {
 const OV_SHOW = [["run", "World and storyline"], ["choices", "Choices you can't undo"], ["puzzles", "Puzzles here"], ["steps", "Puzzle answers"], ["behind", "Left behind"], ["ahead", "Further on"], ["carry", "Keys and quest items you carry"], ["moon", "Blood Moon"], ["hunt", "Your hunt list"], ["saved", "When the game last saved"]];
 const OV_ITEMS = [[0, "None"], [3, "3"], [6, "6"], [10, "10"], [99, "All"]];
 function ovOpt() {
-  const o = (P.settings.overlay = { opacity: P.settings.overlayOpacity || 0.85, size: 1, shape: "square", ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
-  delete P.settings.overlayOpacity;
-  delete o.auto;
-  if (o.v !== 2) { o.shape = "square"; o.v = 2; }
-  return o;
+  return (P.settings.overlay = { opacity: 0.85, size: 1, shape: "square", ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
 }
 const ovPreset = (o) => Object.keys(OV_PRESETS).find((k) => Object.entries(OV_PRESETS[k]).every(([f, v]) => o[f] === v)) || "";
 
@@ -150,7 +146,7 @@ function flOverlay({ run, l, town, all, waitHere, choices, puzzles, L }) {
     ${o.behind ? (svSpot && svSpot.left && svInWorld() ? `<div class="ov-behind">↩ ${esc(svSpot.left)}</div>` : places(all.behind, "ov-behind", "↩")) : ""}
     ${o.ahead ? places(all.ahead, "ov-ahead", "→") : ""}
     ${carry ? `<div class="ov-carry">${carry}</div>` : ""}
-    ${hunt ? `<p class="ov-note">🎯 ${esc(hunt)}</p>` : ""}</div>`;
+    ${hunt ? `<p class="ov-note">Hunt list: ${esc(hunt)}</p>` : ""}</div>`;
 }
 
 let ovOn = false, ovAdj = false, ovSent = "";

@@ -24,9 +24,8 @@ if (api) {
   api.onAdjust((on) => body.classList.toggle("adjust", !!on));
   document.getElementById("ovDone").addEventListener("click", () => api.done());
   const grip = document.getElementById("ovGrip");
-  let from = null, want = null, frameReq = 0, grew = 0;
+  let from = null, want = null, grew = 0;
   const apply = () => {
-    frameReq = 0;
     if (!want) return;
     frame.style.width = `${want.w}px`;
     frame.style.height = `${want.h}px`;

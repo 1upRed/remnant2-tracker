@@ -876,7 +876,7 @@ function huntRollNote(mode, roll, key) {
   if (huntToldRoll === key) return;
   huntToldRoll = key;
   const hl = huntLine(null, huntRollVerdict(mode, roll));
-  if (hl) toast(`🎯 New ${mode === "adventure" ? "adventure" : "campaign"}: ${hl}`, 9000);
+  if (hl) toast(`New ${mode === "adventure" ? "adventure" : "campaign"}: ${hl}`, 9000);
 }
 function svFree() {
   const box = $("#lightbox"), a = document.activeElement;
@@ -900,7 +900,7 @@ function svSwitched(shown) {
   const at = svHere(roll, mode), l = at && at.world >= 0 && svPlace(run.world, at.place);
   const town = !!at && at.place === "Ward 13";
   const go = () => { P.activeRun = run.id; save(); if (!/^#\/follow/.test(location.hash)) location.hash = town ? "#/ward13" : `#/run/${run.id}${l && l.storylines.includes(run.storyline) ? "/" + l.id : ""}`; render();
-    const hl = huntToldRoll !== now && huntLine(run.campaign); if (hl) setTimeout(() => toast("🎯 " + hl, 7000), 900); };
+    const hl = huntToldRoll !== now && huntLine(run.campaign); if (hl) setTimeout(() => toast("Hunt list: " + hl, 7000), 900); };
   const kind = mode === "adventure" ? "Adventure" : "Campaign", st = storyOf(run).name, wn = worldShort(run.world);
   if (!svFadeOn()) { go(); return true; }
   svFade({ world: town ? "ward13" : run.world, big: true, over: other ? `Now playing ${chInfo(P.char).name}` : "Now playing", title: kind,

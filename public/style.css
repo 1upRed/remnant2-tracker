@@ -507,8 +507,6 @@ details.puzzle.compact { padding: 0; }
 .camp-x { width: 22px; height: 22px; border-radius: 99px; border: 1px solid var(--line2); background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
 .camp-x:hover { color: #ff8a80; border-color: #ff8a80; background: rgba(255,138,128,.08); }
 
-.run-card .run-worlds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0; }
-.run-card .run-worlds .camp-step { font-size: 12.5px; }
 
 .zoom-fixed { position: fixed; right: 16px; bottom: 16px; z-index: 60; background: var(--panel); box-shadow: 0 6px 20px rgba(0,0,0,.45); }
 .zoom-fixed button { width: 34px; height: 32px; font-size: 18px; }
@@ -694,7 +692,6 @@ body.narrow .ch-chip { padding-right: 5px; }
 .page-head h1 .ch-emblem { margin-right: 4px; }
 .runs-foot { margin-top: 16px; font-size: 13px; }
 .run-card h3 { margin: 8px 0 4px; }
-.run-top { gap: 8px; flex-wrap: wrap; }
 .topbar .search-wrap { min-width: 120px; flex-shrink: 1; }
 .topbar #globalSearch { width: 100%; }
 body.narrow .topbar { gap: 10px; }

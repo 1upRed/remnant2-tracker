@@ -792,7 +792,7 @@ function runCards() {
         <div class="ch-title"><h2>${esc(campaignName(first))}</h2>
           <div class="dim">${kind ? (kind === "adventure" ? "Adventure" : "Campaign") + " · " : ""}Started ${new Date(first.created).toLocaleDateString()} · ${plural(rs.length, "world")}</div></div></header>
       <div class="ch-items"><b>${got}</b> <span class="dim">/ ${its.length} items in ${worldIds.length > 1 ? "these worlds" : "this world"}</span>${bar(got, its.length)}</div>
-      <div class="ch-runs"><div class="ch-run">${status}${first.campaign && huntWanted().length ? (() => { const hl = huntLine(first.campaign); return hl ? `<span class="pill hunt-pill" title="Your hunt list in this run, counting places you haven't seen yet">🎯 ${esc(hl)}</span>` : ""; })() : ""}<span class="pill need">${plural(avail, "item")} to grab</span>${rem ? `<span class="pill remind">🔔 ${rem} to come back for</span>` : ""}${open ? `<span class="pill locked">${plural(open, "choice")} ahead</span>` : ""}
+      <div class="ch-runs"><div class="ch-run">${status}${first.campaign && huntWanted().length ? (() => { const hl = huntLine(first.campaign); return hl ? `<span class="pill hunt-pill" title="Your hunt list in this run, counting places you haven't seen yet">${esc(hl)}</span>` : ""; })() : ""}<span class="pill need">${plural(avail, "item")} to grab</span>${rem ? `<span class="pill remind">🔔 ${rem} to come back for</span>` : ""}${open ? `<span class="pill locked">${plural(open, "choice")} ahead</span>` : ""}
         <span class="ch-worlds">${worlds}</span></div></div>
       <footer><button class="btn ch-btn" data-act="go" data-href="#/run/${now.id}">Open this run</button>
         <span class="spacer"></span>
@@ -1714,7 +1714,7 @@ function huntBoxHtml(v, adventure, title = "Your hunt list here", extra = "") {
     : `<b>✗ No ${esc(f.it.name)} in this ${adventure ? "adventure" : "campaign"}${f.why ? ` (${esc(f.why)})` : ""}.</b> Reroll if that's what you're after.`) : "";
   const oneWorld = v.filter((x) => x.st !== "yes" && x.it.id !== "anguish" && ["losomn", "yaesha", "nerud"].includes(x.it.world));
   const tip = !adventure && oneWorld.length ? `<p class="dim hunt-tip">Tip: ${oneWorld.slice(0, 4).map((x) => `${esc(x.it.name)} (${esc(worldShort(x.it.world))})`).join(", ")}${oneWorld.length > 4 ? "…" : ""} only ${oneWorld.length === 1 ? "needs" : "need"} one world. An Adventure of that world rerolls faster than a whole campaign.</p>` : "";
-  return `<div class="hunt-box ${f ? "f-" + f.st : ""}"><div class="hunt-box-title">🎯 ${title}: ${yes} of ${v.length}</div>
+  return `<div class="hunt-box ${f ? "f-" + f.st : ""}"><div class="hunt-box-title">${title}: ${yes} of ${v.length}</div>
     ${head ? `<p>${head}</p>` : `<p class="dim">Mark one item as your focus on the <a class="lk" data-act="go" data-href="#/hunt">Hunt</a> page, and this says right away whether to keep this run or reroll.</p>`}
     <div class="hunt-chips">${rest.map(chip).join("")}</div>${tip}
     <p class="dim hunt-tip">Counts the places you haven't seen yet too, without telling which ones.${extra ? " After a reroll, the game only saves the new roll once you load into it: this updates right after that." : ""}</p>${extra}</div>`;
@@ -1873,11 +1873,11 @@ function huntRouteNow(worldId, storyId) {
   if (!now) return "";
   const name = now.mode === "adventure" ? "adventure" : "campaign", here = now.worlds.find((x) => x.world === worldId);
   const story = (sid) => (DB.world.get(worldId).storylines.find((x) => x.id === sid) || {}).name || sid;
-  if (!here) return `<div class="hunt-box"><div class="hunt-box-title">🎯 Your current ${name} in game</div><p>It doesn't go to ${esc(worldShort(worldId))}${now.mode === "adventure" ? "" : " (or not yet)"}. Reroll for this one.</p></div>`;
-  if (here.story !== storyId) return `<div class="hunt-box f-no"><div class="hunt-box-title">🎯 Your current ${name} in game</div><p><b>✗ Not this storyline.</b> Your ${esc(worldShort(worldId))} is ${esc(story(here.story))}. Reroll for ${esc(story(storyId))}.</p></div>`;
+  if (!here) return `<div class="hunt-box"><div class="hunt-box-title">Your current ${name} in game</div><p>It doesn't go to ${esc(worldShort(worldId))}${now.mode === "adventure" ? "" : " (or not yet)"}. Reroll for this one.</p></div>`;
+  if (here.story !== storyId) return `<div class="hunt-box f-no"><div class="hunt-box-title">Your current ${name} in game</div><p><b>✗ Not this storyline.</b> Your ${esc(worldShort(worldId))} is ${esc(story(here.story))}. Reroll for ${esc(story(storyId))}.</p></div>`;
   const v = now.v.filter((x) => x.it.world === worldId || x.it.id === "anguish");
   return (v.length ? huntBoxHtml(v, now.mode === "adventure", `✓ Your current ${name} has this storyline. Your hunt list in this world`) : "")
-    || `<div class="hunt-box f-yes"><div class="hunt-box-title">🎯 ✓ Your current ${name} in game has this storyline.</div></div>`;
+    || `<div class="hunt-box f-yes"><div class="hunt-box-title">✓ Your current ${name} in game has this storyline.</div></div>`;
 }
 
 function viewDranGuide() {

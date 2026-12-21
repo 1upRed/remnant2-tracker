@@ -20,6 +20,7 @@ Works with the **Steam**, **Epic Games** and **Game Pass (Xbox app)** versions o
 
 - **Reads your game save** (Steam, Epic Games or Game Pass): your storyline, the dungeons and events that rolled, which ring or amulet lies where, every item you own and the materials in your bag
 - **Live updates** (Windows app): pick something up or reach a new place, and Run Compass updates when the game saves. It opens the place you're at, with a title card showing its name
+- **Overlay** (Windows app): no second screen? A small square or round window sits on top of the game and your mouse goes right through it. It shows how much of the place you've got, the boss there and its weak spot, choices you can't undo, what to get and how, and where to go next. Show, hide and switch it with hotkeys you can change
 - **Full screen**: one big page for a second screen. It shows where you are, what to get there, choices that matter and puzzle answers, and moves along with you
 - **Left-behind alerts**: walk out of a place with something still in it, and it tells you. Pick up the key item you were missing, and it tells you what you can get now
 - **Fills itself in**: places get marked done, and a choice fills in when the save shows what you did (like the Imposter King, the Fae Council and the stealth event) or when you get a reward that only one option gives. Any other choice you can click yourself
@@ -49,7 +50,7 @@ Works with the **Steam**, **Epic Games** and **Game Pass (Xbox app)** versions o
 ![The Hunt page: the best storylines to roll for the items you're missing](docs/screenshots/hunt.png)
 *Hunt: which storyline gives you the most of what you're missing.*
 
-- **Loadouts**: what your character wears, how strong that is for the way you fight, what you own that's better, and a saved loadout per boss
+- **Loadouts**: what your character wears, how strong that is for the way you fight, what you own that's better, and a saved loadout per boss, and share a build as a code or a picture
 - **Builds**: which two archetypes work well together for the way you fight, and which of your gear to wear with them
 - **Traits**: your points, what's free from your archetypes, and a suggested spread for how you fight
 - **Prism**: pick what you want to be good at, and it tells you step by step what to feed, what to take at every level up and which legendary to choose. It can look ahead at the upgrades the game will offer, and tells you which fragments to keep in your relic

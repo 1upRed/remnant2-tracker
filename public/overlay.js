@@ -1,30 +1,66 @@
 "use strict";
-const box = document.getElementById("ov");
+const box = document.getElementById("ov"), frame = document.getElementById("frame"), body = document.body;
 let size = 1;
 function fit() {
-  document.documentElement.style.zoom = size;
+  box.style.zoom = size;
   box.style.height = "";
-  const round = document.body.classList.contains("round");
-  const cut = !round && box.scrollHeight * size > window.innerHeight + 2;
-  document.body.classList.toggle("cut", cut);
-  if (cut || round) box.style.height = `${window.innerHeight / size}px`;
+  const H = frame.clientHeight, round = body.classList.contains("round");
+  const cut = !round && box.getBoundingClientRect().height > H + 2;
+  body.classList.toggle("cut", cut);
+  if (cut || round) box.style.height = `${H / size}px`;
 }
 const api = window.runCompassOverlay;
 if (api) {
   api.onShow((d) => {
     document.documentElement.style.cssText = d.root || "";
+    document.documentElement.style.zoom = "";
     size = d.size || 1;
     document.documentElement.style.setProperty("--ov-alpha", d.alpha == null ? 0.85 : d.alpha);
-    document.body.classList.toggle("round", !!d.round);
+    body.classList.toggle("round", !!d.round);
     box.innerHTML = d.html;
     fit();
   });
-  api.onAdjust((on) => document.body.classList.toggle("adjust", !!on));
+  api.onAdjust((on) => body.classList.toggle("adjust", !!on));
   document.getElementById("ovDone").addEventListener("click", () => api.done());
   const grip = document.getElementById("ovGrip");
-  grip.addEventListener("pointerdown", (e) => { grip.setPointerCapture(e.pointerId); api.sizeStart(); });
-  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) grip.addEventListener(ev, () => api.sizeEnd());
-  window.addEventListener("blur", () => api.sizeEnd());
+  let from = null, want = null, frameReq = 0;
+  const apply = () => {
+    frameReq = 0;
+    if (!want) return;
+    frame.style.width = `${want.w}px`;
+    frame.style.height = `${want.h}px`;
+    fit();
+  };
+  grip.addEventListener("pointerdown", (e) => {
+    grip.setPointerCapture(e.pointerId);
+    from = { x: e.clientX, y: e.clientY, w: frame.offsetWidth, h: frame.offsetHeight };
+    want = { w: from.w, h: from.h };
+    body.classList.add("sizing");
+    apply();
+    api.sizeStart();
+  });
+  grip.addEventListener("pointermove", (e) => {
+    if (!from) return;
+    const round = body.classList.contains("round");
+    let w = Math.max(round ? 160 : 200, from.w + e.clientX - from.x), h = Math.max(round ? 160 : 120, from.h + e.clientY - from.y);
+    if (round) w = h = Math.max(w, h);
+    want = { w: Math.min(w, window.innerWidth), h: Math.min(h, window.innerHeight) };
+    if (round) want.w = want.h = Math.min(want.w, want.h);
+    if (!frameReq) frameReq = requestAnimationFrame(apply);
+  });
+  const end = () => {
+    if (!from) return;
+    from = null;
+    api.sizeEnd(want.w, want.h);
+  };
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) grip.addEventListener(ev, end);
+  window.addEventListener("blur", end);
+  api.onSized(() => {
+    body.classList.remove("sizing");
+    frame.style.width = frame.style.height = "";
+    want = null;
+    fit();
+  });
 }
 window.addEventListener("resize", fit);
 box.addEventListener("load", fit, true);

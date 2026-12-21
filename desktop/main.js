@@ -271,7 +271,7 @@ ipcMain.handle("overlay-toggle", () => { if (overlay) closeOverlay(); else openO
 ipcMain.handle("overlay-adjust", (e, on) => { setAdjust(on === undefined ? !overlayAdjust : on); return overlayState(); });
 ipcMain.handle("overlay-state", () => overlayState());
 function squareUp() {
-  if (!overlay || !overlayRound) return;
+  if (!overlay || !overlayRound || sizing) return;
   const b = overlay.getBounds(), s = Math.max(160, Math.min(b.width, b.height));
   if (b.width !== s || b.height !== s) overlay.setBounds({ ...b, width: s, height: s });
 }
@@ -280,25 +280,25 @@ ipcMain.on("overlay-show", (e, data) => {
   if (!!data.round !== overlayRound) { overlayRound = !!data.round; squareUp(); }
   if (overlay && !overlay.webContents.isLoading()) overlay.webContents.send("show", data);
 });
-function stopSizing() {
+function stopSizing(w, h) {
   if (!sizing) return;
-  clearInterval(sizing.timer);
+  const { b } = sizing;
   sizing = null;
-  if (overlay) try { fs.writeFileSync(OVERLAY_FILE, JSON.stringify(overlay.getBounds())); } catch { }
+  if (!overlay) return;
+  const min = overlayRound ? 160 : 200;
+  let W = Math.max(min, Math.round(w || b.width)), H = Math.max(overlayRound ? 160 : 120, Math.round(h || b.height));
+  if (overlayRound) W = H = Math.max(W, H);
+  overlay.setBounds({ x: b.x, y: b.y, width: W, height: H });
+  try { fs.writeFileSync(OVERLAY_FILE, JSON.stringify(overlay.getBounds())); } catch { }
+  overlay.webContents.send("sized");
 }
 ipcMain.on("overlay-size-start", () => {
   if (!overlay || !overlayAdjust || sizing) return;
-  const b = overlay.getBounds(), c = screen.getCursorScreenPoint();
-  sizing = { b, c, timer: setInterval(() => {
-    if (!overlay || !overlayAdjust) return stopSizing();
-    const p = screen.getCursorScreenPoint(), min = overlayRound ? 160 : 200;
-    let w = Math.max(min, b.width + p.x - c.x), h = Math.max(overlayRound ? 160 : 120, b.height + p.y - c.y);
-    if (overlayRound) w = h = Math.max(w, h);
-    const now = overlay.getBounds();
-    if (now.width !== w || now.height !== h) overlay.setBounds({ x: b.x, y: b.y, width: w, height: h });
-  }, 16) };
+  const b = overlay.getBounds(), a = screen.getDisplayMatching(b).workArea;
+  sizing = { b };
+  overlay.setBounds({ x: b.x, y: b.y, width: Math.max(b.width, a.x + a.width - b.x), height: Math.max(b.height, a.y + a.height - b.y) });
 });
-ipcMain.on("overlay-size-end", stopSizing);
+ipcMain.on("overlay-size-end", (e, w, h) => stopSizing(w, h));
 ipcMain.handle("overlay-corner", (e, corner) => {
   if (!overlay) return overlayState();
   const b = overlay.getBounds(), a = screen.getDisplayMatching(b).workArea, m = 16;

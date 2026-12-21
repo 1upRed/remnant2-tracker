@@ -149,7 +149,7 @@ function flOverlay({ run, l, town, all, waitHere, choices, puzzles, L }) {
     ${hunt ? `<p class="ov-note">Hunt list: ${esc(hunt)}</p>` : ""}</div>`;
 }
 
-let ovOn = false, ovAdj = false, ovSent = "", ovFlash = "";
+let ovOn = false, ovAdj = false, ovSent = "", ovFlash = "", ovTaken = [];
 function ovPush(force = false) {
   if (!ovOn) return;
   let html;
@@ -184,7 +184,7 @@ function ovMenuHtml() {
     <div class="ios-group"><div class="ios-row"><span>Shape</span>${seg([["square", "Square"], ["round", "Round"]], "fl-ov-shape", o.shape === "round" ? "round" : "square")}</div>${slider("opacity", "Background", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
     <div class="ios-group ios-gap"><button class="ios-row ios-btn ios-danger" data-act="fl-ov-reset"><span>Reset to default</span></button></div>
     <div class="ios-title">Hotkeys, also inside the game</div>
-    <div class="ios-group">${[["O", "Show or close the overlay"], ["P", "Compact, Normal or Everything"], ["R", "Square or round"], ["↑ ↓", "Text size"]].map(([k, t]) => `<div class="ios-row"><span>${t}</span><kbd class="ios-key">Ctrl + Shift + ${k}</kbd></div>`).join("")}</div>
+    <div class="ios-group">${[["O", "Show or close the overlay"], ["P", "Compact, Normal or Everything"], ["R", "Square or round"], ["↑ ↓", "Text size"]].map(([k, t]) => { const taken = k.split(" ").some((x) => ovTaken.includes({ "↑": "Up", "↓": "Down" }[x] || x)); return `<div class="ios-row"><span>${t}${taken ? `<small class="ios-warn">Another program already uses this key, so it won't work. Close that program and restart Run Compass.</small>` : ""}</span><kbd class="ios-key ${taken ? "taken" : ""}">Ctrl + Shift + ${k}</kbd></div>`; }).join("")}</div>
     <p class="ios-foot">Your mouse goes straight through the overlay. Remnant 2 has to run in Borderless or Windowed mode.</p>`;
 }
 function ovMenu(open) {
@@ -200,6 +200,7 @@ function ovMenu(open) {
 function ovSet(st) {
   ovOn = !!(st && st.open);
   ovAdj = !!(st && st.adjust);
+  ovTaken = (st && st.taken) || [];
   const b = $("#ovBtn");
   if (b) b.classList.toggle("on", ovOn);
   if ($("#ovMenu")) ovMenu(true);

@@ -1640,3 +1640,5 @@ body.overlay.round #ovDone { right: auto; left: 50%; bottom: 14px; transform: tr
 .sh-code { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); font-size: 12px; word-break: break-all; max-height: 70px; overflow: auto; }
 .sh-paste { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--well); color: var(--text); font: 13px/1.4 ui-monospace, Consolas, monospace; resize: vertical; }
 .sh-bad { color: var(--red); }
+.ov-menu .ios-row > span small.ios-warn { color: #ff453a; }
+.ov-menu .ios-key.taken { color: #ff453a; text-decoration: line-through; }

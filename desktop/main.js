@@ -239,7 +239,8 @@ function overlayBounds() {
   const a = screen.getPrimaryDisplay().workArea;
   return { width: 380, height: 440, x: a.x + a.width - 400, y: a.y + 80 };
 }
-function overlayState() { return { open: !!overlay, adjust: overlayAdjust }; }
+const keysTaken = [];
+function overlayState() { return { open: !!overlay, adjust: overlayAdjust, taken: keysTaken }; }
 function overlayTell() {
   if (win) win.webContents.send("overlay-state", overlayState());
   if (overlay) overlay.webContents.send("adjust", overlayAdjust);
@@ -404,7 +405,7 @@ if (!app.requestSingleInstanceLock()) {
         "CommandOrControl+Shift+Up": () => { if (overlay && win) win.webContents.send("overlay-key", "bigger"); },
         "CommandOrControl+Shift+Down": () => { if (overlay && win) win.webContents.send("overlay-key", "smaller"); },
       };
-      for (const [k, fn] of Object.entries(keys)) try { globalShortcut.register(k, fn); } catch { }
+      for (const [k, fn] of Object.entries(keys)) { let ok = false; try { ok = globalShortcut.register(k, fn); } catch { } if (!ok) keysTaken.push(k.split("+").pop()); }
     }
     const isNew = !fs.existsSync(PROGRESS);
     origin = `http://127.0.0.1:${await startServer(FIRST_PORT)}`;

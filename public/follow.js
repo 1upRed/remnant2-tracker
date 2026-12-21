@@ -127,7 +127,6 @@ function flOverlay({ run, ctx, loc, l, town, all, waitHere, choices, puzzles, L 
   if (o.shape === "round") {
     const n = o.items ? items.slice(0, o.items) : [], frac = total ? got / total : 0;
     return `<div class="ovr" data-place="${esc(title)}">
-      ${total ? `<svg class="ovr-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="bg"/>${got ? `<circle cx="50" cy="50" r="46" class="fg" pathLength="100" stroke-dasharray="${(frac * 100).toFixed(1)} 100" transform="rotate(-90 50 50)"/>` : ""}</svg>` : ""}
       ${o.run ? `<span class="ovr-world">${esc(world)}${story !== world ? ` · ${esc(story)}` : ""}</span>` : ""}
       <b class="ovr-title">${esc(title)}</b>
       <span class="ovr-status"><i class="ov-dot ${live ? "on" : ""}"></i>${total ? `${got} of ${total} here` : esc(status)}</span>
@@ -137,7 +136,7 @@ function flOverlay({ run, ctx, loc, l, town, all, waitHere, choices, puzzles, L 
       ${o.puzzles ? puzzles.map((z) => `<span class="ovr-line">🧩 ${esc(z.title)}</span>`).join("") : ""}
       ${!items.length && ahead.length ? `<span class="ovr-line">Next: ${esc(L(ahead[0][0]).name)} (${ahead[0][1]})</span>` : ""}
       ${o.behind && behind.length ? `<span class="ovr-line behind">↩ ${plural(all.behind.length, "item")} left behind</span>` : ""}
-      ${moon ? `<span class="ovr-line moon">🌕 Blood Moon</span>` : ""}</div>`;
+      ${moon ? `<span class="ovr-line moon">🌕 Blood Moon</span>` : ""}</div>${total ? `<svg class="ovr-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="bg"/>${got ? `<circle cx="50" cy="50" r="46" class="fg" pathLength="100" stroke-dasharray="${(frac * 100).toFixed(1)} 100" transform="rotate(-90 50 50)"/>` : ""}</svg>` : ""}`;
   }
 
   const row = ({ it, loc: at, wait, missing }) => {

@@ -1663,5 +1663,5 @@ body.overlay.round #ovDone { right: auto; left: 50%; bottom: 14px; transform: tr
 .ovr-line.behind { color: #ef9a6c; }
 .ovr-line.boss { color: var(--gold); }
 .ovr-line.moon { color: #ef8a78; }
-#ov.enter > * { animation: ov-in .35s ease-out both; }
+#ov.enter > :not(.ovr-ring) { animation: ov-in .35s ease-out backwards; }
 @keyframes ov-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

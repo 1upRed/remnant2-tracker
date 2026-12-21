@@ -66,7 +66,7 @@ async function shOpen() {
   shNow = { b, code: await shEncode(b) };
   const app = !!(window.runCompass && window.runCompass.capture);
   openModal(`<h2>Share this build</h2>
-    <p class="dim">Copy the code and post it anywhere. Anyone with Run Compass can open it with <b>Open a shared build</b> on their Loadouts page.${app ? " Or copy the picture and paste it straight into Discord or Reddit." : ""}</p>
+    <p class="dim">Copy the code and post it anywhere. Anyone with Run Compass can open it with <b>Open a shared build</b> on their Loadouts page.</p>
     ${shCard(b)}
     <div class="sh-code"><code>${esc(shNow.code)}</code></div>
     <div class="modal-actions"><span class="spacer"></span>${app ? `<button class="btn ghost" data-act="sh-save">Save picture…</button><button class="btn" data-act="sh-pic">Copy picture</button>` : ""}<button class="btn primary" data-act="sh-copy">Copy code</button></div>`);
@@ -96,9 +96,23 @@ async function shPicture(mode) {
   card.scrollIntoView({ block: "nearest" });
   await Promise.all([...card.querySelectorAll("img")].map((im) => (im.complete ? null : new Promise((ok) => { im.onload = im.onerror = ok; setTimeout(ok, 3000); }))));
   await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-  const r = card.getBoundingClientRect();
-  const done = await window.runCompass.capture({ x: r.left, y: r.top, width: r.width, height: r.height }, mode, shNow.b.name).catch(() => false);
-  if (done) toast(mode === "copy" ? "Picture copied: paste it in Discord or Reddit" : "Picture saved");
+  const r = card.getBoundingClientRect(), rect = { x: r.left, y: r.top, width: r.width, height: r.height };
+  const why = (err) => String((err && err.message) || err || "").replace(/^.*Error: /, "");
+  if (mode === "save") {
+    try { if (await window.runCompass.capture(rect, "save", shNow.b.name)) toast("Picture saved"); }
+    catch (err) { toast(`Couldn't save the picture: ${why(err)}`); }
+    return;
+  }
+  let fail = "";
+  try {
+    const png = await window.runCompass.capture(rect, "png", shNow.b.name);
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": new Blob([png], { type: "image/png" }) })]);
+    return toast("Picture copied: paste it in Discord or Reddit");
+  } catch (err) { fail = why(err); }
+  try {
+    if (await window.runCompass.capture(rect, "copy", shNow.b.name)) return toast("Picture copied: paste it in Discord or Reddit");
+  } catch (err) { fail = why(err) || fail; }
+  toast(`Couldn't copy the picture${fail ? ` (${fail})` : ""}. Use Save picture… instead.`);
 }
 
 document.addEventListener("input", (e) => { if (e.target.matches("[data-sh=paste]")) shPreview(e.target.value); });

@@ -119,7 +119,9 @@ ipcMain.handle("import-progress", () => importProgress());
 ipcMain.handle("capture", async (e, rect, mode, name) => {
   if (!win) return false;
   const img = await win.webContents.capturePage({ x: Math.max(0, Math.round(rect.x)), y: Math.max(0, Math.round(rect.y)), width: Math.round(rect.width), height: Math.round(rect.height) });
-  if (mode === "copy") { clipboard.writeImage(img); return true; }
+  if (img.isEmpty()) throw new Error("the picture came out empty");
+  if (mode === "png") return img.toPNG();
+  if (mode === "copy") { clipboard.writeImage(img); if (clipboard.readImage().isEmpty()) throw new Error("Windows didn't take the picture"); return true; }
   const safe = String(name || "Build").replace(/[^\w .-]/g, "").trim() || "Build";
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath("pictures"), `${safe}.png`), filters: [{ name: "Picture", extensions: ["png"] }] });
   if (r.canceled || !r.filePath) return false;

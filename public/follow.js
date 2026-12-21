@@ -215,27 +215,45 @@ document.addEventListener("input", (e) => {
   else o[k] = +el.value;
   const v = document.querySelector(`[data-ov-val="${k}"]`);
   if (v) v.textContent = Math.round(o[k] * 100) + "%";
-  save();
-  ovPush(true);
-  if (el.type !== "range") ovMenu(true);
+  ovChanged();
 });
+let ovSaveTimer = 0, ovPushFrame = 0;
+function ovChanged() {
+  ovSync();
+  if (!ovPushFrame) ovPushFrame = requestAnimationFrame(() => { ovPushFrame = 0; ovPush(true); });
+  clearTimeout(ovSaveTimer);
+  ovSaveTimer = setTimeout(save, 400);
+}
+function ovSync() {
+  const m = $("#ovMenu");
+  if (!m) return;
+  const o = ovOpt(), pre = ovPreset(o);
+  m.querySelectorAll("[data-act=fl-ov-preset]").forEach((b) => b.classList.toggle("on", b.dataset.id === pre));
+  m.querySelectorAll("[data-act=fl-ov-items]").forEach((b) => b.classList.toggle("on", +b.dataset.id === o.items));
+  m.querySelectorAll("[data-act=fl-ov-shape]").forEach((b) => b.classList.toggle("on", b.dataset.id === (o.shape === "round" ? "round" : "square")));
+  m.querySelectorAll("input[data-ov]").forEach((i) => {
+    const k = i.dataset.ov;
+    if (i.type === "checkbox") { i.checked = !!o[k]; if (k === "steps") i.disabled = !o.puzzles; }
+    else if (+i.value !== o[k]) { i.value = o[k]; const v = m.querySelector(`[data-ov-val="${k}"]`); if (v) v.textContent = Math.round(o[k] * 100) + "%"; }
+  });
+}
 document.addEventListener("click", (e) => {
   const m = $("#ovMenu");
   if (!m) return;
   const p = e.target.closest("[data-act=fl-ov-preset]");
-  if (p) { Object.assign(ovOpt(), OV_PRESETS[p.dataset.id]); save(); ovPush(true); ovMenu(true); return; }
+  if (p) { Object.assign(ovOpt(), OV_PRESETS[p.dataset.id]); ovChanged(); return; }
   const it = e.target.closest("[data-act=fl-ov-items]");
-  if (it) { e.stopPropagation(); ovOpt().items = +it.dataset.id; save(); ovPush(true); ovMenu(true); return; }
+  if (it) { e.stopPropagation(); ovOpt().items = +it.dataset.id; ovChanged(); return; }
   if (e.target.closest("[data-act=fl-ov-reset]")) {
     e.stopPropagation();
     if (!confirm("Put all overlay settings back to how they started?\n\nWhere the overlay is and its size stay as they are.")) return;
     P.settings.overlay = {};
     ovOpt();
-    save(); ovPush(true); ovMenu(true);
+    ovChanged();
     return;
   }
   const sh = e.target.closest("[data-act=fl-ov-shape]");
-  if (sh) { e.stopPropagation(); ovOpt().shape = sh.dataset.id; save(); ovPush(true); ovMenu(true); return; }
+  if (sh) { e.stopPropagation(); ovOpt().shape = sh.dataset.id; ovChanged(); return; }
   const c = e.target.closest("[data-act=fl-ov-corner]");
   if (c) { e.stopPropagation(); window.runCompass.overlayCorner(c.dataset.id).then(ovSet); return; }
   if (e.target.isConnected && !m.contains(e.target) && !e.target.closest("#ovBtn")) ovMenu(false);

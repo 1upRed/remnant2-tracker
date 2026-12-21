@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("runCompassOverlay", {
   onAdjust: (cb) => { ipcRenderer.on("adjust", (e, on) => cb(on)); },
   done: () => ipcRenderer.send("overlay-done"),
   sizeStart: () => ipcRenderer.send("overlay-size-start"),
+  grow: () => ipcRenderer.send("overlay-grow"),
   sizeEnd: (w, h) => ipcRenderer.send("overlay-size-end", w, h),
   onSized: (cb) => { ipcRenderer.on("sized", () => cb()); },
 });

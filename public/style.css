@@ -1539,6 +1539,10 @@ body.overlay.cut #ov { overflow: hidden; -webkit-mask-image: linear-gradient(to 
 body.overlay:not(.adjust), body.overlay:not(.adjust) * { pointer-events: none !important; }
 body.overlay.adjust #frame::before { content: ""; position: absolute; inset: 4px; box-sizing: border-box; z-index: 1; -webkit-app-region: drag; cursor: move; border: 2px dashed var(--gold); border-radius: 6px; }
 body.overlay.sizing #frame::before { -webkit-app-region: no-drag; }
+body.overlay.sizing #frame { overflow: hidden; }
+body.overlay.round.sizing #frame { border-radius: 50%; }
+body.overlay.sizing #ov { will-change: transform; }
+body.overlay.round.sizing #ov { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 body.overlay.round.adjust #frame::before { border-radius: 50%; }
 #ovDone { display: none; position: absolute; right: 30px; bottom: 8px; z-index: 2; -webkit-app-region: no-drag; }
 body.overlay.adjust #ovDone { display: block; }
@@ -1565,7 +1569,7 @@ body.overlay.round #ovDone { right: auto; left: 50%; bottom: 14px; transform: tr
 .ov-puz, .ov-behind, .ov-note { font-size: 13px; color: var(--muted); margin: 0; }
 .ov-behind { color: #ef9a6c; }
 .ov-behind b { color: inherit; }
-.ov-menu { position: fixed; z-index: 60; width: 360px; max-height: calc(100vh - 80px); overflow: auto; padding: 14px 12px 12px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px; background: rgba(30, 30, 32, .86); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 20px 50px rgba(0, 0, 0, .55); font: 14px/1.35 -apple-system, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #f2f2f7; scrollbar-width: thin; }
+.ov-menu { position: fixed; z-index: 60; width: 360px; max-height: calc(100vh - 80px); overflow: auto; padding: 14px 12px 12px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px; background: #1e1e20; box-shadow: 0 20px 50px rgba(0, 0, 0, .55); font: 14px/1.35 -apple-system, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #f2f2f7; scrollbar-width: thin; }
 .ov-menu .ios-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 6px 10px; }
 .ov-menu .ios-top b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 .ov-menu .ios-top small { color: #98989f; font-size: 13px; }

@@ -2,6 +2,7 @@
 const box = document.getElementById("ov"), frame = document.getElementById("frame"), body = document.body;
 let size = 1;
 function fit() {
+  if (body.classList.contains("sizing")) return;
   box.style.zoom = size;
   box.style.height = "";
   const H = frame.clientHeight, round = body.classList.contains("round");
@@ -23,18 +24,20 @@ if (api) {
   api.onAdjust((on) => body.classList.toggle("adjust", !!on));
   document.getElementById("ovDone").addEventListener("click", () => api.done());
   const grip = document.getElementById("ovGrip");
-  let from = null, want = null, frameReq = 0;
+  let from = null, want = null, frameReq = 0, grew = 0;
   const apply = () => {
     frameReq = 0;
     if (!want) return;
     frame.style.width = `${want.w}px`;
     frame.style.height = `${want.h}px`;
-    fit();
   };
   grip.addEventListener("pointerdown", (e) => {
     grip.setPointerCapture(e.pointerId);
     from = { x: e.clientX, y: e.clientY, w: frame.offsetWidth, h: frame.offsetHeight };
     want = { w: from.w, h: from.h };
+    const r = box.getBoundingClientRect();
+    box.style.width = `${r.width / size}px`;
+    box.style.height = `${r.height / size}px`;
     body.classList.add("sizing");
     apply();
     api.sizeStart();
@@ -46,6 +49,7 @@ if (api) {
     if (round) w = h = Math.max(w, h);
     want = { w: Math.min(w, window.innerWidth), h: Math.min(h, window.innerHeight) };
     if (round) want.w = want.h = Math.min(want.w, want.h);
+    if ((w > window.innerWidth - 60 || h > window.innerHeight - 60) && performance.now() - grew > 150) { grew = performance.now(); api.grow(); }
     if (!frameReq) frameReq = requestAnimationFrame(apply);
   });
   const end = () => {
@@ -58,6 +62,7 @@ if (api) {
   api.onSized(() => {
     body.classList.remove("sizing");
     frame.style.width = frame.style.height = "";
+    box.style.width = "";
     want = null;
     fit();
   });

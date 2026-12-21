@@ -294,9 +294,13 @@ function stopSizing(w, h) {
 }
 ipcMain.on("overlay-size-start", () => {
   if (!overlay || !overlayAdjust || sizing) return;
-  const b = overlay.getBounds(), a = screen.getDisplayMatching(b).workArea;
-  sizing = { b };
-  overlay.setBounds({ x: b.x, y: b.y, width: Math.max(b.width, a.x + a.width - b.x), height: Math.max(b.height, a.y + a.height - b.y) });
+  sizing = { b: overlay.getBounds() };
+});
+ipcMain.on("overlay-grow", () => {
+  if (!overlay || !sizing) return;
+  const now = overlay.getBounds(), a = screen.getDisplayMatching(sizing.b).workArea, { x, y } = sizing.b;
+  const width = Math.max(now.width, Math.min(a.x + a.width - x, now.width + 400)), height = Math.max(now.height, Math.min(a.y + a.height - y, now.height + 400));
+  if (width !== now.width || height !== now.height) overlay.setBounds({ x, y, width, height });
 });
 ipcMain.on("overlay-size-end", (e, w, h) => stopSizing(w, h));
 ipcMain.handle("overlay-corner", (e, corner) => {

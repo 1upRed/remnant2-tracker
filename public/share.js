@@ -103,16 +103,16 @@ async function shPicture(mode) {
     catch (err) { toast(`Couldn't save the picture: ${why(err)}`); }
     return;
   }
-  let fail = "";
+  const fail = [];
+  try {
+    if (await window.runCompass.capture(rect, "copy", shNow.b.name)) return toast("Picture copied: paste it in Discord or Reddit");
+  } catch (err) { fail.push(why(err)); }
   try {
     const png = await window.runCompass.capture(rect, "png", shNow.b.name);
     await navigator.clipboard.write([new ClipboardItem({ "image/png": new Blob([png], { type: "image/png" }) })]);
     return toast("Picture copied: paste it in Discord or Reddit");
-  } catch (err) { fail = why(err); }
-  try {
-    if (await window.runCompass.capture(rect, "copy", shNow.b.name)) return toast("Picture copied: paste it in Discord or Reddit");
-  } catch (err) { fail = why(err) || fail; }
-  toast(`Couldn't copy the picture${fail ? ` (${fail})` : ""}. Use Save picture… instead.`);
+  } catch (err) { fail.push(why(err)); }
+  toast(`Couldn't copy the picture (${fail.filter(Boolean).join("; ") || "no reason given"}). Use Save picture… instead.`);
 }
 
 document.addEventListener("input", (e) => { if (e.target.matches("[data-sh=paste]")) shPreview(e.target.value); });

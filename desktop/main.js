@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, clipboard, dialog, globalShortcut, ipcMain, net, screen, session, shell } = require("electron");
+const { app, BrowserWindow, ClipboardItem, Menu, clipboard, dialog, globalShortcut, ipcMain, net, screen, session, shell } = require("electron");
 const { execFile, execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -121,7 +121,11 @@ ipcMain.handle("capture", async (e, rect, mode, name) => {
   const img = await win.webContents.capturePage({ x: Math.max(0, Math.round(rect.x)), y: Math.max(0, Math.round(rect.y)), width: Math.round(rect.width), height: Math.round(rect.height) });
   if (img.isEmpty()) throw new Error("the picture came out empty");
   if (mode === "png") return img.toPNG();
-  if (mode === "copy") { clipboard.writeImage(img); if (clipboard.readImage().isEmpty()) throw new Error("Windows didn't take the picture"); return true; }
+  if (mode === "copy") {
+    if (typeof clipboard.writeImage === "function") clipboard.writeImage(img);
+    else await clipboard.write([new ClipboardItem({ "image/png": new Blob([img.toPNG()], { type: "image/png" }) })]);
+    return true;
+  }
   const safe = String(name || "Build").replace(/[^\w .-]/g, "").trim() || "Build";
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath("pictures"), `${safe}.png`), filters: [{ name: "Picture", extensions: ["png"] }] });
   if (r.canceled || !r.filePath) return false;

@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("runCompass", {
   importProgress: () => ipcRenderer.invoke("import-progress"),
   openSaveFolder: () => ipcRenderer.invoke("open-save-folder"),
   readSave: () => ipcRenderer.invoke("read-save"),
+  capture: (rect, mode, name) => ipcRenderer.invoke("capture", rect, mode, name),
   watchSave: (cb) => { ipcRenderer.on("save-changed", () => cb()); ipcRenderer.send("watch-save"); },
   watchGame: (cb) => { ipcRenderer.on("game-running", (e, on) => cb(on)); },
   onReadSave: (cb) => { ipcRenderer.on("open-game-save", () => cb()); },
@@ -18,4 +19,5 @@ contextBridge.exposeInMainWorld("runCompass", {
   overlayShow: (data) => ipcRenderer.send("overlay-show", data),
   overlayCorner: (corner) => ipcRenderer.invoke("overlay-corner", corner),
   onOverlayState: (cb) => { ipcRenderer.on("overlay-state", (e, st) => cb(st)); },
+  onOverlayKey: (cb) => { ipcRenderer.on("overlay-key", (e, what) => cb(what)); },
 });

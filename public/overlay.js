@@ -20,6 +20,7 @@ if (api) {
     body.classList.toggle("round", !!d.round);
     box.innerHTML = d.html;
     fit();
+    if (d.flash) { const f = document.getElementById("ovFlash"); f.textContent = d.flash; f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); }
   });
   api.onAdjust((on) => body.classList.toggle("adjust", !!on));
   document.getElementById("ovDone").addEventListener("click", () => api.done());

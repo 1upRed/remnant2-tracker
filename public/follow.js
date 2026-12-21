@@ -149,12 +149,13 @@ function flOverlay({ run, l, town, all, waitHere, choices, puzzles, L }) {
     ${hunt ? `<p class="ov-note">Hunt list: ${esc(hunt)}</p>` : ""}</div>`;
 }
 
-let ovOn = false, ovAdj = false, ovSent = "";
+let ovOn = false, ovAdj = false, ovSent = "", ovFlash = "";
 function ovPush(force = false) {
   if (!ovOn) return;
   let html;
   try { html = flView(true); } catch (err) { console.warn(err); return; }
-  const o = ovOpt(), data = { html, root: document.documentElement.style.cssText, size: o.size, alpha: o.opacity, round: o.shape === "round" };
+  const o = ovOpt(), data = { html, root: document.documentElement.style.cssText, size: o.size, alpha: o.opacity, round: o.shape === "round", flash: ovFlash };
+  ovFlash = "";
   const key = JSON.stringify(data);
   if (!force && key === ovSent) return;
   ovSent = key;
@@ -182,7 +183,9 @@ function ovMenuHtml() {
     <div class="ios-title">Look</div>
     <div class="ios-group"><div class="ios-row"><span>Shape</span>${seg([["square", "Square"], ["round", "Round"]], "fl-ov-shape", o.shape === "round" ? "round" : "square")}</div>${slider("opacity", "Background", 0.3, 1, 0.05)}${slider("size", "Text size", 0.7, 1.6, 0.05)}</div>
     <div class="ios-group ios-gap"><button class="ios-row ios-btn ios-danger" data-act="fl-ov-reset"><span>Reset to default</span></button></div>
-    <p class="ios-foot">Your mouse goes straight through the overlay. <b>Ctrl + Shift + O</b> shows or closes it from inside the game. Remnant 2 has to run in Borderless or Windowed mode.</p>`;
+    <div class="ios-title">Hotkeys, also inside the game</div>
+    <div class="ios-group">${[["O", "Show or close the overlay"], ["H", "Hide it for a moment"], ["P", "Compact, Normal or Everything"], ["R", "Square or round"], ["↑ ↓", "Text size"]].map(([k, t]) => `<div class="ios-row"><span>${t}</span><kbd class="ios-key">Ctrl + Shift + ${k}</kbd></div>`).join("")}</div>
+    <p class="ios-foot">Your mouse goes straight through the overlay. Remnant 2 has to run in Borderless or Windowed mode.</p>`;
 }
 function ovMenu(open) {
   let m = $("#ovMenu");
@@ -216,7 +219,7 @@ document.addEventListener("input", (e) => {
 let ovSaveTimer = 0, ovPushFrame = 0;
 function ovChanged() {
   ovSync();
-  if (!ovPushFrame) ovPushFrame = requestAnimationFrame(() => { ovPushFrame = 0; ovPush(true); });
+  if (!ovPushFrame) ovPushFrame = setTimeout(() => { ovPushFrame = 0; ovPush(true); }, 0);
   clearTimeout(ovSaveTimer);
   ovSaveTimer = setTimeout(save, 400);
 }
@@ -259,6 +262,13 @@ if (window.runCompass && window.runCompass.overlayToggle) {
   const b = $("#ovBtn");
   if (b) b.hidden = false;
   window.runCompass.onOverlayState(ovSet);
+  if (window.runCompass.onOverlayKey) window.runCompass.onOverlayKey((what) => {
+    const o = ovOpt(), names = Object.keys(OV_PRESETS), now = names.indexOf(ovPreset(o));
+    if (what === "preset") { const k = names[(now + 1) % names.length]; Object.assign(o, OV_PRESETS[k]); ovFlash = k[0].toUpperCase() + k.slice(1); }
+    else if (what === "shape") { o.shape = o.shape === "round" ? "square" : "round"; ovFlash = o.shape === "round" ? "Round" : "Square"; }
+    else if (what === "bigger" || what === "smaller") { o.size = Math.min(1.6, Math.max(0.7, Math.round((o.size + (what === "bigger" ? 0.1 : -0.1)) * 100) / 100)); ovFlash = `Text ${Math.round(o.size * 100)}%`; }
+    ovChanged();
+  });
   window.runCompass.overlayState().then(ovSet, () => {});
   setInterval(() => ovPush(), 15000);
 }

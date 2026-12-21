@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, globalShortcut, ipcMain, net, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, clipboard, dialog, globalShortcut, ipcMain, net, screen, session, shell } = require("electron");
 const { execFile, execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -116,6 +116,16 @@ ipcMain.handle("check-update", checkUpdate);
 ipcMain.handle("download-update", () => { if (update) shell.openExternal(update.url); });
 ipcMain.handle("build-info", () => ({ test: TEST, version: VERSION, build: BUILD, dataDir: DATA_DIR }));
 ipcMain.handle("import-progress", () => importProgress());
+ipcMain.handle("capture", async (e, rect, mode, name) => {
+  if (!win) return false;
+  const img = await win.webContents.capturePage({ x: Math.max(0, Math.round(rect.x)), y: Math.max(0, Math.round(rect.y)), width: Math.round(rect.width), height: Math.round(rect.height) });
+  if (mode === "copy") { clipboard.writeImage(img); return true; }
+  const safe = String(name || "Build").replace(/[^\w .-]/g, "").trim() || "Build";
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath("pictures"), `${safe}.png`), filters: [{ name: "Picture", extensions: ["png"] }] });
+  if (r.canceled || !r.filePath) return false;
+  fs.writeFileSync(r.filePath, img.toPNG());
+  return true;
+});
 ipcMain.handle("open-save-folder", () => shell.openPath(DATA_DIR));
 ipcMain.handle("backup-progress", (e, name, json) => {
   if (!/^progress-before-[a-z-]+\.json$/.test(String(name))) throw new Error("bad backup name");
@@ -386,7 +396,17 @@ if (!app.requestSingleInstanceLock()) {
   app.on("will-quit", () => globalShortcut.unregisterAll());
   app.whenReady().then(async () => {
     buildMenu();
-    if (!SMOKE) try { globalShortcut.register("CommandOrControl+Shift+O", () => (overlay ? closeOverlay() : openOverlay())); } catch { }
+    if (!SMOKE) {
+      const keys = {
+        "CommandOrControl+Shift+O": () => (overlay ? closeOverlay() : openOverlay()),
+        "CommandOrControl+Shift+H": () => { if (!overlay) return; if (overlay.isVisible()) overlay.hide(); else overlay.showInactive(); },
+        "CommandOrControl+Shift+P": () => { if (overlay && win) win.webContents.send("overlay-key", "preset"); },
+        "CommandOrControl+Shift+R": () => { if (overlay && win) win.webContents.send("overlay-key", "shape"); },
+        "CommandOrControl+Shift+Up": () => { if (overlay && win) win.webContents.send("overlay-key", "bigger"); },
+        "CommandOrControl+Shift+Down": () => { if (overlay && win) win.webContents.send("overlay-key", "smaller"); },
+      };
+      for (const [k, fn] of Object.entries(keys)) try { globalShortcut.register(k, fn); } catch { }
+    }
     const isNew = !fs.existsSync(PROGRESS);
     origin = `http://127.0.0.1:${await startServer(FIRST_PORT)}`;
     session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ["https://remnant2.wiki.gg/api.php*"] }, (d, done) =>

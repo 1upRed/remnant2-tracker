@@ -45,7 +45,7 @@ function flView(overlay = false) {
       <p>${missing ? `First get ${missing.map((m) => esc((DB.item.get(m) || { name: m }).name)).join(", ")}.` : drop ? "Lies somewhere in this area." : esc(src.how)}</p></div></div>`;
   };
   const puzzles = loc ? [...new Map([...DB.loc.values()].filter((x) => svInside(x.id, loc) && ctx.active.has(x.id)).flatMap((x) => puzzlesAt(x.id)).map((z) => [z.id, z])).values()].filter((z) => (z.rewards || []).some((x) => DB.item.has(x) && !owned(x))) : [];
-  if (overlay) return flOverlay({ run, l, town, all, waitHere, choices, puzzles, L });
+  if (overlay) return flOverlay({ run, ctx, loc, l, town, all, waitHere, choices, puzzles, L });
   for (const z of puzzles) if (!flShown.has(z.id)) { flShown.add(z.id); openPuzzles.add(z.id); }
   const pic = l ? locImg(l) : "";
   const title = l ? l.name : town ? "Ward 13" : worldShort(run.world);
@@ -96,57 +96,76 @@ document.addEventListener("fullscreenchange", () => { const b = document.querySe
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && /^#\/follow/.test(location.hash) && $("#modal").hidden && !svFading && !document.fullscreenElement) flClose(); });
 
 const OV_PRESETS = {
-  compact: { items: 3, run: false, choices: true, puzzles: true, steps: false, behind: false, ahead: false, carry: false, moon: false, hunt: false, saved: false },
-  normal: { items: 6, run: true, choices: true, puzzles: true, steps: true, behind: true, ahead: false, carry: false, moon: true, hunt: true, saved: false },
-  everything: { items: 99, run: true, choices: true, puzzles: true, steps: true, behind: true, ahead: true, carry: true, moon: true, hunt: true, saved: true },
+  compact: { items: 3, boss: true, run: false, choices: true, puzzles: true, steps: false, behind: false, ahead: false, carry: false, moon: false, hunt: false, saved: false },
+  normal: { items: 6, boss: true, run: true, choices: true, puzzles: true, steps: true, behind: true, ahead: false, carry: false, moon: true, hunt: true, saved: false },
+  everything: { items: 99, boss: true, run: true, choices: true, puzzles: true, steps: true, behind: true, ahead: true, carry: true, moon: true, hunt: true, saved: true },
 };
-const OV_SHOW = [["run", "World and storyline"], ["choices", "Choices you can't undo"], ["puzzles", "Puzzles here"], ["steps", "Puzzle answers"], ["behind", "Left behind"], ["ahead", "Further on"], ["carry", "Keys and quest items you carry"], ["moon", "Blood Moon"], ["hunt", "Your hunt list"], ["saved", "When the game last saved"]];
+const OV_SHOW = [["run", "World and storyline"], ["choices", "Choices you can't undo"], ["boss", "Bosses and aberrations here"], ["puzzles", "Puzzles here"], ["steps", "Puzzle answers"], ["behind", "Left behind"], ["ahead", "Further on"], ["carry", "Keys and quest items you carry"], ["moon", "Blood Moon"], ["hunt", "Your hunt list"], ["saved", "When the game last saved"]];
 const OV_ITEMS = [[0, "None"], [3, "3"], [6, "6"], [10, "10"], [99, "All"]];
 function ovOpt() {
   return (P.settings.overlay = { opacity: 0.85, size: 1, shape: "square", ...OV_PRESETS.normal, ...(P.settings.overlay || {}) });
 }
 const ovPreset = (o) => Object.keys(OV_PRESETS).find((k) => Object.entries(OV_PRESETS[k]).every(([f, v]) => o[f] === v)) || "";
 
-function flOverlay({ run, l, town, all, waitHere, choices, puzzles, L }) {
-  const o = ovOpt();
-  const title = l ? l.name : town ? "Ward 13" : worldShort(run.world);
-  const status = !l ? (town ? "Back in town" : "Go back into the world") : all.here.length ? plural(all.here.length, "item") + " to get here" : waitHere.length ? "Nothing you can get yet" : "✓ You have everything here";
-  const choice = ({ c, counts }) => {
-    const top = Math.max(...counts.map((x) => x.need.length)), best = counts.filter((x) => x.need.length === top);
-    return `<div class="ov-choice"><b>⚠ ${esc(c.title)}</b><span>${best.length === 1 ? `Best for you: <b>${esc(best[0].o.label)}</b> (${best[0].need.map((g) => esc(DB.item.get(g).name)).join(", ")})` : "Every option gives something you need"}. You can't undo this.</span></div>`;
-  };
-  const items = [...all.here.map((x) => ({ ...x, wait: false })), ...waitHere.map((x) => ({ ...x, wait: true }))];
-  const row = ({ it, loc: at, wait, missing }) => {
-    const src = it.sources.find((x) => x.loc === at) || it.sources[0];
-    return `<li class="${wait ? "wait" : ""}">${thumb(it)}<div><b>${esc(it.name)}</b><span>${wait && missing ? `First get ${missing.map((m) => esc((DB.item.get(m) || { name: m }).name)).join(", ")}` : esc(src.how)}</span></div></li>`;
-  };
-  const places = (list, cls, icon) => [...new Set(list.map((x) => x.loc))].slice(0, 3).map((at) => `<div class="${cls}">${icon} <b>${esc(L(at).name)}</b> ${list.filter((x) => x.loc === at).map((x) => esc(x.it.name)).join(", ")}</div>`).join("");
-  const puzzle = (z) => `<div class="ov-puz"><b>🧩 ${esc(z.title)}</b>${o.steps ? `<ol>${z.steps.map((x) => `<li>${lk(x)}</li>`).join("")}</ol>${(z.grids || []).length ? `<div class="peg-grids">${z.grids.map(pegGrid).join("")}</div>` : ""}` : ""}</div>`;
-  const hunt = o.hunt && run.campaign ? huntLine(run.campaign) : "", carry = o.carry ? xtRun(run).trim() : "";
-  const story = storyOf(run).name;
+function flOverlay({ run, ctx, loc, l, town, all, waitHere, choices, puzzles, L }) {
+  const o = ovOpt(), live = svInWorld(), story = storyOf(run).name, world = worldShort(run.world);
+  const title = l ? l.name : town ? "Ward 13" : world;
+  const atPlace = l ? visibleItems().filter((it) => !builtInWeapon(it) && it.sources.some((x) => svInside(x.loc, loc))).map((it) => statusIn(it, ctx).st).filter((st) => ["owned", "available", "blocked"].includes(st)) : [];
+  const got = atPlace.filter((st) => st === "owned").length, total = atPlace.length;
+  const keys = XT.quest.filter((q) => xtGot(run, q)), keyFor = (it) => keys.find((q) => q.gives.includes(it.id));
+  const items = [...all.here.map((x) => ({ ...x, wait: false })), ...waitHere.map((x) => ({ ...x, wait: true }))]
+    .sort((a, b) => a.wait - b.wait || !!keyFor(b.it) - !!keyFor(a.it));
+  const best = ({ c, counts }) => { const top = Math.max(...counts.map((x) => x.need.length)), b = counts.filter((x) => x.need.length === top); return { c, b: b.length === 1 ? b[0] : null }; };
+  const bosses = l && o.boss ? BS.bosses.filter((b) => svInside(b.loc, loc) && bsShown(b) && !bsDone(b)) : [];
+  const abs = l && o.boss ? BS.aberrations.filter((a) => svInside(a.loc, loc) && DB.item.has(a.item) && !owned(a.item)) : [];
+  const groups = (list) => { const m = new Map(); for (const x of list) m.set(x.loc, (m.get(x.loc) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const behind = groups(all.behind), ahead = groups(all.ahead), hunt = o.hunt && run.campaign ? huntLine(run.campaign) : "";
+  const moon = o.moon && run.world === "yaesha" && (campaignOf(run).bloodMoon || {}).on;
+  const status = !l ? (town ? "Back in town" : "Go back into the world") : items.length ? `${plural(all.here.length, "item")} to get here` : "Nothing left to get here";
+  const placeList = (list) => list.slice(0, 3).map(([at, n]) => `<b>${esc(L(at).name)}</b> ${n}`).join(" · ") + (list.length > 3 ? ` · +${list.length - 3}` : "");
+
   if (o.shape === "round") {
-    const n = o.items ? items.slice(0, o.items) : [], best = choices.map(({ c, counts }) => { const top = Math.max(...counts.map((x) => x.need.length)), b = counts.filter((x) => x.need.length === top); return b.length === 1 ? `⚠ ${esc(b[0].o.label)}` : `⚠ ${esc(c.title)}`; });
-    const left = all.behind.length;
-    return `<div class="ovr">
-      ${o.run ? `<span class="ovr-world">${esc(worldShort(run.world))}${story !== worldShort(run.world) ? ` · ${esc(story)}` : ""}</span>` : ""}
-      <b class="ovr-title">${esc(title)}</b><span class="ovr-status"><i class="ov-dot ${svInWorld() ? "on" : ""}"></i>${esc(status)}</span>
-      ${n.length ? `<div class="ovr-thumbs">${n.map((x) => `<span class="${x.wait ? "wait" : ""}" title="${esc(x.it.name)}">${thumb(x.it)}</span>`).join("")}${items.length > n.length ? `<em>+${items.length - n.length}</em>` : ""}</div>` : ""}
-      ${o.choices ? best.map((t) => `<span class="ovr-warn">${t}</span>`).join("") : ""}
+    const n = o.items ? items.slice(0, o.items) : [], frac = total ? got / total : 0;
+    return `<div class="ovr" data-place="${esc(title)}">
+      ${total ? `<svg class="ovr-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="bg"/>${got ? `<circle cx="50" cy="50" r="46" class="fg" pathLength="100" stroke-dasharray="${(frac * 100).toFixed(1)} 100" transform="rotate(-90 50 50)"/>` : ""}</svg>` : ""}
+      ${o.run ? `<span class="ovr-world">${esc(world)}${story !== world ? ` · ${esc(story)}` : ""}</span>` : ""}
+      <b class="ovr-title">${esc(title)}</b>
+      <span class="ovr-status"><i class="ov-dot ${live ? "on" : ""}"></i>${total ? `${got} of ${total} here` : esc(status)}</span>
+      ${n.length ? `<div class="ovr-thumbs">${n.map((x) => `<span class="${x.wait ? "wait" : ""} ${keyFor(x.it) ? "key" : ""}">${thumb(x.it)}</span>`).join("")}${items.length > n.length ? `<em>+${items.length - n.length}</em>` : ""}</div>` : ""}
+      ${o.choices ? choices.map(best).map(({ c, b }) => `<span class="ovr-warn">⚠ ${esc(b ? b.o.label : c.title)}</span>`).join("") : ""}
+      ${bosses.map((b) => `<span class="ovr-line boss">☠ ${esc(b.name)}${b.spot ? ` · ${esc(b.spot.split(/[.,]/)[0].toLowerCase())}` : ""}</span>`).join("")}
       ${o.puzzles ? puzzles.map((z) => `<span class="ovr-line">🧩 ${esc(z.title)}</span>`).join("") : ""}
-      ${o.behind && left ? `<span class="ovr-line behind">↩ ${plural(left, "item")} left behind</span>` : ""}
-      ${o.moon && run.world === "yaesha" && (campaignOf(run).bloodMoon || {}).on ? `<span class="ovr-line">🌕 Blood Moon</span>` : ""}</div>`;
+      ${!items.length && ahead.length ? `<span class="ovr-line">Next: ${esc(L(ahead[0][0]).name)} (${ahead[0][1]})</span>` : ""}
+      ${o.behind && behind.length ? `<span class="ovr-line behind">↩ ${plural(all.behind.length, "item")} left behind</span>` : ""}
+      ${moon ? `<span class="ovr-line moon">🌕 Blood Moon</span>` : ""}</div>`;
   }
-  return `<div class="ov"><div class="ov-head"><span class="ov-dot ${svInWorld() ? "on" : ""}"></span><b>${esc(title)}</b><span>${esc(status)}</span></div>
-    ${o.run ? `<p class="ov-run">${esc(worldShort(run.world))}${story !== worldShort(run.world) ? ` · ${esc(story)}` : ""}</p>` : ""}
-    ${o.saved && flAgo() ? `<p class="ov-note">${esc(flAgo())}</p>` : ""}
-    ${o.moon ? bloodMoonLine(run) : ""}
-    ${o.choices ? choices.map(choice).join("") : ""}
-    ${items.length && o.items ? `<ul class="ov-items">${items.slice(0, o.items).map(row).join("")}</ul>${items.length > o.items ? `<p class="ov-note">and ${plural(items.length - o.items, "more item")}</p>` : ""}` : ""}
+
+  const row = ({ it, loc: at, wait, missing }) => {
+    const src = it.sources.find((x) => x.loc === at) || it.sources[0], k = keyFor(it), chance = chanceOf(it, src);
+    const tags = [k ? `<i class="ov-tag key">🗝 You have ${esc(k.name)}</i>` : "", chance ? `<i class="ov-tag">Not guaranteed</i>` : "", at !== loc && L(at) ? `<i class="ov-tag place">${esc(L(at).name)}</i>` : ""].join("");
+    return `<li class="${wait ? "wait" : ""}">${thumb(it)}<div><b>${esc(it.name)}</b>${tags ? `<span class="ov-tags">${tags}</span>` : ""}<span class="ov-how">${wait && missing ? `First get ${missing.map((m) => esc((DB.item.get(m) || { name: m }).name)).join(", ")}` : esc(src.how)}</span></div></li>`;
+  };
+  const puzzle = (z) => `<section class="ov-sect"><h4>Puzzle · ${esc(z.title)}</h4>${o.steps ? `<ol class="ov-steps">${z.steps.map((x) => `<li>${lk(x)}</li>`).join("")}</ol>${(z.grids || []).length ? `<div class="peg-grids">${z.grids.map(pegGrid).join("")}</div>` : ""}` : ""}</section>`;
+  const carry = o.carry ? xtRun(run).trim() : "";
+  return `<div class="ov" data-place="${esc(title)}">
+    <header class="ov-top">
+      ${o.run ? `<div class="ov-meta"><span>${esc(world)}${story !== world ? ` · ${esc(story)}` : ""}</span></div>` : ""}
+      <h3 class="ov-title"><i class="ov-dot ${live ? "on" : ""}"></i>${esc(title)}</h3>
+      ${total ? `<div class="ov-prog"><span>${got === total ? "✓ Everything here" : `${got} of ${total} here`}</span><i><b style="width:${Math.round((got / total) * 100)}%"></b></i></div>` : `<div class="ov-prog"><span>${esc(status)}</span></div>`}
+    </header>
+    ${moon ? `<div class="ov-card moon">🌕 <b>Blood Moon is up.</b> Blood Moon items can drop now.</div>` : ""}
+    ${o.choices ? choices.map(best).map(({ c, b }) => `<div class="ov-card warn"><h4>Choice · you can't undo it</h4><b>${esc(c.title)}</b><span>${b ? `Best for you: <em>${esc(b.o.label)}</em> · ${b.need.map((g) => esc(DB.item.get(g).name)).join(", ")}` : "Every option gives something you still need"}</span></div>`).join("") : ""}
+    ${bosses.map((b) => `<div class="ov-card boss"><h4>Boss</h4><b>${esc(b.name)}</b><span>${b.spot ? `Weak spot: ${esc(b.spot)}` : ""}${b.weak ? ` · Weak to ${esc(b.weak)}` : ""}${b.resist ? ` · Resists ${esc(b.resist)}` : ""}${b.immune ? ` · Immune to ${esc(b.immune)}` : ""}</span></div>`).join("")}
+    ${abs.length ? `<div class="ov-card boss"><h4>${abs.length === 1 ? "Aberration" : "Aberrations"}</h4>${abs.map((a) => `<span><b>${esc(a.name)}</b> drops ${esc(DB.item.get(a.item).name)}</span>`).join("")}</div>` : ""}
+    ${items.length && o.items ? `<section class="ov-sect"><h4>Here</h4><ul class="ov-items">${items.slice(0, o.items).map(row).join("")}</ul>${items.length > o.items ? `<p class="ov-more">+${plural(items.length - o.items, "more item")}</p>` : ""}</section>` : ""}
     ${o.puzzles ? puzzles.map(puzzle).join("") : ""}
-    ${o.behind ? (svSpot && svSpot.left && svInWorld() ? `<div class="ov-behind">↩ ${esc(svSpot.left)}</div>` : places(all.behind, "ov-behind", "↩")) : ""}
-    ${o.ahead ? places(all.ahead, "ov-ahead", "→") : ""}
-    ${carry ? `<div class="ov-carry">${carry}</div>` : ""}
-    ${hunt ? `<p class="ov-note">Hunt list: ${esc(hunt)}</p>` : ""}</div>`;
+    ${!items.length && ahead.length ? `<section class="ov-sect"><h4>Next</h4><p class="ov-line"><b>${esc(L(ahead[0][0]).name)}</b> · ${plural(ahead[0][1], "item")}</p></section>` : ""}
+    ${o.behind && (behind.length || (svSpot && svSpot.left && live)) ? `<section class="ov-sect"><h4 class="behind">Left behind</h4><p class="ov-line">${svSpot && svSpot.left && live ? esc(svSpot.left) : placeList(behind)}</p></section>` : ""}
+    ${o.ahead && ahead.length && items.length ? `<section class="ov-sect"><h4>Further on</h4><p class="ov-line">${placeList(ahead)}</p></section>` : ""}
+    ${carry ? `<section class="ov-sect"><h4>You carry</h4><div class="ov-carry">${carry}</div></section>` : ""}
+    ${hunt ? `<section class="ov-sect"><h4>Hunt list</h4><p class="ov-line">${esc(hunt)}</p></section>` : ""}
+    ${o.saved ? `<footer class="ov-foot"><i class="ov-dot ${live ? "on" : ""}"></i>${live ? "Live" : svGame ? "Main menu" : "Last run"}${flAgo() ? ` · ${esc(flAgo())}` : ""}</footer>` : ""}
+  </div>`;
 }
 
 let ovOn = false, ovAdj = false, ovSent = "", ovFlash = "", ovTaken = [], ovKeys = {}, ovListen = "";

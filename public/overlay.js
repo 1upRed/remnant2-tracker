@@ -18,7 +18,10 @@ if (api) {
     size = d.size || 1;
     document.documentElement.style.setProperty("--ov-alpha", d.alpha == null ? 0.85 : d.alpha);
     body.classList.toggle("round", !!d.round);
+    const was = box.firstElementChild && box.firstElementChild.dataset.place;
     box.innerHTML = d.html;
+    const now = box.firstElementChild && box.firstElementChild.dataset.place;
+    if (was && now && was !== now) { box.classList.remove("enter"); void box.offsetWidth; box.classList.add("enter"); }
     fit();
     if (d.flash) { const f = document.getElementById("ovFlash"); f.textContent = d.flash; f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); }
   });

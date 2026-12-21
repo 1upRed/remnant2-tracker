@@ -105,12 +105,12 @@ async function shPicture(mode) {
   }
   const fail = [];
   try {
-    if (await window.runCompass.capture(rect, "copy", shNow.b.name)) return toast("Picture copied: paste it in Discord or Reddit");
+    if (await window.runCompass.capture(rect, "copy", shNow.b.name)) return toast("Picture copied");
   } catch (err) { fail.push(why(err)); }
   try {
     const png = await window.runCompass.capture(rect, "png", shNow.b.name);
     await navigator.clipboard.write([new ClipboardItem({ "image/png": new Blob([png], { type: "image/png" }) })]);
-    return toast("Picture copied: paste it in Discord or Reddit");
+    return toast("Picture copied");
   } catch (err) { fail.push(why(err)); }
   toast(`Couldn't copy the picture (${fail.filter(Boolean).join("; ") || "no reason given"}). Use Save picture… instead.`);
 }
